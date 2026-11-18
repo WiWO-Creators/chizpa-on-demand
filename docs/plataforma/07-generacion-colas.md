@@ -1,0 +1,91 @@
+---
+title: Generación y colas
+fecha: 2026-11-18
+---
+
+# 07. Generación y colas
+
+Todo el trabajo pesado corre en `apps/worker` (VPS) con BullMQ sobre Redis.
+
+## Colas
+
+| Cola | Jobs | Concurrencia | Reintentos |
+|---|---|---|---|
+| `generate.image` | imagen, variaciones, carrusel | 8 global; por equipo = `plans.max_parallel_jobs` | 2, backoff exponencial |
+| `generate.video` | video, clone, UGC, traducción, edición, subtítulos | 3 global | 1 |
+| `generate.text` | email, blog, captions, ideas y guiones del wizard | 10 | 2 |
+| `research` | crawl de la web, extracción de Brand DNA, productos, competidores | 2 | 1 |
+| `scrape` | anuncios de competidores (Meta Ad Library), import de producto por URL | 2 | 2 |
+| `publish` | posts sociales, artículos SEO | 5 | 3 (solo errores transitorios) |
+| `ads` | lanzar campaña, cambiar estado, sync de insights | 2 | 0 para lanzar, 3 para sync |
+| `scheduler` | disparo de tareas recurrentes | 1 | — |
+| `media` | thumbnails, transcodificación HLS, ZIP de descargas | 2 | 2 |
+| `maintenance` | purga de papelera, vencimiento de grants, bonus diario, reconciliación | 1 | 1 |
+
+El límite por equipo se implementa con BullMQ *groups* o, si no está disponible,
+con un semáforo en Redis (`team:{id}:slots`). Es la cifra "generaciones en
+paralelo" de los planes [holo pricing].
+
+## Ciclo de un job de generación
+
+1. **La tool del agente** calcula el costo (`credit_costs` × unidades) y llama a `credits.reserve()` en una transacción. Si no alcanza, error `CREDITS_INSUFFICIENT` y widget `topup`.
+2. Crea `creative_assets` con `status = pending` y encola con `jobId = asset:{id}`, que es idempotente.
+3. **El worker** pone `processing`, llama al proveedor, sube a R2 (`brands/{brandId}/assets/{assetId}/…`), genera el thumbnail y guarda las dimensiones.
+4. Con éxito: `ready` + `credits.capture()` en la misma transacción. Publica `progress:{threadId}` y `credits:{teamId}`.
+5. Con fallo definitivo: `failed` + `credits.release()`; el agente informa el error.
+6. Las reservas `held` con `expires_at` vencido (30 min) se liberan en el job `maintenance`, como red de seguridad.
+
+## Proveedores de IA (`packages/ai`)
+
+Interfaz común por capacidad, para cambiar de proveedor sin tocar tools:
+
+```ts
+interface ImageProvider { generate(input: ImageInput, signal: AbortSignal): Promise<ImageOutput[]> }
+interface VideoProvider { start(input: VideoInput): Promise<{ externalId: string }>; poll(id: string): Promise<VideoStatus> }
+interface TextProvider  { /* AI SDK directo */ }
+```
+
+| Capacidad | Primario | Alternativo | Notas |
+|---|---|---|---|
+| Agente y texto | xAI Grok | OpenAI | AI SDK |
+| Imagen | OpenAI Images | Gemini (imagen), fal | Edición con referencias (hasta 4) |
+| Video | fal (Kling, Veo y similares) | Gemini Veo | Asíncrono: `start` + `poll` cada 5 s desde el worker |
+| Lipsync, UGC, traducción de video | fal | — | Costo por segundo |
+| Subtítulos | Whisper (OpenAI) + ffmpeg | — | Se queman con ffmpeg |
+| Embeddings (búsqueda de assets y memorias) | OpenAI | — | `pgvector` en Neon |
+
+El modelo concreto por operación sale de la configuración
+(`AI_MODELS_JSON` o la tabla `ai_model_routes`), no del código. El modo `fake`
+devuelve media de muestra desde `fixtures/`.
+
+## Media en el VPS
+
+- **ffmpeg**: transcodificación a MP4 H.264 + HLS para la vista previa, primer frame como thumbnail, subtítulos quemados, concatenación.
+- **sharp**: redimensionar, convertir a WebP para la librería y aplicar recortes por aspect ratio.
+- **ZIP**: descarga masiva en streaming a R2 y URL firmada de 1 h.
+- **Proxy de imágenes**: `media.chizpa.com/proxy?url=` para imágenes externas (competidores, productos), con lista de dominios permitidos y caché en R2. Reemplaza `/api/proxy-image` de Holo, que en Vercel saldría caro.
+
+## Scheduler
+
+- **Tareas recurrentes**: `scheduled_tasks.rrule` (RFC 5545) + `timezone`. Un job repetible cada minuto toma las tareas con `next_run_at <= now()` (con `FOR UPDATE SKIP LOCKED`), crea un hilo `origin = scheduled_task` con el prompt de la tarea y calcula el siguiente `next_run_at`.
+- **Plantillas** [holo]: Weekly social content (lun 9:00), Ads performance check (días hábiles 8:00), Weekly marketing report (vie 16:00), Competitor watch (lun 9:00), Weekly blog post (mar 9:00), Trend ideas (mié 10:00).
+- **Posts y artículos**: jobs *delayed* por elemento (ver [02](02-arquitectura.md#publicación-programada)).
+- **Bonus diario de créditos**: a las 00:05 en la zona del equipo; grant `daily_bonus` que vence a las 24 h.
+- **Renovación de créditos del plan**: la dispara el webhook `invoice.paid` de Stripe, no un cron.
+
+## Research de marca
+
+1. Crawl de la web (home + hasta 15 páginas internas por sitemap o links), con el fetch del worker, robots.txt respetado y timeout por página.
+2. Extracción del logo, los colores dominantes (desde el CSS y el logo) y las fuentes declaradas.
+3. LLM con salida estructurada (zod) que llena `brand_dna`.
+4. Detección de productos (schema.org `Product`, Shopify `products.json`, OpenGraph) → `brand_products`.
+5. Sugerencia de competidores → `brand_competitors`.
+6. `research_status = done`, recalcula el `dna_score` y notifica por SSE si hay un hilo abierto.
+
+Para sitios con JavaScript pesado se usa un navegador headless (Playwright
+Chromium instalado en el VPS) solo como fallback.
+
+## Observabilidad de colas
+
+- Bull Board en `worker.chizpa.com/admin/queues`, detrás de autenticación básica y una lista de IPs permitidas.
+- Métricas por cola: espera p95, duración p95, tasa de fallo. Alertas en Sentry si la tasa de fallo supera el 10 % en 15 min.

@@ -1,0 +1,58 @@
+---
+title: Seguridad
+fecha: 2026-11-18
+---
+
+# 11. Seguridad
+
+## Autenticación
+
+- Better Auth con sesiones en base de datos y cookie `httpOnly`, `Secure`, `SameSite=Lax`.
+- Métodos: Google OAuth, magic link y email + contraseña (argon2id). 2FA TOTP opcional para owners.
+- **Token del agente**: JWT HS256 de 5 min con `sub`, `teamId`, `brandId`, `aud = agent`. Se renueva antes de vencer. `apps/agent` además verifica en la base que la membresía siga vigente al iniciar cada turno.
+- **Impersonación** de staff: sesión nueva marcada `impersonatedBy`, banner rojo permanente en la UI [holo] y registro en `impersonation_log`. Durante la impersonación quedan bloqueadas las acciones de billing y de borrado.
+
+## Autorización
+
+- **Alcance por equipo** en un solo lugar: `requireBrandAccess(userId, brandId, permiso)` y `requireTeamRole(userId, teamId, rol)` en `packages/shared/auth`. Todo route handler y toda tool del agente pasan por ahí. Ninguna consulta de marca se arma sin `team_id`.
+- Holo depende de RLS de Supabase. Aquí la base no se expone al cliente, así que la autorización vive en el servidor, con tests de acceso cruzado entre equipos para cada recurso.
+- **Permisos por rol**: billing y borrado de equipo, solo `owner`; miembros e invitaciones, `owner` y `admin`; contenido, todos.
+- **Tools del agente**: además del rol, las acciones irreversibles (publicar, lanzar ads, gastar sobre el umbral) requieren `agent_action_requests` aprobado por un humano. El prompt orienta; la tool hace cumplir.
+
+## Entradas
+
+- Toda entrada pasa por zod en el borde (route handler, endpoint del agente, payload de job).
+- **URLs de usuario** (research, import de producto, proxy de imágenes, webhook SEO, WordPress self-hosted): validación contra SSRF. Solo `https`, resolución DNS previa con bloqueo de rangos privados, link-local y metadata (`169.254.169.254`), sin seguir redirects a IPs privadas, y timeout y tamaño máximo.
+- **Uploads**: tipo verificado por magic bytes en el worker, tamaño máximo por tipo (logo 5 MB [holo], imagen 20 MB, video 500 MB) y claves de R2 generadas por el servidor, nunca por el cliente.
+- **HTML de emails y blogs**: sanitizado (DOMPurify en servidor) antes de guardar y de previsualizar. La vista previa va en un iframe con `sandbox`.
+- **Prompt injection**: el contenido scrapeado (webs, anuncios de competidores) entra al modelo marcado como datos no confiables, y las tools con efectos externos nunca se ejecutan sin aprobación.
+
+## Secretos
+
+- Variables de entorno en Vercel (por entorno) y en el VPS (`/etc/chizpa/*.env`, permisos 600, dueño el usuario de servicio). Nada en el repo; `.env.example` documenta las claves vacías.
+- Tokens de integraciones cifrados con AES-256-GCM (`INTEGRATIONS_ENC_KEY`) y rotables por versión de clave.
+- Claves de Stripe restringidas (`rk_`) con permisos mínimos donde se pueda (el repo ya lo contempla).
+
+## Webhooks
+
+- **Stripe**: firma verificada con `STRIPE_WEBHOOK_SECRET` sobre el body crudo; idempotencia en `stripe_events`.
+- **Zernio y Meta**: firma HMAC del proveedor; los eventos sin firma válida se descartan con 401.
+- **Salientes (SEO webhook)**: firma HMAC-SHA256 por conexión con timestamp, y reintentos con backoff.
+- **Vercel ↔ VPS**: HMAC con timestamp y ventana de 5 min; se rechazan los nonces repetidos (Redis).
+
+## Abuso y costos
+
+- Rate limits por usuario y por equipo en el agente (mensajes/min), en generación (vía cuota de paralelo) y en endpoints públicos (signup, magic link).
+- Límite de gasto de créditos por turno del agente y por día para cuentas nuevas (anti-fraude de trial).
+- Verificación de email antes de recibir el grant de trial; un trial por tarjeta o dominio sospechoso (Stripe Radar).
+
+## Datos y privacidad
+
+- Borrado de cuenta y equipo: soft delete inmediato y purga a los 30 días (base + R2), con export previo a pedido.
+- PostHog sin grabar inputs sensibles (máscaras en password, tokens y application passwords); Sentry con scrubbing de cabeceras de autenticación.
+- Logs con pino sin PII: IDs, sí; emails y tokens, nunca.
+
+## Revisiones
+
+- `security-review` obligatorio al tocar auth, billing, integraciones o tools del agente con efectos externos.
+- Tests de autorización cruzada en CI para cada recurso nuevo.

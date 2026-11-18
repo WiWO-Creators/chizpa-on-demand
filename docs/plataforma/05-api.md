@@ -1,0 +1,154 @@
+---
+title: API
+fecha: 2026-11-18
+---
+
+# 05. API
+
+API REST en `apps/app` (`/api/*`, Vercel) y API de streaming en `apps/agent`
+(`agent.chizpa.com`, VPS). Los contratos son esquemas zod en
+`packages/shared/contracts`. La referencia del original son 132 endpoints
+observados (`../tryholo-re/spec/api-observed.json`) y 135 operaciones del
+cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
+1:1: las agrupamos por recurso.
+
+## Convenciones
+
+- JSON en `camelCase`. Fechas en ISO 8601 UTC.
+- **Auth**: cookie de sesión de Better Auth. El agente usa `Authorization: Bearer <token corto>`.
+- **Alcance**: las rutas de marca son `/api/brands/{brandId}/…`. El handler resuelve la marca y verifica que el usuario sea miembro de su equipo antes de cualquier consulta.
+- **Paginación**: por cursor, `?cursor=&limit=` (máx. 100) → `{ items, nextCursor }`.
+- **Errores**: `{ error: { code, message, details? } }` con status HTTP coherente (400, 401, 402 si faltan créditos, 403, 404, 409, 422, 429, 500).
+- **Idempotencia**: las escrituras que gastan créditos o tocan proveedores aceptan `Idempotency-Key`.
+- **Rate limit**: en Vercel, reglas de Vercel Firewall para rutas públicas (signup, magic link, webhooks); en el VPS (agente y encolado), contadores por usuario y equipo en Redis.
+
+## Recursos (`apps/app`)
+
+### Cuenta, equipos y cuotas
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/me` | Usuario, equipos, último brand, `uiState` |
+| `PATCH /api/me` | Nombre, idioma, timezone |
+| `PATCH /api/me/ui-state` | Estado de UI (modales vistos, paneles) |
+| `GET /api/teams/{teamId}/members` · `PATCH …/members/{id}` · `DELETE …/members/{id}` | Miembros y roles |
+| `POST /api/teams/{teamId}/invitations` · `GET` · `DELETE …/{id}` | Invitaciones |
+| `POST /api/invitations/accept-all` | Aceptar invitaciones pendientes al entrar [holo] |
+| `GET /api/teams/{teamId}/quotas` | `{ brands: {used, limit}, members: {used, limit}, parallelJobs }` |
+| `GET /api/teams/{teamId}/stats` | Racha, assets creados, tiempo y dinero ahorrados |
+
+### Marcas y Brand DNA
+| Método y ruta | Uso |
+|---|---|
+| `GET/POST /api/brands` · `GET/PATCH/DELETE /api/brands/{id}` | CRUD; `POST` valida la cuota |
+| `POST /api/brands/{id}/research` | Encola el research (crawl + análisis), 202 |
+| `GET/PUT /api/brands/{id}/dna` | Brand DNA completo; devuelve `dnaScore` |
+| `PUT /api/brands/{id}/pillars` | Pilares |
+| `…/colors`, `…/fonts`, `…/logo` | Identidad visual (el logo se sube con URL firmada) |
+| `GET/POST /api/brands/{id}/products` · `PATCH/DELETE …/{pid}` | Productos |
+| `POST /api/brands/{id}/products/import` | Import desde URL, encolado [holo: `product-quick-import`] |
+| `GET/POST/DELETE /api/brands/{id}/competitors` | Competidores; `POST …/{cid}/scrape` encola el scraping de anuncios |
+| `GET /api/brands/{id}/competitor-ads` | Anuncios de competidores |
+| `GET/POST/PATCH/DELETE /api/brands/{id}/memories` | Memoria de marca |
+
+### Assets y librería
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/brands/{id}/assets?type=&favourite=&trash=&cursor=` | Listado |
+| `GET/PATCH/DELETE /api/assets/{assetId}` | Detalle, favorito, borrar (soft) |
+| `POST /api/assets/{assetId}/restore` | Restaurar de la papelera |
+| `POST /api/assets/bulk` | `{ ids[], action: delete|restore|favourite|unfavourite }` |
+| `POST /api/brands/{id}/trash/empty` | Vaciar papelera |
+| `POST /api/assets/{assetId}/download` | URL firmada; para blog, `?format=md|html|docx` |
+| `POST /api/assets/download-zip` | Encola un ZIP en el VPS; responde con `jobId` |
+| `POST /api/uploads` · `POST /api/uploads/{id}/complete` | URL firmada de subida a R2 y confirmación |
+| `GET /api/brands/{id}/asset-counts` | Conteos por tipo [holo: RPC `get_team_asset_counts`] |
+
+### Social
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/brands/{id}/social/posts?from=&to=` | `{ brandTimeZone, posts[] }` [holo] |
+| `PATCH /api/social/posts/{postId}` | Caption, fecha |
+| `POST /api/social/posts/{postId}/approve` | `needs_review` → `scheduled` + job |
+| `POST /api/social/posts/{postId}/reschedule` · `…/cancel` | Mover o cancelar el job |
+| `GET /api/brands/{id}/social/accounts` | Cuentas conectadas |
+
+### SEO
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/brands/{id}/seo/calendar?from=&to=` | Artículos por fecha |
+| `GET/PUT /api/brands/{id}/seo/plan` | Plan y playbook |
+| `GET/PUT /api/brands/{id}/seo/connection` | Conexión de publicación (WordPress, Shopify, webhook, custom) |
+| `POST /api/seo/articles/{id}/publish` · `…/reschedule` · `…/cancel` | |
+
+### Ads
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/brands/{id}/ads/status` | Conexión, cuenta, página, pixel, facturación verificada |
+| `GET /api/brands/{id}/ads/campaigns` · `…/insights?from=&to=` | Lectura (cacheada desde el worker) |
+| `GET/PUT /api/brands/{id}/ads/drafts/{draftId}` | Estado del wizard |
+| `POST /api/brands/{id}/ads/drafts/{draftId}/launch` | Encola el lanzamiento; requiere aprobación explícita |
+| `PATCH /api/ads/campaigns/{id}/status` | Pausar o activar |
+
+### Tareas programadas
+| Método y ruta | Uso |
+|---|---|
+| `GET/POST /api/brands/{id}/scheduled-tasks` · `PATCH/DELETE …/{tid}` | CRUD; valida el límite de 20 y la frecuencia ≥ 1 h |
+| `POST …/{tid}/run` · `…/pause` · `…/resume` | |
+| `GET …/{tid}/runs` | Historial |
+
+### Integraciones
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/brands/{id}/integrations` | Estado por proveedor |
+| `POST /api/brands/{id}/integrations/{provider}/connect` | Devuelve la URL de OAuth (Zernio, Meta, WordPress.com, Shopify) |
+| `GET /api/integrations/{provider}/callback` | Callback de OAuth; redirige a `/integrations/{provider}/success|error` |
+| `POST /api/brands/{id}/integrations/wordpress/self-hosted` | URL, usuario, application password (se valida contra la REST API) |
+| `DELETE /api/integrations/{accountId}` | Desconectar |
+
+### Créditos y billing
+| Método y ruta | Uso |
+|---|---|
+| `GET /api/teams/{teamId}/credits` | Balance, grants, últimas transacciones |
+| `GET /api/credit-costs` | Tabla pública de costos |
+| `GET /api/teams/{teamId}/subscription` | Plan actual y opciones (`changeType`, `effective`) [holo] |
+| `POST /api/teams/{teamId}/subscription/checkout` | Stripe Checkout de suscripción |
+| `POST /api/teams/{teamId}/subscription/change` | Upgrade inmediato o cambio de cadencia al renovar |
+| `POST …/subscription/cancel` · `…/resume` · `…/pause` | |
+| `PUT /api/teams/{teamId}/subscription/extra-credits` | Créditos recurrentes extra (no disponible en Starter) |
+| `GET /api/topup-products` · `POST /api/teams/{teamId}/topups/checkout` | Top-ups |
+| `POST /api/teams/{teamId}/billing/portal` | Stripe Customer Portal (métodos de pago, datos de facturación) |
+| `GET /api/teams/{teamId}/invoices` | Facturas con link al PDF de Stripe |
+| `GET /api/teams/{teamId}/referral` | Link y estado de referidos |
+| `POST /api/webhooks/stripe` | Webhook (firma verificada, idempotente) |
+
+### Agente (lado Vercel)
+| Método y ruta | Uso |
+|---|---|
+| `POST /api/agent/token` | Token corto para hablar con `agent.chizpa.com` |
+| `GET /api/brands/{id}/threads?cursor=` | Lista de hilos (lectura directa de la base) |
+
+### Interno y staff
+| Método y ruta | Uso |
+|---|---|
+| `/api/staff/*` | Equipos, créditos, cuotas, impersonación. Requiere `user.is_staff` y queda auditado. |
+| `/api/internal/revalidate` | Solo con firma HMAC desde el VPS. |
+
+## API del agente (`apps/agent`)
+
+| Método y ruta | Uso |
+|---|---|
+| `POST /v1/brands/{brandId}/threads` | Crea un hilo con el primer mensaje; responde con SSE |
+| `POST /v1/threads/{threadId}/messages` | Mensaje del usuario (texto, adjuntos, texto citado); SSE |
+| `POST /v1/threads/{threadId}/structured-input` | Respuesta a `ask_user`; SSE |
+| `POST /v1/threads/{threadId}/actions` | Acción de widget (`chizpa.*`); SSE |
+| `POST /v1/threads/{threadId}/resume` | Reenvía los ítems desde `afterSeq` y retoma el stream si sigue corriendo |
+| `POST /v1/threads/{threadId}/stop` | Detiene la respuesta en curso |
+| `GET /v1/threads/{threadId}/items?afterSeq=` | Ítems persistidos |
+
+Eventos SSE en [06](06-agente.md#protocolo-de-streaming).
+
+## API interna del worker
+
+`POST https://worker.chizpa.com/internal/jobs/{queue}`, firmado con HMAC, para
+que Vercel encole sin conectarse a Redis. `GET /internal/jobs/{id}` devuelve el
+estado. `GET /healthz` es público y sin datos.

@@ -1,0 +1,94 @@
+---
+title: Roadmap
+fecha: 2026-11-18
+---
+
+# 13. Roadmap
+
+Cada fase termina con `npm run check` en verde, tests e2e del camino tocado y
+demo funcional. Las fases 2 a 6 se pueden solapar una vez cerrada la 1.
+
+## Fase 0. Base del monorepo
+
+- Mover el sitio actual a `apps/site` sin cambios funcionales (verificar que el build y el checkout sigan iguales).
+- Retirar el andamiaje sin uso de vinext y Cloudflare (`vite.config.ts`, `worker/`, `.openai/`, `build/`, `examples/`, scripts de Sites).
+- Turborepo, `packages/{db,shared,ui}`, TypeScript estricto compartido, ESLint, Prettier, Vitest y `npm run check`.
+- `apps/app` vacío con layout, tokens y fuentes de Chizpa.
+- Drizzle con Postgres; las tablas actuales del sitio (`orders`, `order_events`, `stripe_events`, `outbox_events`, `order_files`) se portan al dialecto Postgres.
+
+**Salida**: `npm run check` verde; el sitio en Vercel se ve y cobra igual que antes.
+
+## Fase 1. Cuenta, equipos y marcas
+
+Better Auth (Google, magic link, email), organizaciones, roles e invitaciones;
+`/brands`; CRUD de marcas con cuotas; Settings (Workspace, Marcas, Equipo,
+Cuenta sin billing); i18n es/en/pt-BR; layout de dos columnas con el chat vacío.
+
+**Salida**: e2e de signup → crear equipo → crear marca → invitar → aceptar → cambiar rol; tests de acceso cruzado entre equipos.
+
+## Fase 2. Créditos y billing
+
+`packages/credits` (ledger completo con tests de concurrencia), planes y precios
+sembrados, checkout de suscripción, webhooks, top-ups, Customer Portal, facturas,
+cuotas, bonus diario, vencimientos, créditos extra y referidos.
+
+**Salida**: con Stripe en modo test, alta → grant del plan → reserva y captura simuladas → top-up → cancelación; la reconciliación cuadra.
+
+## Fase 3. Agente y Create content
+
+`apps/agent` con SSE, persistencia de ítems, resume y stop; widgets y acciones;
+tools base (ask_user, Brand DNA, búsqueda, memoria); `apps/worker` con la cola
+`generate.*` y el proveedor `fake`; generación real de imagen, texto (email,
+blog) y video; Create content con las ~30 herramientas y su wizard; token del
+agente; evals.
+
+**Salida**: un prompt "Create 1 image for X" deja un asset en la librería, descuenta créditos y se ve en el hilo; el corte de red y `resume` no pierden ítems.
+
+## Fase 4. Onboarding, Brand DNA y Library
+
+Research de marca (crawl + extracción), onboarding completo con el score,
+productos (manual e import por URL), competidores; Library (filtros, favoritos,
+masivo, papelera, visor, descargas, ZIP, subidas); purga de papelera.
+
+**Salida**: onboarding de una web real llena el Brand DNA con score > 50 %; e2e de Library completo.
+
+## Fase 5. Socials, SEO y tareas programadas
+
+Zernio (conectar, publicar, webhooks), calendario social, revisión, aprobación,
+reprogramación y cancelación; SEO (plan, calendario, artículos, publicación a
+WordPress, Shopify, webhook y custom); tareas programadas con plantillas y
+scheduler; reconciliación de jobs.
+
+**Salida**: un post aprobado se publica a la hora indicada en una cuenta de prueba **propia** (nunca en cuentas prestadas); un artículo se publica en un WordPress de prueba.
+
+## Fase 6. Meta Ads
+
+Conexión, estado, ads manager con insights, wizard de 5 pasos, lanzamiento
+transaccional (creado en pausa → verificado → activado), cambio de estado,
+tools del agente para Ads.
+
+**Salida**: campaña lanzada y pausada en una cuenta publicitaria de prueba **propia**, con presupuesto mínimo.
+
+## Fase 7. Extras
+
+Panel de staff (créditos, cuotas, impersonación auditada), referidos completos,
+encuestas, notificaciones, compartir assets (`/share`), y la evaluación de
+WhatsApp y de proveedores de email marketing.
+
+## Fase 8. Endurecimiento y salida
+
+Pruebas de carga del agente y de las colas, runbooks, backups probados con una
+restauración real, revisión de seguridad completa, ledger y cobertura de
+reconstrucción de REA contra la spec de Holo
+(`build_reconstruction_obligation_ledger` + `evaluate_reconstruction_coverage`),
+y migración del sitio y la app a producción.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| Calidad del agente inferior a Holo | Evals desde la fase 3; prompts y tools versionados |
+| Costos de proveedores de video | Costos por segundo en `credit_costs` alineados con el costo real; tablero de margen |
+| Cobertura de la API de Zernio para Ads | Decidir en la fase 6 entre Zernio y la app de Meta propia |
+| Revisión de la app de Meta y Shopify | Iniciar el trámite de revisión en la fase 4 |
+| Cuentas prestadas en pruebas | Prohibido publicar o lanzar en ellas; solo cuentas propias de prueba |
