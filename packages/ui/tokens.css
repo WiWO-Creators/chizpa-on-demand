@@ -1,0 +1,39 @@
+/*
+ * Tokens de la plataforma Chizpa. Marca de Chizpa.com sobre la nomenclatura
+ * shadcn que usa Holo (--background, --primary, --ring…). Importar después de
+ * "tailwindcss" para que @theme genere las utilidades.
+ */
+@theme {
+  --color-purple: #4f00be;
+  --color-purple-deep: #290063;
+  --color-orange: #ff8400;
+  --color-cream: #fff7ed;
+  --color-lavender: #eee5ff;
+  --color-ink: #17111e;
+  --color-paper: #fffdfa;
+  --color-lime: #c9ff58;
+
+  --color-background: #f7f6fa;
+  --color-foreground: var(--color-ink);
+  --color-card: #ffffff;
+  --color-muted: #f0edf5;
+  --color-muted-foreground: #6b6375;
+  --color-border: #e6e2ec;
+  --color-primary: var(--color-purple);
+  --color-primary-foreground: #ffffff;
+  --color-accent: var(--color-orange);
+  --color-destructive: #e5484d;
+  --color-ring: var(--color-lime);
+
+  --font-display: "Fredoka", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+
+  --shadow-solid: 0 6px 0 var(--color-purple-deep);
+}
+
+:root {
+  --credits-gradient: linear-gradient(90deg, #ff8400 0%, #ff4f7b 45%, #a23ee0 75%, #4f00be 100%);
+}

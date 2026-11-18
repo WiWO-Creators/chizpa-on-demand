@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Chizpa — tu equipo de marketing con IA",
+    "description": "Chizpita crea, programa y mide el marketing de tu marca."
+  },
+  "shell": {
+    "chatTitle": "Chizpita",
+    "chatEmpty": "Cuéntame qué quieres lograr con tu marca y lo armamos juntos.",
+    "chatPlaceholder": "Escríbele a Chizpita…",
+    "createContent": "Crear contenido",
+    "nav": {
+      "socials": "Socials",
+      "ads": "Ads",
+      "seo": "SEO",
+      "library": "Library",
+      "more": "Más"
+    },
+    "workspaceEmpty": "El workspace se está construyendo."
+  }
+}

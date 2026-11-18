@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@chizpa/ui/tokens.css";
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ring);
+  outline-offset: 2px;
+}
