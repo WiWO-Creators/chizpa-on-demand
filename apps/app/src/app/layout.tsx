@@ -6,7 +6,9 @@ import "@fontsource/fredoka/700.css";
 import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
+import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { Providers } from "@/components/providers";
+import { impersonatedEmail } from "@/lib/session";
 import "./globals.css";
 
 /** Metadatos traducidos según el idioma de la petición. */
@@ -16,12 +18,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const locale = await getLocale();
+  const [locale, impersonated] = await Promise.all([getLocale(), impersonatedEmail()]);
   return (
     <html lang={locale}>
       <body>
         <NextIntlClientProvider>
-          <Providers>{children}</Providers>
+          <Providers>
+            {children}
+            {impersonated ? <ImpersonationBanner email={impersonated} /> : null}
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -4,7 +4,7 @@ import { AppError } from "@chizpa/shared";
 import { schema } from "@chizpa/db";
 import { db } from "./db";
 
-const { brands, invitation, member, plans, subscriptions } = schema;
+const { brands, invitation, member, organization, plans, subscriptions } = schema;
 
 export type Plan = typeof plans.$inferSelect;
 
@@ -49,11 +49,25 @@ export function buildQuota(used: number, limit: number | null, planName: string)
 }
 
 /**
+ * Límite efectivo: el que puso el staff manda sobre el del plan.
+ * @param planLimit Límite del plan (null = ilimitado).
+ * @param override Ajuste del staff: null = usar el plan, -1 = ilimitado.
+ */
+export function effectiveLimit(planLimit: number | null, override: number | null): number | null {
+  if (override === null) return planLimit;
+  return override < 0 ? null : override;
+}
+
+/**
  * Cuotas de marcas y miembros (los miembros cuentan las invitaciones pendientes).
  * @param teamId Equipo.
  */
 export async function teamQuotas(teamId: string): Promise<{ brands: Quota; members: Quota }> {
   const plan = await teamPlan(teamId);
+  const [overrides] = await db
+    .select({ brands: organization.maxBrandsOverride, members: organization.maxMembersOverride })
+    .from(organization)
+    .where(eq(organization.id, teamId));
   const [brandRow] = await db
     .select({ value: count() })
     .from(brands)
@@ -65,8 +79,8 @@ export async function teamQuotas(teamId: string): Promise<{ brands: Quota; membe
     .where(and(eq(invitation.organizationId, teamId), eq(invitation.status, "pending")));
   const members = (memberRow?.value ?? 0) + (inviteRow?.value ?? 0);
   return {
-    brands: buildQuota(brandRow?.value ?? 0, plan.maxBrands, plan.name),
-    members: buildQuota(members, plan.maxMembers, plan.name),
+    brands: buildQuota(brandRow?.value ?? 0, effectiveLimit(plan.maxBrands, overrides?.brands ?? null), plan.name),
+    members: buildQuota(members, effectiveLimit(plan.maxMembers, overrides?.members ?? null), plan.name),
   };
 }
 

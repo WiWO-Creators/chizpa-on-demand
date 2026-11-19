@@ -10,7 +10,7 @@ fecha: 2026-11-18
 - Better Auth con sesiones en base de datos y cookie `httpOnly`, `Secure`, `SameSite=Lax`.
 - Métodos: Google OAuth, magic link y email + contraseña (argon2id). 2FA TOTP opcional para owners.
 - **Token del agente**: JWT HS256 de 5 min con `sub`, `teamId`, `brandId`, `aud = agent`. Se renueva antes de vencer. `apps/agent` además verifica en la base que la membresía siga vigente al iniciar cada turno.
-- **Impersonación** de staff: sesión nueva marcada `impersonatedBy`, banner rojo permanente en la UI [holo] y registro en `impersonation_log`. Durante la impersonación quedan bloqueadas las acciones de billing y de borrado.
+- **Impersonación** de staff: sesión nueva de 30 min marcada `impersonatedBy`, aviso permanente en la UI [holo] y registro en `impersonation_log` con motivo obligatorio, creado antes de la sesión (el hook de sesión rechaza cualquier impersonación sin registro, incluso por la API de Better Auth). No se puede impersonar a otro staff. Durante la impersonación quedan bloqueados (403) los cobros, todo `DELETE` y los cambios de cuenta de Better Auth (borrar usuario, contraseña, email, equipo o miembros); la política vive en `lib/impersonation-policy.ts`.
 
 ## Autorización
 

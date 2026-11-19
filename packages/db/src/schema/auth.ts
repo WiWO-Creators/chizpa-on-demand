@@ -3,7 +3,7 @@
  * propias de Chizpa. Better Auth usa IDs de texto; el resto del esquema usa
  * UUID v7 y referencia estas tablas por texto.
  */
-import { boolean, index, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -15,7 +15,11 @@ export const user = pgTable("user", {
   image: text("image"),
   locale: text("locale").notNull().default("es"),
   timezone: text("timezone").notNull().default("America/Santiago"),
-  isStaff: boolean("is_staff").notNull().default(false),
+  /** Plugin admin: `admin` = staff de Chizpa; el resto, `user`. */
+  role: text("role").notNull().default("user"),
+  banned: boolean("banned").notNull().default(false),
+  banReason: text("ban_reason"),
+  banExpires: ts("ban_expires"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -84,6 +88,9 @@ export const organization = pgTable("organization", {
   billingCurrency: text("billing_currency").notNull().default("usd"),
   stripeCustomerId: text("stripe_customer_id").unique(),
   referralCode: text("referral_code").unique(),
+  /** Límites puestos por staff; null = los del plan. */
+  maxBrandsOverride: integer("max_brands_override"),
+  maxMembersOverride: integer("max_members_override"),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
@@ -140,6 +147,8 @@ export const impersonationLog = pgTable("impersonation_log", {
     .notNull()
     .references(() => user.id),
   reason: text("reason").notNull(),
+  /** Sesión de impersonación creada; null mientras está pendiente. */
+  sessionId: text("session_id"),
   startedAt: ts("started_at").notNull().defaultNow(),
   endedAt: ts("ended_at"),
 });

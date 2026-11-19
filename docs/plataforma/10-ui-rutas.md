@@ -33,6 +33,7 @@ Tokens del original en `spec/css-vars.json`; strings en `spec/i18n-en.json`.
 | `/workspace/[brandId]/library/[assetId]` | Visor de asset |
 | `/integrations/[provider]/success`, `/error` | Retorno de OAuth |
 | `/billing/upgrade`, `/no-subscription`, `/account-error` | Billing y errores de cuenta |
+| `/staff` | Panel interno (solo staff; para el resto, 404): buscar equipos, ajustar créditos y límites con motivo, "Entrar como" un miembro. Enlace en el menú de cuenta. Durante la impersonación, un aviso fijo con "Salir" se ve en toda la app. |
 | `/share/[token]` | Vista pública de solo lectura de un asset compartido desde el visor de la Library ("Compartir enlace"). Muestra marca, título, contenido y descarga, sin prompt; `noindex`. Token revocado, asset en la papelera o sin terminar → 404 con CTA de registro. |
 
 El hilo abierto va en la query `chat` [holo] para que la URL sea compartible y

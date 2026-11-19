@@ -103,7 +103,8 @@
     "settings": "Settings",
     "earnCredits": "Earn free credits",
     "help": "Help center",
-    "support": "Contact support"
+    "support": "Contact support",
+    "staff": "Staff panel"
   },
   "settings": {
     "title": "Settings",
@@ -199,6 +200,62 @@
       "video": "Video",
       "email": "Email",
       "blog": "Article"
+    }
+  },
+  "staff": {
+    "title": "Staff panel",
+    "subtitle": "Team support: credits, limits and signing in as a user. Everything is logged with your name and the reason.",
+    "back": "Back to workspace",
+    "search": {
+      "label": "Search teams",
+      "placeholder": "Team, slug or email",
+      "empty": "No teams match.",
+      "hint": "Search for a team by name, slug or a member's email to see its details."
+    },
+    "team": {
+      "loading": "Loading team…",
+      "meta": "{plan} plan · created {date}",
+      "credits": "Available credits",
+      "reserved": "{count} reserved by running tasks",
+      "quotas": "Limits",
+      "usage": "Brands {brands}/{brandsLimit} · Members {members}/{membersLimit}",
+      "members": "Members",
+      "staffMember": "Staff",
+      "history": "Recent adjustments and top-ups",
+      "historyEmpty": "No adjustments or top-ups yet.",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member"
+      }
+    },
+    "creditsForm": {
+      "amount": "Credits",
+      "amountHint": "Positive adds, negative deducts. Up to two decimals.",
+      "reason": "Reason",
+      "submit": "Adjust balance",
+      "saved": "Balance adjusted"
+    },
+    "quotaForm": {
+      "brands": "Brands",
+      "members": "Members",
+      "plan": "From plan",
+      "hint": "Empty uses the plan limit; -1 is unlimited.",
+      "invalid": "Use a whole number.",
+      "reason": "Reason",
+      "submit": "Save limits",
+      "saved": "Limits updated"
+    },
+    "impersonate": {
+      "open": "Sign in as",
+      "title": "Sign in as {email}",
+      "description": "You'll see the workspace exactly as this person does for 30 minutes. The reason is kept in the audit log.",
+      "reason": "Reason (ticket or support case)",
+      "submit": "Sign in"
+    },
+    "banner": {
+      "label": "You're viewing {email}'s account",
+      "stop": "Exit"
     }
   },
   "notifications": {

@@ -18,12 +18,12 @@ Tablas de Better Auth (`user`, `session`, `account`, `verification`,
 
 | Tabla | Columnas clave | Notas |
 |---|---|---|
-| `user` | `email`, `name`, `image`, `locale`, `timezone`, `is_staff` | `timezone` personal, distinta de la de la marca [holo]. |
-| `organization` (equipo) | `name`, `slug`, `billing_currency`, `stripe_customer_id`, `referral_code` | |
+| `user` | `email`, `name`, `image`, `locale`, `timezone`, `role` (`user`, `admin`), `banned`, `ban_reason`, `ban_expires` | `timezone` personal, distinta de la de la marca [holo]. `role = admin` es staff (plugin admin de Better Auth); se asigna solo en la base. |
+| `organization` (equipo) | `name`, `slug`, `billing_currency`, `stripe_customer_id`, `referral_code`, `max_brands_override`, `max_members_override` | Los overrides los fija el staff: `null` usa el plan, `-1` es ilimitado. |
 | `member` | `organization_id`, `user_id`, `role` (`owner`, `admin`, `member`) | |
 | `invitation` | `email`, `role`, `status` (`pending`, `accepted`, `canceled`, `expired`), `expires_at` | Revocar = `canceled` [holo]. |
 | `user_ui_state` | `user_id`, `state jsonb` | Modales vistos, último brand, paneles colapsados [holo]. |
-| `impersonation_log` | `staff_user_id`, `target_user_id`, `started_at`, `ended_at`, `reason` | Auditoría obligatoria. |
+| `impersonation_log` | `staff_user_id`, `target_user_id`, `started_at`, `ended_at`, `reason`, `session_id` | Auditoría obligatoria: el registro se crea antes de la sesión y el hook de sesión rechaza impersonaciones sin registro pendiente. Los ajustes de cuotas quedan en `activity_logs` (`staff.quotas_updated`, antes/después y motivo); los de créditos, en el ledger con `[staff] motivo`. |
 
 ## Marca
 

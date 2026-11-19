@@ -1,7 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./db", () => ({ db: {} }));
-const { assertQuota, buildQuota } = await import("./quotas");
+const { assertQuota, buildQuota, effectiveLimit } = await import("./quotas");
+
+describe("effectiveLimit", () => {
+  it("sin ajuste usa el plan", () => {
+    expect(effectiveLimit(3, null)).toBe(3);
+    expect(effectiveLimit(null, null)).toBeNull();
+  });
+
+  it("el ajuste del staff manda, incluso para bajar o dejar ilimitado", () => {
+    expect(effectiveLimit(3, 10)).toBe(10);
+    expect(effectiveLimit(null, 2)).toBe(2);
+    expect(effectiveLimit(3, -1)).toBeNull();
+    expect(effectiveLimit(3, 0)).toBe(0);
+  });
+});
 
 describe("buildQuota", () => {
   it("permite mientras el uso esté bajo el límite", () => {

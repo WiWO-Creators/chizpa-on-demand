@@ -154,8 +154,7 @@ export function WorkspaceShell({ layout, children, ...value }: ShellProps) {
           </p>
         </div>
         <SettingsDialog />
-        <CreateContentDialog />
-      </ChatProvider>
+        <CreateContentDialog />      </ChatProvider>
     </WorkspaceProvider>
   );
 }

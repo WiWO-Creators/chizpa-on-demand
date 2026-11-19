@@ -1,5 +1,5 @@
 "use client";
-import { Coins, Gift, LifeBuoy, LogOut, Menu as MenuIcon, MessageCircleQuestion, Settings } from "lucide-react";
+import { Coins, Gift, LifeBuoy, LogOut, Menu as MenuIcon, MessageCircleQuestion, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -63,6 +63,14 @@ export function AccountMenu() {
             {t("earnCredits")}
           </Link>
         </MenuItem>
+        {user.isStaff ? (
+          <MenuItem asChild>
+            <Link href="/staff">
+              <ShieldCheck size={16} aria-hidden />
+              {t("staff")}
+            </Link>
+          </MenuItem>
+        ) : null}
         <MenuSeparator />
         <MenuItem asChild>
           <a href={HELP_URL} target="_blank" rel="noreferrer">

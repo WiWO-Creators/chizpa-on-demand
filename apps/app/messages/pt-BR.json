@@ -103,7 +103,8 @@
     "settings": "Configurações",
     "earnCredits": "Ganhar créditos grátis",
     "help": "Central de ajuda",
-    "support": "Falar com o suporte"
+    "support": "Falar com o suporte",
+    "staff": "Painel de staff"
   },
   "settings": {
     "title": "Configurações",
@@ -199,6 +200,62 @@
       "video": "Vídeo",
       "email": "Email",
       "blog": "Artigo"
+    }
+  },
+  "staff": {
+    "title": "Painel de staff",
+    "subtitle": "Suporte a equipes: créditos, limites e acesso como usuário. Tudo fica registrado com seu nome e o motivo.",
+    "back": "Voltar ao workspace",
+    "search": {
+      "label": "Buscar equipes",
+      "placeholder": "Equipe, slug ou e-mail",
+      "empty": "Nenhuma equipe corresponde.",
+      "hint": "Busque uma equipe por nome, slug ou e-mail de um membro para ver os detalhes."
+    },
+    "team": {
+      "loading": "Carregando equipe…",
+      "meta": "Plano {plan} · criada em {date}",
+      "credits": "Créditos disponíveis",
+      "reserved": "{count} reservados em tarefas em andamento",
+      "quotas": "Limites",
+      "usage": "Marcas {brands}/{brandsLimit} · Membros {members}/{membersLimit}",
+      "members": "Membros",
+      "staffMember": "Staff",
+      "history": "Ajustes e recargas recentes",
+      "historyEmpty": "Nenhum ajuste ou recarga ainda.",
+      "roles": {
+        "owner": "Dono",
+        "admin": "Admin",
+        "member": "Membro"
+      }
+    },
+    "creditsForm": {
+      "amount": "Créditos",
+      "amountHint": "Positivo soma, negativo desconta. Até duas casas decimais.",
+      "reason": "Motivo",
+      "submit": "Ajustar saldo",
+      "saved": "Saldo ajustado"
+    },
+    "quotaForm": {
+      "brands": "Marcas",
+      "members": "Membros",
+      "plan": "Do plano",
+      "hint": "Vazio usa o limite do plano; -1 é ilimitado.",
+      "invalid": "Use um número inteiro.",
+      "reason": "Motivo",
+      "submit": "Salvar limites",
+      "saved": "Limites atualizados"
+    },
+    "impersonate": {
+      "open": "Entrar como",
+      "title": "Entrar como {email}",
+      "description": "Você verá o workspace como essa pessoa vê, por 30 minutos. O motivo fica no registro de auditoria.",
+      "reason": "Motivo (ticket ou caso de suporte)",
+      "submit": "Entrar"
+    },
+    "banner": {
+      "label": "Você está vendo a conta de {email}",
+      "stop": "Sair"
     }
   },
   "notifications": {

@@ -22,6 +22,8 @@ export interface WorkspaceUser {
   email: string;
   locale: string;
   timezone: string;
+  /** Staff actuando como sí mismo: ve el enlace al panel. */
+  isStaff: boolean;
 }
 
 export interface WorkspaceTeam {

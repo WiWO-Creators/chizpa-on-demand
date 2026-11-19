@@ -57,6 +57,20 @@
       "when": 1795066803644,
       "tag": "0007_compartir_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795067377182,
+      "tag": "0008_staff_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795067388062,
+      "tag": "0009_staff_rol",
+      "breakpoints": true
     }
   ]
 }

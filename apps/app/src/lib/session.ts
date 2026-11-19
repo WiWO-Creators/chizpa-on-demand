@@ -1,5 +1,5 @@
 import "server-only";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { AppError } from "@chizpa/shared";
@@ -8,6 +8,18 @@ import { firstTeamId } from "./teams";
 
 /** Sesión de la petición actual, memorizada durante el render. */
 export const getSession = cache(async (): Promise<Session | null> => auth.api.getSession({ headers: await headers() }));
+
+/**
+ * Email del usuario impersonado, si la sesión actual es una impersonación.
+ * Solo consulta la sesión cuando existe la cookie que guarda la del staff.
+ * @returns Email o null.
+ */
+export async function impersonatedEmail(): Promise<string | null> {
+  const jar = await cookies();
+  if (!jar.getAll().some((cookie) => cookie.name.endsWith("admin_session"))) return null;
+  const session = await getSession();
+  return session?.session.impersonatedBy ? session.user.email : null;
+}
 
 /**
  * Sesión obligatoria para páginas; redirige a /login si no hay.

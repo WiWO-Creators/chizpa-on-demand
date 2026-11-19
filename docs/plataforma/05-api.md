@@ -133,7 +133,14 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 ### Interno y staff
 | Método y ruta | Uso |
 |---|---|
-| `/api/staff/*` | Equipos, créditos, cuotas, impersonación. Requiere `user.is_staff` y queda auditado. |
+| `GET /api/staff/teams?q=` | Busca equipos por nombre, slug o email de miembro (máx. 20) |
+| `GET /api/staff/teams/{id}` | Ficha: plan, saldo, cuotas, overrides, miembros y últimos ajustes |
+| `POST /api/staff/teams/{id}/credits` | `{credits, reason}`; positivo suma (grant `admin`), negativo descuenta |
+| `PATCH /api/staff/teams/{id}/quotas` | `{maxBrands, maxMembers, reason}`; `null` = plan, `-1` = ilimitado |
+| `POST /api/staff/impersonate` | `{userId, reason}`; registra el motivo y abre sesión de 30 min como el usuario (no a otro staff) |
+| `DELETE /api/staff/impersonate` | Termina la impersonación y vuelve a la sesión del staff |
+
+`/api/staff/*` exige `user.role = admin` sin impersonar; para el resto responde 404. Llamar directo a `/api/auth/admin/impersonate-user` falla sin registro previo.
 | `/api/internal/revalidate` | Solo con firma HMAC desde el VPS. |
 
 ## API del agente (`apps/agent`)

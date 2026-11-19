@@ -6,6 +6,7 @@ import { requireBrandAccess } from "@/lib/access";
 import { listBrands } from "@/lib/brands";
 import { teamCredits } from "@/lib/credits";
 import { requirePageSession } from "@/lib/session";
+import { isStaffSession } from "@/lib/staff";
 
 /**
  * Carga la marca (validando acceso), las marcas del equipo y el saldo, y
@@ -38,7 +39,13 @@ export default async function WorkspaceLayout({
       brand={{ id: brand.id, name: brand.name, iconColor: brand.iconColor, timezone: brand.timezone }}
       brands={brands.map(({ id, name, iconColor, websiteUrl }) => ({ id, name, iconColor, websiteUrl }))}
       credits={credits}
-      user={{ id: session.user.id, name: session.user.name, email: session.user.email, locale: session.user.locale ?? "es", timezone: session.user.timezone ?? "America/Santiago" }}
+      user={{
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        locale: session.user.locale ?? "es",
+        timezone: session.user.timezone ?? "America/Santiago",
+        isStaff: isStaffSession(session),      }}
       team={{ id: brand.teamId, role, teams }}
       layout={{ chatHidden: uiState.chatHidden === true, workspaceHidden: uiState.workspaceHidden === true }}
     >

@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { magicLink, organization } from "better-auth/plugins";
+import { admin, magicLink, organization } from "better-auth/plugins";
 import { createTranslator } from "next-intl";
 import { schema } from "@chizpa/db";
 import { resolveLocale } from "@/i18n/config";
@@ -11,6 +11,7 @@ import { loadMessages } from "@/i18n/messages";
 import { db } from "./db";
 import { actionEmailHtml, sendEmail } from "./email";
 import { env } from "./env";
+import { attachImpersonationSession, IMPERSONATION_SECONDS, pendingImpersonation } from "./impersonation";
 import { teamQuotas } from "./quotas";
 import { REFERRAL_COOKIE } from "./referral-code";
 import { ensureTeam } from "./teams";
@@ -63,7 +64,6 @@ export const auth = betterAuth({
     additionalFields: {
       locale: { type: "string", required: false, defaultValue: "es" },
       timezone: { type: "string", required: false, defaultValue: "America/Santiago" },
-      isStaff: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   // Solo en producción: en local las pruebas e2e registran usuarios en ráfaga.
@@ -73,12 +73,21 @@ export const auth = betterAuth({
     // de usuario corren después de crear la sesión del registro.
     session: {
       create: {
-        before: async (session, context) => ({
-          data: {
-            ...session,
-            activeOrganizationId: await ensureTeam(session.userId, defaultTeamName, context?.getCookie(REFERRAL_COOKIE)),
-          },
-        }),
+        before: async (session, context) => {
+          // Toda impersonación debe tener su motivo registrado antes (ver lib/impersonation).
+          const impersonatedBy = (session as { impersonatedBy?: string | null }).impersonatedBy;
+          if (impersonatedBy && !(await pendingImpersonation(impersonatedBy, session.userId))) return false;
+          return {
+            data: {
+              ...session,
+              activeOrganizationId: await ensureTeam(session.userId, defaultTeamName, context?.getCookie(REFERRAL_COOKIE)),
+            },
+          };
+        },
+        after: async (session) => {
+          const impersonatedBy = (session as { impersonatedBy?: string | null }).impersonatedBy;
+          if (impersonatedBy) await attachImpersonationSession(impersonatedBy, session.userId, session.id);
+        },
       },
     },
   },
@@ -130,6 +139,8 @@ export const auth = betterAuth({
         });
       },
     }),
+    // Staff = rol `admin`. Impersonar a otro staff está prohibido por defecto.
+    admin({ adminRoles: ["admin"], defaultRole: "user", impersonationSessionDuration: IMPERSONATION_SECONDS }),
     nextCookies(),
   ],
 });

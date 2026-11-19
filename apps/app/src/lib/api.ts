@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { AppError, toErrorResponse } from "@chizpa/shared";
 import type { Session } from "./auth";
+import { blockedWhileImpersonating } from "./impersonation-policy";
 import { requireApiSession } from "./session";
 
 type RouteContext<P> = { params: Promise<P> };
@@ -23,6 +24,9 @@ export function authed<P = Record<string, never>>(fn: (args: HandlerArgs<P>) => 
   return async (req: NextRequest, context: RouteContext<P>) => {
     try {
       const session = await requireApiSession();
+      if (session.session.impersonatedBy && blockedWhileImpersonating(req.method, req.nextUrl.pathname)) {
+        throw new AppError("FORBIDDEN", "No disponible mientras ves la cuenta de otra persona.");
+      }
       const result = await fn({ req, params: await context.params, session });
       if (result instanceof Response) return result;
       return NextResponse.json(result ?? { ok: true });
