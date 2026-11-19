@@ -401,7 +401,7 @@ function scheduledTaskTools(ctx: TurnContext): ToolSet {
     }),
     create_scheduled_task: tool({
       description:
-        "Guarda una tarea recurrente que el agente ejecutará solo. Confirma antes con el usuario el horario. El cron tiene 5 campos y se evalúa en la zona de la marca; como máximo una vez por hora. El prompt debe ser autosuficiente.",
+        "Guarda una tarea recurrente que el agente ejecutará solo. Confirma antes con el usuario el horario. El cron tiene 5 campos y se evalúa en la zona de la marca; como máximo una vez por hora. El prompt debe ser autosuficiente. Si la tarea coincide con una plantilla, pasa su templateId: weekly-social (posts semanales de redes), weekly-blog (artículo SEO semanal), ads-performance, weekly-report, competitor-watch o trend-ideas.",
       inputSchema: createScheduledTaskSchema,
       execute: (input) =>
         domainResult(async () => ({

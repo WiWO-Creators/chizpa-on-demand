@@ -141,6 +141,8 @@ export interface MonthCalendarProps<T> {
   onAdd: (day: DayKey) => void;
   /** Acciones extra junto al botón de crear (p. ej. automatizaciones). */
   actions?: ReactNode;
+  /** Aviso bajo el título (p. ej. sugerir automatizar el calendario). */
+  banner?: ReactNode;
 }
 
 /**
@@ -170,6 +172,7 @@ export function MonthCalendar<T>(props: MonthCalendarProps<T>) {
   return (
     <div className="flex w-full flex-col gap-4 p-4 sm:p-6">
       <h1 className="font-display text-3xl font-semibold">{props.title}</h1>
+      {props.banner}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"

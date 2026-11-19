@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { CalendarAutomationBanner } from "../calendar/automation-banner";
 import { useChat } from "../chat/chat-context";
 import {
   MonthCalendar,
@@ -172,6 +173,7 @@ export function SeoView() {
         onRetry={() => void articles.refetch()}
         onCreate={() => setWizardOpen(true)}
         onAdd={(date) => chat.send(t("addRequest", { date }))}
+        banner={<CalendarAutomationBanner pillar="seo" />}
         actions={
           plan.data ? (
             <Button

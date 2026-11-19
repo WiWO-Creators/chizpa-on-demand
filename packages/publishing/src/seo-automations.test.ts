@@ -70,10 +70,12 @@ describe.skipIf(!dbUrl)("automatizaciones SEO", () => {
   });
 
   it("toma una sola pasada de ideas por lunes y no repite fechas ya cubiertas", async () => {
-    const [run] = await claimWeeklyIdeaRuns(db, MONDAY);
+    // La base puede tener otras marcas con ideas automáticas (e2e): se mira solo la del test.
+    const own = async (at: Date) => (await claimWeeklyIdeaRuns(db, at)).filter((claimed) => claimed.brandId === brandId);
+    const [run] = await own(MONDAY);
     expect(run).toEqual({ brandId, timezone: TZ, postsPerWeek: 2 });
-    expect(await claimWeeklyIdeaRuns(db, new Date(MONDAY.getTime() + 3_600_000))).toEqual([]);
-    expect(await claimWeeklyIdeaRuns(db, new Date(MONDAY.getTime() + 7 * DAY))).toHaveLength(1);
+    expect(await own(new Date(MONDAY.getTime() + 3_600_000))).toEqual([]);
+    expect(await own(new Date(MONDAY.getTime() + 7 * DAY))).toHaveLength(1);
 
     const slots = await freeWeeklySlots(db, run!, MONDAY);
     expect(slots).toHaveLength(2);

@@ -105,6 +105,7 @@ encolan trabajos (ver la API del agente).
 | Método y ruta | Uso |
 |---|---|
 | `GET/POST /api/brands/{id}/scheduled-tasks` · `PATCH/DELETE …/{tid}` | CRUD; valida el límite de 20 y la frecuencia ≥ 1 h |
+| `GET /api/brands/{id}/scheduled-tasks/calendar-automation?pillar=social\|seo` | `{firstScheduledAt, latestScheduledAt, hasScheduledPost, hasContentTask}` para el aviso de automatizar el calendario |
 | `POST …/{tid}/run` · `…/pause` · `…/resume` | |
 | `GET …/{tid}/runs` | Historial |
 

@@ -940,7 +940,20 @@
     "next": "Next month",
     "loadError": "We couldn't load the calendar.",
     "retry": "Retry",
-    "add": "Add"
+    "add": "Add",
+    "automationBanner": {
+      "label": "Automate the calendar",
+      "title": "Chizpita fills your <calendar>calendar</calendar>",
+      "description": {
+        "social": "Let Chizpita create your weekly posts. Review them before publishing.",
+        "seo": "Let Chizpita write an article every week. Review it before publishing."
+      },
+      "setup": {
+        "social": "Set up weekly posts",
+        "seo": "Set up weekly articles"
+      },
+      "dismiss": "Dismiss banner"
+    }
   },
   "seo": {
     "title": "SEO Calendar",

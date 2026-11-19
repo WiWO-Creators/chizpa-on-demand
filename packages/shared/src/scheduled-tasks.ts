@@ -55,6 +55,51 @@ export const SCHEDULED_TASK_TEMPLATE_CRONS: Record<ScheduledTaskTemplateId, stri
   "trend-ideas": "0 10 * * 3",
 };
 
+/** Calendarios que ofrecen automatizar su contenido con una tarea semanal. */
+export const CALENDAR_AUTOMATION_PILLARS = ["social", "seo"] as const;
+export type CalendarAutomationPillar = (typeof CALENDAR_AUTOMATION_PILLARS)[number];
+
+/** Plantilla de tarea que llena cada calendario. */
+export const CALENDAR_AUTOMATION_TEMPLATES: Record<CalendarAutomationPillar, ScheduledTaskTemplateId> = {
+  social: "weekly-social",
+  seo: "weekly-blog",
+};
+
+/** Uso del calendario: fechas de lo programado y si ya hay una tarea que lo llene. */
+export interface CalendarAutomationStatus {
+  firstScheduledAt: string | null;
+  latestScheduledAt: string | null;
+  hasScheduledPost: boolean;
+  hasContentTask: boolean;
+}
+
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+
+/**
+ * Decide si se muestra el aviso «Chizpita llena tu calendario». Aparece cuando
+ * la marca programa a mano desde hace al menos un día y no tiene una tarea que
+ * lo haga. Si el usuario lo descartó, vuelve tras una semana solo si desde
+ * entonces se programó algo cuya fecha pasó hace entre uno y siete días.
+ *
+ * @param status Uso del calendario, o `undefined` mientras carga.
+ * @param dismissedAt Momento (ms) en que se descartó, o `null` si nunca.
+ * @param now Momento actual (ms).
+ * @returns `true` si corresponde mostrarlo.
+ */
+export function shouldShowCalendarAutomationBanner(
+  status: CalendarAutomationStatus | undefined,
+  dismissedAt: number | null,
+  now: number,
+): boolean {
+  if (!status?.hasScheduledPost || status.hasContentTask || !status.firstScheduledAt) return false;
+  if (now - Date.parse(status.firstScheduledAt) < DAY_MS) return false;
+  if (dismissedAt === null) return true;
+  const latest = Date.parse(status.latestScheduledAt ?? "");
+  const sinceLatest = now - latest;
+  return now - dismissedAt >= WEEK_MS && latest > dismissedAt && sinceLatest >= DAY_MS && sinceLatest <= WEEK_MS;
+}
+
 /** Tarea tal como la ve la interfaz. */
 export interface ScheduledTaskView {
   id: string;

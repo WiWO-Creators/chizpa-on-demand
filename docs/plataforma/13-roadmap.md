@@ -133,7 +133,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    editor, píldora en catálogo y onboarding, y la señal `perfectProduct` en el
    Brand DNA Score), ~~revisión de email por prompt~~ (hecho: panel «Crear
    email revisado» en el visor, hasta 4000 caracteres, y la tool `revise_email`
-   que crea un email nuevo con `generation_method = revision`).
+   que crea un email nuevo con `generation_method = revision`), ~~aviso de
+   automatizar el calendario~~ (hecho: «Chizpita llena tu calendario» en Socials
+   y SEO propone la tarea semanal de su plantilla y se puede descartar).
 
 ## Fase 8. Endurecimiento y salida
 

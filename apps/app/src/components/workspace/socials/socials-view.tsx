@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
+import { CalendarAutomationBanner } from "../calendar/automation-banner";
 import { useChat } from "../chat/chat-context";
 import {
   MonthCalendar,
@@ -27,8 +28,7 @@ const STATUS_TONE: Record<string, string> = {
   partial: "text-destructive",
 };
 
-const postDate = (post: SocialPostView) =>
-  post.scheduledAt ?? post.publishedAt;
+const postDate = (post: SocialPostView) => post.scheduledAt ?? post.publishedAt;
 const postKey = (post: SocialPostView) => post.id;
 
 /**
@@ -112,6 +112,7 @@ export function SocialsView() {
         onRetry={() => void posts.refetch()}
         onCreate={() => chat.send(t("createRequest"))}
         onAdd={(date) => chat.send(t("addRequest", { date }))}
+        banner={<CalendarAutomationBanner pillar="social" />}
       />
       <PostPanel
         open={openId !== null}

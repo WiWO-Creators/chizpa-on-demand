@@ -946,7 +946,20 @@
     "next": "Mes siguiente",
     "loadError": "No pudimos cargar el calendario.",
     "retry": "Reintentar",
-    "add": "Agregar"
+    "add": "Agregar",
+    "automationBanner": {
+      "label": "Automatizar el calendario",
+      "title": "Chizpita llena tu <calendar>calendario</calendar>",
+      "description": {
+        "social": "Deja que Chizpita cree tus posts de cada semana. Tú los revisas antes de publicar.",
+        "seo": "Deja que Chizpita redacte un artículo cada semana. Tú lo revisas antes de publicar."
+      },
+      "setup": {
+        "social": "Configurar posts semanales",
+        "seo": "Configurar artículos semanales"
+      },
+      "dismiss": "Descartar aviso"
+    }
   },
   "seo": {
     "title": "Calendario SEO",
