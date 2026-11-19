@@ -24,6 +24,10 @@ describe("modelo falso", () => {
       toolName: "create_social_post",
       input: { platform: "instagram", scheduledAt: "2026-12-01T18:00:00-03:00", assetIds: [assetId] },
     });
+    expect(fakeToolChoice(`Programa el artículo ${assetId} para 2026-12-01T09:00:00Z`)).toMatchObject({
+      toolName: "create_seo_article",
+      input: { blogAssetId: assetId, scheduledAt: "2026-12-01T09:00:00Z" },
+    });
     expect(fakeToolChoice("hola")).toBeNull();
   });
 

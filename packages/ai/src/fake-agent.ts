@@ -35,7 +35,11 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const count = Math.min(Number(/\b(\d{1,2})\b/.exec(lower)?.[1] ?? 1), 4);
   const scheduledAt = ISO_DATE_PATTERN.exec(text)?.[0];
   const assetIds = lower.match(UUID_PATTERN) ?? [];
-  if (/\b(programa|schedule)\b/.test(lower) && scheduledAt && assetIds.length > 0) {
+  const scheduling = /\b(programa|schedule)\b/.test(lower) && scheduledAt && assetIds.length > 0;
+  if (scheduling && /\b(blog|artículo|article)/.test(lower)) {
+    return { toolName: "create_seo_article", input: { blogAssetId: assetIds[0], scheduledAt } };
+  }
+  if (scheduling) {
     const platform = /\b(facebook|tiktok|linkedin|threads|pinterest|youtube)\b/.exec(lower)?.[1] ?? "instagram";
     return { toolName: "create_social_post", input: { platform, postType: "feed", caption: text.replace(UUID_PATTERN, "").trim(), scheduledAt, assetIds } };
   }

@@ -65,7 +65,7 @@ test("socials: el agente crea un post, se conecta la red, se aprueba, reprograma
   await expect(panel.getByText("Conecta tu cuenta de Instagram")).toBeVisible();
   await panel.getByRole("button", { name: "Aprobar y programar" }).click();
   await expect(
-    page.getByText("Conecta la cuenta de la red antes de programar."),
+    page.getByText("Conecta la cuenta o el blog antes de programar."),
   ).toBeVisible();
 
   await panel.getByRole("button", { name: "Editar caption" }).click();

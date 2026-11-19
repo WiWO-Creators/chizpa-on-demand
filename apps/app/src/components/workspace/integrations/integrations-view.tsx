@@ -1,20 +1,11 @@
 "use client";
 import { SOCIAL_PLATFORMS, type SocialPlatform } from "@chizpa/shared";
-import {
-  Check,
-  Globe,
-  Loader2,
-  Plus,
-  RefreshCw,
-  ShoppingBag,
-  Webhook,
-} from "lucide-react";
+import { Check, Loader2, Megaphone, Plus, RefreshCw } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
 import { useWorkspace } from "../context";
 import { useErrorMessage } from "../settings/use-error-message";
 import { PlatformIcon } from "../socials/platform-icon";
@@ -23,55 +14,9 @@ import {
   useAccountActions,
   useSocialAccounts,
 } from "../socials/use-socials";
+import { IntegrationRow } from "./integration-row";
+import { WebsiteIntegrations } from "./website-integrations";
 
-/** Integraciones de Ads y sitio web que llegan en fases posteriores. */
-const UPCOMING = [
-  { group: "ads", id: "meta", icon: Globe },
-  { group: "website", id: "wordpress", icon: Globe },
-  { group: "website", id: "shopify", icon: ShoppingBag },
-  { group: "website", id: "custom", icon: Globe },
-  { group: "website", id: "webhook", icon: Webhook },
-] as const;
-
-/**
- * Fila de una integración: ícono, nombre, estado y acción.
- * @param props Contenido de la fila.
- */
-function IntegrationRow({
-  icon,
-  name,
-  status,
-  tone,
-  children,
-}: {
-  icon: React.ReactNode;
-  name: string;
-  status: string;
-  tone: "idle" | "ok" | "warn";
-  children?: React.ReactNode;
-}) {
-  return (
-    <li className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
-      <span className="flex size-9 items-center justify-center rounded-lg border border-border">
-        {icon}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-semibold">{name}</span>
-        <span
-          className={cn(
-            "truncate text-xs",
-            tone === "ok" && "text-success",
-            tone === "warn" && "text-amber-600",
-            tone === "idle" && "text-muted-foreground",
-          )}
-        >
-          {status}
-        </span>
-      </span>
-      {children}
-    </li>
-  );
-}
 
 /**
  * Fila de una red social con conectar, reconectar o desconectar.
@@ -288,21 +233,17 @@ export function IntegrationsView() {
             />
           ))}
         </Group>
-        {(["ads", "website"] as const).map((group) => (
-          <Group key={group} title={t(`groups.${group}`)}>
-            {UPCOMING.filter((item) => item.group === group).map(
-              ({ id, icon: Icon }) => (
-                <IntegrationRow
-                  key={id}
-                  icon={<Icon size={18} aria-hidden />}
-                  name={t(`upcoming.${id}`)}
-                  status={t("soon")}
-                  tone="idle"
-                />
-              ),
-            )}
-          </Group>
-        ))}
+        <Group title={t("groups.ads")}>
+          <IntegrationRow
+            icon={<Megaphone size={18} aria-hidden />}
+            name={t("upcoming.meta")}
+            status={t("soon")}
+            tone="idle"
+          />
+        </Group>
+        <Group title={t("groups.website")}>
+          <WebsiteIntegrations />
+        </Group>
       </div>
     </div>
   );

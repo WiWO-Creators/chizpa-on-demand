@@ -4,19 +4,14 @@ import {
   EDITABLE_POST_STATUSES,
   type SocialPostStatusValue,
 } from "@chizpa/shared";
-import {
-  AlertTriangle,
-  ExternalLink,
-  Loader2,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
+import { ConfirmDelete } from "../calendar/confirm-delete";
 import { useChat } from "../chat/chat-context";
 import { useWorkspace } from "../context";
 import { useErrorMessage } from "../settings/use-error-message";
@@ -239,50 +234,6 @@ function PostNotices({ post }: { post: SocialPostView }) {
 }
 
 /**
- * Botón de borrar con confirmación en línea.
- * @param props Estado de envío y confirmación.
- */
-function DeleteButton({
-  pending,
-  onConfirm,
-}: {
-  pending: boolean;
-  onConfirm: () => void;
-}) {
-  const t = useTranslations("socials.panel");
-  const [confirming, setConfirming] = useState(false);
-  if (!confirming) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t("delete")}
-        className="text-destructive"
-        onClick={() => setConfirming(true)}
-      >
-        <Trash2 size={16} aria-hidden />
-      </Button>
-    );
-  }
-  return (
-    <span className="flex items-center gap-2 text-sm">
-      {t("deleteConfirm")}
-      <Button
-        variant="destructive"
-        size="sm"
-        disabled={pending}
-        onClick={onConfirm}
-      >
-        {t("deleteYes")}
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-        {t("cancel")}
-      </Button>
-    </span>
-  );
-}
-
-/**
  * Panel lateral de un post: revisión (caption, detalles, aprobar, editar con el
  * agente, borrar) y reprogramación.
  * @param props Apertura, post cargado, error de carga, zona, hoy y cierre.
@@ -364,7 +315,13 @@ export function PostPanel({
         <div className="flex flex-1 flex-col gap-4">
           {post.status === "publishing" ? null : (
             <div className="-mt-12 flex justify-end">
-              <DeleteButton
+              <ConfirmDelete
+                labels={{
+                  delete: t("delete"),
+                  confirm: t("deleteConfirm"),
+                  yes: t("deleteYes"),
+                  cancel: t("cancel"),
+                }}
                 pending={actions.remove.isPending}
                 onConfirm={() =>
                   actions.remove.mutate(post.id, {

@@ -87,10 +87,10 @@ export function useAgentChat(
       }
       if (event.event === "done") {
         void queryClient.invalidateQueries({ queryKey: threadsKey(brandId) });
-        // El agente puede haber creado o cambiado posts del calendario.
-        void queryClient.invalidateQueries({
-          queryKey: ["social-posts", brandId],
-        });
+        // El agente puede haber creado o cambiado posts o artículos.
+        for (const key of ["social-posts", "seo-articles"]) {
+          void queryClient.invalidateQueries({ queryKey: [key, brandId] });
+        }
       }
       replace(applyEvent(stateRef.current, event));
     },

@@ -4,13 +4,25 @@
  */
 import { SocialProviderError, type PublishRequest } from "@chizpa/integrations";
 import type { PublishingJob } from "@chizpa/jobs";
-import { claimDuePosts, expireSocialAccount, failPost, failStuckPosts, getPost, recordPublishResult, type SocialPostRow } from "@chizpa/publishing";
+import {
+  claimDueArticles,
+  claimDuePosts,
+  expireSocialAccount,
+  failPost,
+  failStuckArticles,
+  failStuckPosts,
+  getPost,
+  recordPublishResult,
+  type SocialPostRow,
+} from "@chizpa/publishing";
 import type { SocialPlatform } from "@chizpa/shared";
 import type { WorkerDeps } from "../deps";
+import { publishArticle } from "./seo";
 
 /** Cada cuánto corre cada pasada (cron con segundos). */
 export const PUBLISHING_SCHEDULE: Record<PublishingJob["task"], string> = {
   social: "0 * * * * *",
+  seo: "30 * * * * *",
 };
 
 /** Posts por pasada; el resto queda para la siguiente. */
@@ -72,6 +84,12 @@ export async function processPublishing(deps: WorkerDeps, job: PublishingJob, no
       const posts = await claimDuePosts(deps.db, now, CLAIM_BATCH);
       for (const post of posts) await publishPost(deps, post);
       return posts.length;
+    }
+    case "seo": {
+      await failStuckArticles(deps.db, now);
+      const articles = await claimDueArticles(deps.db, now, CLAIM_BATCH);
+      for (const article of articles) await publishArticle(deps, article);
+      return articles.length;
     }
   }
 }

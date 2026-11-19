@@ -2,7 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Rutas accesibles sin sesión. */
-const PUBLIC_PREFIXES = ["/login", "/signup", "/auth/", "/invite/", "/share/", "/api/auth/", "/api/webhooks/", "/api/health"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/auth/", "/invite/", "/share/", "/api/auth/", "/api/webhooks/", "/api/public/", "/api/health"];
 
 /**
  * Corte optimista: sin cookie de sesión redirige a /login conservando el destino.

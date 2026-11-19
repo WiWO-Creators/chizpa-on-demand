@@ -123,7 +123,7 @@ export const seoArticles = pgTable(
     keyword: text("keyword"),
     outline: jsonb("outline").$type<string[]>().notNull().default([]),
     status: text("status")
-      .$type<"idea" | "outline" | "draft" | "approved" | "scheduled" | "published" | "failed">()
+      .$type<"idea" | "outline" | "draft" | "approved" | "scheduled" | "publishing" | "published" | "failed">()
       .notNull()
       .default("idea"),
     scheduledAt: tstz("scheduled_at"),

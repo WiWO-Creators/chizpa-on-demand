@@ -1,0 +1,122 @@
+/**
+ * Conversión entre lo que el usuario ingresa al conectar su blog, lo que se
+ * guarda (configuración pública + secreto cifrado) y el destino que usa el
+ * worker para publicar.
+ */
+import { type BlogDestination, decryptSecret, encryptSecret } from "@chizpa/integrations";
+import type { SeoConnectionInput, SeoProvider } from "@chizpa/shared";
+import { randomBytes } from "node:crypto";
+import type { SeoConnectionRow } from "./seo-articles";
+
+/** Valores a persistir de una conexión. */
+export interface SealedSeoConnection {
+  provider: SeoProvider;
+  config: Record<string, unknown>;
+  secretEnc: string | null;
+  canAutoPublish: boolean;
+}
+
+/** Conexión sin secretos, apta para el navegador. */
+export interface PublicSeoConnection {
+  provider: SeoProvider;
+  /** Sitio, tienda o URL destino, para mostrar. */
+  target: string;
+  /** Clave de lectura del destino `custom`. */
+  publishKey: string | null;
+  lastError: string | null;
+  connectedAt: string;
+}
+
+const randomToken = (bytes: number) => randomBytes(bytes).toString("base64url");
+
+/**
+ * Prepara una conexión para guardarla: separa el secreto y lo cifra. El webhook
+ * sin secreto recibe uno generado y `custom` conserva su clave si ya existía.
+ * @param input Datos validados del formulario.
+ * @param key Clave de cifrado (`CREDENTIALS_ENCRYPTION_KEY`).
+ * @param existing Conexión anterior de la marca.
+ * @returns Valores a guardar y el secreto del webhook en claro (solo para mostrarlo una vez).
+ */
+export function sealSeoConnection(
+  input: SeoConnectionInput,
+  key: string,
+  existing: SeoConnectionRow | null,
+): { sealed: SealedSeoConnection; webhookSecret: string | null } {
+  const base = { provider: input.provider, canAutoPublish: true };
+  switch (input.provider) {
+    case "wordpress":
+      return {
+        sealed: { ...base, config: { siteUrl: input.siteUrl, username: input.username }, secretEnc: encryptSecret(input.appPassword, key) },
+        webhookSecret: null,
+      };
+    case "shopify":
+      return {
+        sealed: { ...base, config: { shopDomain: input.shopDomain, blogId: input.blogId }, secretEnc: encryptSecret(input.accessToken, key) },
+        webhookSecret: null,
+      };
+    case "webhook": {
+      const secret = input.secret ?? randomToken(24);
+      return { sealed: { ...base, config: { url: input.url }, secretEnc: encryptSecret(secret, key) }, webhookSecret: input.secret ? null : secret };
+    }
+    case "custom": {
+      const previous = existing?.provider === "custom" ? existing.config.publishKey : undefined;
+      const publishKey = typeof previous === "string" ? previous : randomToken(18);
+      return { sealed: { ...base, config: { blogPageUrl: input.blogPageUrl, publishKey }, secretEnc: null }, webhookSecret: null };
+    }
+  }
+}
+
+/**
+ * Texto de configuración guardado, o error si falta.
+ * @throws Error si la conexión está incompleta.
+ */
+function configText(row: SeoConnectionRow, field: string): string {
+  const value = row.config[field];
+  if (typeof value !== "string" || !value) throw new Error(`La conexión del blog no tiene ${field}.`);
+  return value;
+}
+
+/**
+ * Secreto descifrado de la conexión.
+ * @throws Error si no hay secreto o no se puede descifrar.
+ */
+function openSecret(row: SeoConnectionRow, key: string): string {
+  if (!row.secretEnc) throw new Error("La conexión del blog no tiene credenciales.");
+  return decryptSecret(row.secretEnc, key);
+}
+
+/**
+ * Destino listo para publicar a partir de la conexión guardada.
+ * @param row Conexión.
+ * @param key Clave de cifrado.
+ * @throws Error si la conexión está incompleta o el secreto no descifra.
+ */
+export function seoDestination(row: SeoConnectionRow, key: string): BlogDestination {
+  switch (row.provider) {
+    case "wordpress":
+      return { provider: "wordpress", siteUrl: configText(row, "siteUrl"), username: configText(row, "username"), appPassword: openSecret(row, key) };
+    case "shopify":
+      return { provider: "shopify", shopDomain: configText(row, "shopDomain"), blogId: configText(row, "blogId"), accessToken: openSecret(row, key) };
+    case "webhook":
+      return { provider: "webhook", url: configText(row, "url"), secret: openSecret(row, key) };
+    case "custom":
+      return { provider: "custom", blogPageUrl: configText(row, "blogPageUrl") };
+  }
+}
+
+const TARGET_FIELD: Record<SeoProvider, string> = { wordpress: "siteUrl", shopify: "shopDomain", webhook: "url", custom: "blogPageUrl" };
+
+/**
+ * Vista pública de la conexión (sin secretos).
+ * @param row Conexión guardada.
+ */
+export function publicSeoConnection(row: SeoConnectionRow): PublicSeoConnection {
+  const { publishKey, lastError } = row.config;
+  return {
+    provider: row.provider,
+    target: String(row.config[TARGET_FIELD[row.provider]] ?? ""),
+    publishKey: typeof publishKey === "string" ? publishKey : null,
+    lastError: typeof lastError === "string" ? lastError : null,
+    connectedAt: row.updatedAt.toISOString(),
+  };
+}

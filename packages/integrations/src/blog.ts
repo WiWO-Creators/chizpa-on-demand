@@ -1,0 +1,288 @@
+import { Marked } from "marked";
+import { hmacHex } from "./crypto";
+import { assertPublicUrl } from "./safe-url";
+
+/** Artículo listo para enviar al blog de la marca. */
+export interface BlogArticle {
+  id: string;
+  title: string;
+  slug: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  bodyMd: string;
+  coverUrl: string | null;
+}
+
+/** Resultado de publicar: URL pública si el destino la informa. */
+export interface BlogPublishResult {
+  liveUrl: string | null;
+}
+
+/** Credenciales y destino ya descifrados de cada proveedor. */
+export type BlogDestination =
+  | { provider: "wordpress"; siteUrl: string; username: string; appPassword: string }
+  | { provider: "shopify"; shopDomain: string; accessToken: string; blogId: string }
+  | { provider: "webhook"; url: string; secret: string }
+  | { provider: "custom"; blogPageUrl: string };
+
+/** Error del destino; `auth` indica credenciales inválidas o revocadas. */
+export class BlogPublishError extends Error {
+  constructor(
+    message: string,
+    readonly auth = false,
+  ) {
+    super(message);
+    this.name = "BlogPublishError";
+  }
+}
+
+export interface BlogClientOptions {
+  timeoutMs: number;
+  fetch?: typeof fetch;
+  /** Valida que la URL sea pública (inyectable en pruebas). */
+  checkUrl?: (url: string) => Promise<unknown>;
+  now?: () => Date;
+}
+
+const SHOPIFY_API_VERSION = "2025-01";
+
+/** Markdown a HTML sin dejar pasar HTML crudo del texto generado. */
+const markdown = new Marked({
+  gfm: true,
+  renderer: {
+    html: ({ text }) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+  },
+});
+
+/**
+ * Convierte el cuerpo del artículo a HTML.
+ * @param bodyMd Markdown.
+ */
+export function markdownToHtml(bodyMd: string): string {
+  return markdown.parse(bodyMd, { async: false });
+}
+
+/**
+ * Cliente HTTP con timeout, sin seguir redirecciones y con validación de URL.
+ * @param options Opciones del cliente.
+ */
+function httpClient(options: BlogClientOptions) {
+  const doFetch = options.fetch ?? fetch;
+  const check = options.checkUrl ?? assertPublicUrl;
+  return async (url: string, init: RequestInit): Promise<Response> => {
+    await check(url);
+    let response: Response;
+    try {
+      response = await doFetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(options.timeoutMs) });
+    } catch (error) {
+      throw new BlogPublishError(`No pudimos contactar el destino: ${(error as Error).message}`);
+    }
+    if (response.status === 401 || response.status === 403) throw new BlogPublishError("El destino rechazó las credenciales.", true);
+    if (!response.ok) throw new BlogPublishError(`El destino respondió ${response.status}.`);
+    return response;
+  };
+}
+
+/**
+ * Lee el JSON de la respuesta sin fallar si viene vacía.
+ * @param response Respuesta HTTP.
+ */
+async function jsonOrNull(response: Response): Promise<Record<string, unknown> | null> {
+  const text = await response.text();
+  try {
+    return text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Envía el artículo al webhook del cliente firmado con HMAC-SHA256 sobre
+ * `${timestamp}.${body}` (cabeceras `x-chizpa-timestamp` y `x-chizpa-signature`).
+ * @param destination URL y secreto.
+ * @param article Artículo.
+ * @param options Cliente HTTP.
+ */
+async function publishToWebhook(
+  destination: Extract<BlogDestination, { provider: "webhook" }>,
+  article: BlogArticle,
+  options: BlogClientOptions,
+): Promise<BlogPublishResult> {
+  const timestamp = String(Math.floor((options.now?.() ?? new Date()).getTime() / 1000));
+  const body = JSON.stringify({ event: "article.published", article: { ...article, html: markdownToHtml(article.bodyMd) } });
+  const response = await httpClient(options)(destination.url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-chizpa-timestamp": timestamp,
+      "x-chizpa-signature": `sha256=${hmacHex(`${timestamp}.${body}`, destination.secret)}`,
+    },
+    body,
+  });
+  const data = await jsonOrNull(response);
+  return { liveUrl: typeof data?.url === "string" ? data.url : null };
+}
+
+/**
+ * Cabecera Basic de WordPress con application password.
+ * @param destination Credenciales.
+ */
+function wordpressAuth(destination: Extract<BlogDestination, { provider: "wordpress" }>): string {
+  return `Basic ${Buffer.from(`${destination.username}:${destination.appPassword.replace(/\s+/g, "")}`).toString("base64")}`;
+}
+
+/**
+ * Comprueba credenciales de WordPress (usuario con permiso de edición).
+ * @param destination Sitio y credenciales.
+ * @param options Cliente HTTP.
+ * @returns Nombre del usuario.
+ * @throws BlogPublishError si las credenciales no sirven.
+ */
+export async function verifyWordPress(
+  destination: Extract<BlogDestination, { provider: "wordpress" }>,
+  options: BlogClientOptions,
+): Promise<{ name: string }> {
+  const response = await httpClient(options)(`${destination.siteUrl}/wp-json/wp/v2/users/me?context=edit`, {
+    headers: { Authorization: wordpressAuth(destination) },
+  });
+  const data = await jsonOrNull(response);
+  const capabilities = (data?.capabilities ?? {}) as Record<string, boolean>;
+  if (!capabilities.publish_posts) throw new BlogPublishError("El usuario de WordPress no puede publicar entradas.", true);
+  return { name: typeof data?.name === "string" ? data.name : destination.username };
+}
+
+/**
+ * Sube la portada a la biblioteca de medios de WordPress.
+ * @returns Id del medio, o `null` si no hay portada.
+ */
+async function uploadWordPressCover(
+  destination: Extract<BlogDestination, { provider: "wordpress" }>,
+  article: BlogArticle,
+  options: BlogClientOptions,
+): Promise<number | null> {
+  if (!article.coverUrl) return null;
+  const image = await (options.fetch ?? fetch)(article.coverUrl, { signal: AbortSignal.timeout(options.timeoutMs) });
+  if (!image.ok) return null;
+  const type = image.headers.get("content-type") ?? "image/png";
+  const response = await httpClient(options)(`${destination.siteUrl}/wp-json/wp/v2/media`, {
+    method: "POST",
+    headers: {
+      Authorization: wordpressAuth(destination),
+      "Content-Type": type,
+      "Content-Disposition": `attachment; filename="${article.slug}.${type.split("/")[1] ?? "png"}"`,
+    },
+    body: await image.arrayBuffer(),
+  });
+  const data = await jsonOrNull(response);
+  return typeof data?.id === "number" ? data.id : null;
+}
+
+/** Publica en WordPress: portada, entrada publicada y extracto. */
+async function publishToWordPress(
+  destination: Extract<BlogDestination, { provider: "wordpress" }>,
+  article: BlogArticle,
+  options: BlogClientOptions,
+): Promise<BlogPublishResult> {
+  const featured = await uploadWordPressCover(destination, article, options);
+  const response = await httpClient(options)(`${destination.siteUrl}/wp-json/wp/v2/posts`, {
+    method: "POST",
+    headers: { Authorization: wordpressAuth(destination), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: article.title,
+      slug: article.slug,
+      content: markdownToHtml(article.bodyMd),
+      excerpt: article.metaDescription ?? "",
+      status: "publish",
+      ...(featured ? { featured_media: featured } : {}),
+    }),
+  });
+  const data = await jsonOrNull(response);
+  return { liveUrl: typeof data?.link === "string" ? data.link : null };
+}
+
+/**
+ * Llama a la Admin GraphQL de Shopify.
+ * @throws BlogPublishError si responde con errores.
+ */
+async function shopifyGraphql(
+  destination: Extract<BlogDestination, { provider: "shopify" }>,
+  query: string,
+  variables: Record<string, unknown>,
+  options: BlogClientOptions,
+): Promise<Record<string, unknown>> {
+  const response = await httpClient(options)(`https://${destination.shopDomain}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
+    method: "POST",
+    headers: { "X-Shopify-Access-Token": destination.accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+  });
+  const data = await jsonOrNull(response);
+  const errors = data?.errors as { message: string }[] | undefined;
+  if (errors?.length) throw new BlogPublishError(`Shopify: ${errors[0]!.message}`);
+  return (data?.data ?? {}) as Record<string, unknown>;
+}
+
+const blogGid = (blogId: string) => (blogId.startsWith("gid://") ? blogId : `gid://shopify/Blog/${blogId}`);
+
+/**
+ * Comprueba el token de Shopify y que el blog exista.
+ * @returns Título del blog.
+ * @throws BlogPublishError si el token o el blog no sirven.
+ */
+export async function verifyShopify(
+  destination: Extract<BlogDestination, { provider: "shopify" }>,
+  options: BlogClientOptions,
+): Promise<{ name: string }> {
+  const data = await shopifyGraphql(destination, "query($id: ID!) { blog(id: $id) { title } }", { id: blogGid(destination.blogId) }, options);
+  const blog = data.blog as { title: string } | null;
+  if (!blog) throw new BlogPublishError("No encontramos ese blog en la tienda.");
+  return { name: blog.title };
+}
+
+/** Publica en Shopify con `articleCreate`. */
+async function publishToShopify(
+  destination: Extract<BlogDestination, { provider: "shopify" }>,
+  article: BlogArticle,
+  options: BlogClientOptions,
+): Promise<BlogPublishResult> {
+  const data = await shopifyGraphql(
+    destination,
+    `mutation($article: ArticleCreateInput!) {
+      articleCreate(article: $article) { article { handle blog { handle } } userErrors { message } }
+    }`,
+    {
+      article: {
+        blogId: blogGid(destination.blogId),
+        title: article.title,
+        handle: article.slug,
+        body: markdownToHtml(article.bodyMd),
+        summary: article.metaDescription ?? undefined,
+        isPublished: true,
+        author: { name: "Chizpa" },
+        ...(article.coverUrl ? { image: { url: article.coverUrl, altText: article.title } } : {}),
+      },
+    },
+    options,
+  );
+  const result = data.articleCreate as { article: { handle: string; blog: { handle: string } } | null; userErrors: { message: string }[] };
+  if (!result?.article) throw new BlogPublishError(`Shopify: ${result?.userErrors[0]?.message ?? "no creó el artículo"}`);
+  return { liveUrl: `https://${destination.shopDomain}/blogs/${result.article.blog.handle}/${result.article.handle}` };
+}
+
+/**
+ * Publica el artículo en el destino de la marca. El destino `custom` no recibe
+ * un envío: el sitio del cliente lee los artículos publicados con su clave.
+ * @param destination Destino descifrado.
+ * @param article Artículo.
+ * @param options Cliente HTTP.
+ * @throws BlogPublishError si el destino falla.
+ */
+export async function publishBlogArticle(
+  destination: BlogDestination,
+  article: BlogArticle,
+  options: BlogClientOptions,
+): Promise<BlogPublishResult> {
+  if (destination.provider === "webhook") return publishToWebhook(destination, article, options);
+  if (destination.provider === "wordpress") return publishToWordPress(destination, article, options);
+  if (destination.provider === "shopify") return publishToShopify(destination, article, options);
+  return { liveUrl: `${destination.blogPageUrl}/${article.slug}` };
+}

@@ -7,6 +7,7 @@ import { CompetitorsPage } from "@/components/workspace/brand/competitors-view";
 import { ProductsPage } from "@/components/workspace/brand/products-view";
 import { IntegrationsView } from "@/components/workspace/integrations/integrations-view";
 import { LibraryView } from "@/components/workspace/library/library-view";
+import { SeoView } from "@/components/workspace/seo/seo-view";
 import { SocialsView } from "@/components/workspace/socials/socials-view";
 import { brandDnaView } from "@/lib/brand-dna";
 
@@ -28,13 +29,13 @@ export default async function WorkspaceViewPage({
       </Suspense>
     );
   }
-  if (view === "socials" || view === "integrations") {
-    return (
-      <Suspense>
-        {view === "socials" ? <SocialsView /> : <IntegrationsView />}
-      </Suspense>
-    );
-  }
+  const clientViews: Partial<Record<WorkspaceView, React.ReactNode>> = {
+    socials: <SocialsView />,
+    seo: <SeoView />,
+    integrations: <IntegrationsView />,
+  };
+  const clientView = clientViews[view as WorkspaceView];
+  if (clientView) return <Suspense>{clientView}</Suspense>;
   if (view === "brand-dna")
     return <BrandDnaPage initial={await brandDnaView(brandId)} />;
   if (view === "products-and-services")

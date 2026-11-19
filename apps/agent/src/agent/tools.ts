@@ -7,8 +7,16 @@ import { ASPECT_RATIOS } from "@chizpa/ai";
 import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
-import { connectedAccount, createSocialPost, listPostsInRange } from "@chizpa/publishing";
-import { AppError, type AssetSnapshot, calendarRangeSchema, createSocialPostSchema, isSchedulable, type ThreadItem } from "@chizpa/shared";
+import { connectedAccount, createSeoArticle, createSocialPost, getSeoConnection, listArticlesInRange, listPostsInRange } from "@chizpa/publishing";
+import {
+  AppError,
+  type AssetSnapshot,
+  calendarRangeSchema,
+  createSeoArticleSchema,
+  createSocialPostSchema,
+  isSchedulable,
+  type ThreadItem,
+} from "@chizpa/shared";
 import { appendItem, updateAssetInWidget } from "@chizpa/threads";
 import { tool, type ToolSet } from "ai";
 import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
@@ -256,6 +264,36 @@ export function createTools(ctx: TurnContext): ToolSet {
           scheduledAt: post.scheduledAt?.toISOString(),
           caption: post.caption.slice(0, PROMPT_PREVIEW_CHARS),
           account: account?.displayName ?? null,
+        }));
+      },
+    }),
+    create_seo_article: tool({
+      description:
+        "Agrega un blog listo de la Library al calendario SEO para que el usuario lo revise y apruebe. No publica nada. Usa una fecha futura con zona horaria (ISO 8601 con offset).",
+      inputSchema: createSeoArticleSchema,
+      execute: async (input) => {
+        if (!isSchedulable(input.scheduledAt)) return { status: "invalid_date", message: "La fecha debe ser futura." };
+        try {
+          const article = await createSeoArticle(db, ctx.brand.id, input);
+          const connection = await getSeoConnection(db, ctx.brand.id);
+          return { status: "created", articleId: article.id, reviewStatus: article.status, blogConnected: Boolean(connection) };
+        } catch (error) {
+          if (error instanceof AppError) return { status: "error", message: error.message };
+          throw error;
+        }
+      },
+    }),
+    list_seo_articles: tool({
+      description: "Lista los artículos del calendario SEO en un rango de fechas (máximo 62 días).",
+      inputSchema: calendarRangeSchema,
+      execute: async ({ from, to }) => {
+        const rows = await listArticlesInRange(db, ctx.brand.id, new Date(from), new Date(to));
+        return rows.map(({ article, blog }) => ({
+          id: article.id,
+          status: article.status,
+          scheduledAt: article.scheduledAt?.toISOString(),
+          title: blog?.title ?? article.topic,
+          liveUrl: article.liveUrl,
         }));
       },
     }),

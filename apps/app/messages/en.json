@@ -445,17 +445,83 @@
     "loadError": "We couldn't load the Library.",
     "retry": "Retry"
   },
-  "socials": {
-    "title": "Calendar",
+  "calendar": {
     "today": "Today",
     "previous": "Previous month",
     "next": "Next month",
-    "loading": "Loading posts",
     "loadError": "We couldn't load the calendar.",
     "retry": "Retry",
+    "add": "Add"
+  },
+  "seo": {
+    "title": "SEO Calendar",
+    "create": "Create blog posts",
+    "loading": "Loading articles",
+    "createRequest": "Help me plan and write blog articles for my website.",
+    "addRequest": "Write a blog article to publish on {date}.",
+    "openArticle": "Open article “{title}” ({status})",
+    "status": {
+      "idea": "Idea",
+      "outline": "Outline",
+      "draft": "Draft",
+      "approved": "Approved",
+      "scheduled": "Scheduled",
+      "publishing": "Publishing",
+      "published": "Published",
+      "failed": "Failed"
+    },
+    "preview": {
+      "label": "Article preview",
+      "url": "Preview · {url}",
+      "kicker": "Blog post",
+      "readTime": "{minutes} min read"
+    },
+    "panel": {
+      "back": "Back",
+      "loading": "Loading article",
+      "loadError": "We couldn't load this article.",
+      "title": {
+        "idea": "Review article",
+        "outline": "Review article",
+        "draft": "Review article",
+        "approved": "Review article",
+        "scheduled": "Scheduled article",
+        "publishing": "Publishing article",
+        "published": "Published article",
+        "failed": "Review article"
+      },
+      "rescheduleTitle": "Reschedule article",
+      "rescheduleBody": "Choose the day and time to publish this article.",
+      "destination": "It will be published on {provider}.",
+      "editSchedule": "Change date and time",
+      "metaTitle": "Meta title",
+      "slug": "Slug",
+      "keyword": "Keyword",
+      "connectionMissing": "Connect your blog to publish this article.",
+      "connect": "Connect",
+      "viewArticle": "View article",
+      "delete": "Delete article",
+      "deleteConfirm": "Delete this article from the calendar?",
+      "deleteYes": "Yes, delete",
+      "cancel": "Cancel",
+      "deleted": "Article deleted",
+      "approve": "Approve and schedule",
+      "approved": "Article approved and scheduled",
+      "publishNow": "Publish now",
+      "publishing": "Publishing…",
+      "edit": "Edit",
+      "editRequest": "Help me improve the article “{title}”.",
+      "reschedule": "Reschedule",
+      "rescheduled": "New date saved",
+      "cancelSchedule": "Cancel schedule",
+      "cancelled": "Schedule cancelled. The article is back to draft."
+    }
+  },
+  "socials": {
+    "title": "Calendar",
+    "loading": "Loading posts",
     "create": "Create social posts",
     "createRequest": "Help me plan and create posts for my social media.",
-    "add": "Add",
     "addRequest": "Create a social media post to publish on {date}.",
     "openPost": "Open post ({status})",
     "status": {
@@ -567,11 +633,71 @@
       "pinterest": "Pinterest"
     },
     "upcoming": {
-      "meta": "Meta",
-      "wordpress": "WordPress",
-      "shopify": "Shopify",
-      "custom": "Custom",
-      "webhook": "Webhook"
+      "meta": "Meta"
+    },
+    "website": {
+      "wordpress": {
+        "name": "WordPress",
+        "help": "Create an application password in WordPress (Users › Profile) and paste it here."
+      },
+      "shopify": {
+        "name": "Shopify",
+        "help": "Use a custom app token with the write_content scope and your blog ID."
+      },
+      "custom": {
+        "name": "Custom",
+        "help": "We'll give you an endpoint with your published articles so your site can show them."
+      },
+      "webhook": {
+        "name": "Webhook",
+        "help": "We'll send each published article as HMAC-signed JSON to this URL."
+      },
+      "fields": {
+        "siteUrl": "Site URL",
+        "username": "Username",
+        "appPassword": "Application password",
+        "shopDomain": "Store domain",
+        "blogId": "Blog ID",
+        "accessToken": "Access token",
+        "url": "Webhook URL",
+        "secret": "Signing secret",
+        "blogPageUrl": "Your blog URL"
+      },
+      "placeholders": {
+        "siteUrl": "https://yoursite.com",
+        "username": "admin",
+        "appPassword": "xxxx xxxx xxxx xxxx",
+        "shopDomain": "yourstore.myshopify.com",
+        "blogId": "123456789",
+        "accessToken": "shpat_…",
+        "url": "https://yoursite.com/api/chizpa",
+        "secret": "Leave empty to generate one",
+        "blogPageUrl": "https://yoursite.com/blog"
+      },
+      "optional": "(optional)",
+      "connect": "Connect {name}",
+      "connectTitle": "Connect {name}",
+      "connectAction": "Verify and connect",
+      "verifying": "Verifying…",
+      "replaces": "This replaces your current {name} connection.",
+      "back": "Back",
+      "done": "Done",
+      "connected": "Connected",
+      "connectedToast": "{name} is connected.",
+      "disconnect": "Disconnect {name}",
+      "disconnectYes": "Disconnect",
+      "disconnectedToast": "{name} is disconnected.",
+      "cancel": "Cancel",
+      "copy": "Copy {label}",
+      "copied": "Copied",
+      "customHelp": "Query this endpoint from your site to show the published articles.",
+      "endpoint": "Articles endpoint",
+      "secretOnce": "Save this secret now: we won't show it again.",
+      "errors": {
+        "unsafeUrl": "The URL must point to a public site.",
+        "credentials": "The credentials didn't work. Check the username and key.",
+        "unreachable": "We couldn't reach the site. Check the URL and try again."
+      }
     },
     "notConnected": "Not connected",
     "connected": "Connected",
@@ -588,7 +714,7 @@
     "failedToast": "We couldn't connect the account. Try again."
   },
   "errors": {
-    "ACCOUNT_REQUIRED": "Connect the social account before scheduling.",
+    "ACCOUNT_REQUIRED": "Connect the account or blog before scheduling.",
     "SCHEDULE_IN_PAST": "That time has passed. Pick one in the future.",
     "UNAUTHENTICATED": "Your session expired. Sign in again.",
     "FORBIDDEN": "You don't have permission for this.",

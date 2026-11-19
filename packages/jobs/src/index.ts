@@ -66,7 +66,7 @@ export interface JobData {
  * posts `scheduled`), así reprogramar o cancelar no exige tocar colas.
  */
 export interface PublishingJob {
-  task: "social";
+  task: "social" | "seo";
 }
 
 /** Análisis del sitio de una marca para llenar su Brand DNA. */

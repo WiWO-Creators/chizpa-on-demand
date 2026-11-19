@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
-import { socialProviderFromEnv } from "@chizpa/integrations";
+import { publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
 import {
   createQueues,
   type ExportJob,
@@ -66,6 +66,10 @@ async function main(): Promise<void> {
     ai: aiConfig(),
     fetcher: createSafeFetcher(),
     social: socialProviderFromEnv(),
+    blog: {
+      credentialsKey: env.CREDENTIALS_ENCRYPTION_KEY ?? null,
+      publish: (destination, article) => publishBlogArticle(destination, article, { timeoutMs: env.BLOG_TIMEOUT_MS }),
+    },
     log,
   };
   await deps.storage.ensureBucket();

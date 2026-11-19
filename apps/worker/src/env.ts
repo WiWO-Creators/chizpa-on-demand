@@ -9,6 +9,8 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_PUBLIC_URL: z.url(),
+  CREDENTIALS_ENCRYPTION_KEY: z.string().min(1).optional(),
+  BLOG_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 export type WorkerEnv = z.infer<typeof schema>;

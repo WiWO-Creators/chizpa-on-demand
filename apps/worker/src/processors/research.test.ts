@@ -80,6 +80,7 @@ describe.skipIf(!url)("research de marca", () => {
       ai: aiConfig({ AI_PROVIDER: "fake" }),
       fetcher: createSafeFetcher({ allowHosts: ["127.0.0.1"] }),
       social: createFakeSocialProvider(),
+      blog: { credentialsKey: null, publish: async () => ({ liveUrl: null }) },
       log: pino({ level: "silent" }),
     };
   });

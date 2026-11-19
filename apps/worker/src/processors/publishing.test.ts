@@ -58,6 +58,7 @@ describe.skipIf(!dbUrl)("publicación social", () => {
       ai: aiConfig({ AI_PROVIDER: "fake" }),
       fetcher: createSafeFetcher(),
       social: createFakeSocialProvider(),
+      blog: { credentialsKey: null, publish: async () => ({ liveUrl: null }) },
       log: pino({ level: "silent" }),
     };
   });

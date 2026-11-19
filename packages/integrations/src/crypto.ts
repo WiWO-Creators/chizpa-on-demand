@@ -11,12 +11,12 @@ const KEY_BYTES = 32;
 
 /**
  * Decodifica la clave de cifrado (base64 de 32 bytes).
- * @param keyBase64 `INTEGRATIONS_ENC_KEY`.
+ * @param keyBase64 `CREDENTIALS_ENCRYPTION_KEY`.
  * @throws Error si la clave no mide 32 bytes.
  */
 function decodeKey(keyBase64: string): Buffer {
   const key = Buffer.from(keyBase64, "base64");
-  if (key.length !== KEY_BYTES) throw new Error("INTEGRATIONS_ENC_KEY debe ser base64 de 32 bytes.");
+  if (key.length !== KEY_BYTES) throw new Error("CREDENTIALS_ENCRYPTION_KEY debe ser base64 de 32 bytes.");
   return key;
 }
 

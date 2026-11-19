@@ -4,6 +4,7 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly status: number,
+    readonly details?: unknown,
   ) {
     super(message);
   }
@@ -24,9 +25,9 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
     body: json === undefined ? rest.body : JSON.stringify(json),
   });
   if (response.status === 204) return undefined as T;
-  const body = (await response.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+  const body = (await response.json().catch(() => ({}))) as { error?: { code?: string; message?: string; details?: unknown } };
   if (!response.ok) {
-    throw new ApiError(body.error?.code ?? "INTERNAL", body.error?.message ?? response.statusText, response.status);
+    throw new ApiError(body.error?.code ?? "INTERNAL", body.error?.message ?? response.statusText, response.status, body.error?.details);
   }
   return body as T;
 }

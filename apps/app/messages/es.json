@@ -445,17 +445,83 @@
     "loadError": "No pudimos cargar la Library.",
     "retry": "Reintentar"
   },
-  "socials": {
-    "title": "Calendario",
+  "calendar": {
     "today": "Hoy",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
-    "loading": "Cargando posts",
     "loadError": "No pudimos cargar el calendario.",
     "retry": "Reintentar",
+    "add": "Agregar"
+  },
+  "seo": {
+    "title": "Calendario SEO",
+    "create": "Crear posts de blog",
+    "loading": "Cargando artículos",
+    "createRequest": "Ayúdame a planificar y escribir artículos de blog para mi sitio.",
+    "addRequest": "Escribe un artículo de blog para publicar el {date}.",
+    "openArticle": "Abrir artículo «{title}» ({status})",
+    "status": {
+      "idea": "Idea",
+      "outline": "Esquema",
+      "draft": "Borrador",
+      "approved": "Aprobado",
+      "scheduled": "Programado",
+      "publishing": "Publicando",
+      "published": "Publicado",
+      "failed": "Falló"
+    },
+    "preview": {
+      "label": "Vista previa del artículo",
+      "url": "Vista previa · {url}",
+      "kicker": "Artículo de blog",
+      "readTime": "{minutes} min de lectura"
+    },
+    "panel": {
+      "back": "Volver",
+      "loading": "Cargando artículo",
+      "loadError": "No pudimos cargar este artículo.",
+      "title": {
+        "idea": "Revisar artículo",
+        "outline": "Revisar artículo",
+        "draft": "Revisar artículo",
+        "approved": "Revisar artículo",
+        "scheduled": "Artículo programado",
+        "publishing": "Publicando artículo",
+        "published": "Artículo publicado",
+        "failed": "Revisar artículo"
+      },
+      "rescheduleTitle": "Reprogramar artículo",
+      "rescheduleBody": "Elige el día y la hora para publicar este artículo.",
+      "destination": "Se publicará en {provider}.",
+      "editSchedule": "Cambiar fecha y hora",
+      "metaTitle": "Meta título",
+      "slug": "Slug",
+      "keyword": "Palabra clave",
+      "connectionMissing": "Conecta tu blog para poder publicar este artículo.",
+      "connect": "Conectar",
+      "viewArticle": "Ver artículo",
+      "delete": "Borrar artículo",
+      "deleteConfirm": "¿Borrar este artículo del calendario?",
+      "deleteYes": "Sí, borrar",
+      "cancel": "Cancelar",
+      "deleted": "Artículo borrado",
+      "approve": "Aprobar y programar",
+      "approved": "Artículo aprobado y programado",
+      "publishNow": "Publicar ahora",
+      "publishing": "Publicando…",
+      "edit": "Editar",
+      "editRequest": "Ayúdame a mejorar el artículo «{title}».",
+      "reschedule": "Reprogramar",
+      "rescheduled": "Nueva fecha guardada",
+      "cancelSchedule": "Cancelar programación",
+      "cancelled": "Programación cancelada. El artículo volvió a borrador."
+    }
+  },
+  "socials": {
+    "title": "Calendario",
+    "loading": "Cargando posts",
     "create": "Crear posts sociales",
     "createRequest": "Ayúdame a planificar y crear posts para mis redes sociales.",
-    "add": "Agregar",
     "addRequest": "Crea un post para mis redes sociales para publicar el {date}.",
     "openPost": "Abrir post ({status})",
     "status": {
@@ -567,11 +633,71 @@
       "pinterest": "Pinterest"
     },
     "upcoming": {
-      "meta": "Meta",
-      "wordpress": "WordPress",
-      "shopify": "Shopify",
-      "custom": "Personalizado",
-      "webhook": "Webhook"
+      "meta": "Meta"
+    },
+    "website": {
+      "wordpress": {
+        "name": "WordPress",
+        "help": "Crea una contraseña de aplicación en WordPress (Usuarios › Perfil) y pégala aquí."
+      },
+      "shopify": {
+        "name": "Shopify",
+        "help": "Usa un token de una app personalizada con permiso write_content y el ID de tu blog."
+      },
+      "custom": {
+        "name": "Personalizado",
+        "help": "Te daremos un endpoint con tus artículos publicados para que tu sitio los muestre."
+      },
+      "webhook": {
+        "name": "Webhook",
+        "help": "Enviaremos cada artículo publicado como JSON firmado con HMAC a esta URL."
+      },
+      "fields": {
+        "siteUrl": "URL del sitio",
+        "username": "Usuario",
+        "appPassword": "Contraseña de aplicación",
+        "shopDomain": "Dominio de la tienda",
+        "blogId": "ID del blog",
+        "accessToken": "Token de acceso",
+        "url": "URL del webhook",
+        "secret": "Secreto de firma",
+        "blogPageUrl": "URL de tu blog"
+      },
+      "placeholders": {
+        "siteUrl": "https://tusitio.com",
+        "username": "admin",
+        "appPassword": "xxxx xxxx xxxx xxxx",
+        "shopDomain": "tutienda.myshopify.com",
+        "blogId": "123456789",
+        "accessToken": "shpat_…",
+        "url": "https://tusitio.com/api/chizpa",
+        "secret": "Déjalo vacío para generar uno",
+        "blogPageUrl": "https://tusitio.com/blog"
+      },
+      "optional": "(opcional)",
+      "connect": "Conectar {name}",
+      "connectTitle": "Conectar {name}",
+      "connectAction": "Verificar y conectar",
+      "verifying": "Verificando…",
+      "replaces": "Esto reemplaza tu conexión actual con {name}.",
+      "back": "Volver",
+      "done": "Listo",
+      "connected": "Conectado",
+      "connectedToast": "{name} quedó conectado.",
+      "disconnect": "Desconectar {name}",
+      "disconnectYes": "Desconectar",
+      "disconnectedToast": "{name} quedó desconectado.",
+      "cancel": "Cancelar",
+      "copy": "Copiar {label}",
+      "copied": "Copiado",
+      "customHelp": "Consulta este endpoint desde tu sitio para mostrar los artículos publicados.",
+      "endpoint": "Endpoint de artículos",
+      "secretOnce": "Guarda este secreto ahora: no lo volveremos a mostrar.",
+      "errors": {
+        "unsafeUrl": "La URL debe apuntar a un sitio público.",
+        "credentials": "Las credenciales no funcionaron. Revisa el usuario y la clave.",
+        "unreachable": "No pudimos contactar el sitio. Revisa la URL e intenta de nuevo."
+      }
     },
     "notConnected": "Sin conectar",
     "connected": "Conectado",
@@ -588,7 +714,7 @@
     "failedToast": "No pudimos conectar la cuenta. Intenta de nuevo."
   },
   "errors": {
-    "ACCOUNT_REQUIRED": "Conecta la cuenta de la red antes de programar.",
+    "ACCOUNT_REQUIRED": "Conecta la cuenta o el blog antes de programar.",
     "SCHEDULE_IN_PAST": "La fecha ya pasó. Elige una en el futuro.",
     "UNAUTHENTICATED": "Tu sesión venció. Vuelve a entrar.",
     "FORBIDDEN": "No tienes permisos para esto.",
