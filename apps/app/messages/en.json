@@ -368,6 +368,16 @@
         "complete": "Images on the way",
         "error": "Couldn't create the images"
       },
+      "read_url": {
+        "loading": "Reading the link…",
+        "complete": "Link read",
+        "error": "Couldn't read the link"
+      },
+      "save_image_from_url": {
+        "loading": "Saving the image…",
+        "complete": "Image saved to the Library",
+        "error": "Couldn't save the image"
+      },
       "generate_carousel": {
         "loading": "Building the carousel…",
         "complete": "Carousel on the way",

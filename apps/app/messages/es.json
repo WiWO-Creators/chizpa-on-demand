@@ -368,6 +368,16 @@
         "complete": "Imágenes en camino",
         "error": "No pude crear las imágenes"
       },
+      "read_url": {
+        "loading": "Leyendo el enlace…",
+        "complete": "Enlace leído",
+        "error": "No pude leer el enlace"
+      },
+      "save_image_from_url": {
+        "loading": "Guardando la imagen…",
+        "complete": "Imagen guardada en la Library",
+        "error": "No pude guardar la imagen"
+      },
       "generate_carousel": {
         "loading": "Armando el carrusel…",
         "complete": "Carrusel en camino",

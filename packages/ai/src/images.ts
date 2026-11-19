@@ -87,9 +87,20 @@ export async function generateImages(config: AiConfig, input: ImageInput, count:
 }
 
 /**
- * Miniatura WebP para la librería.
+ * Dimensiones de una imagen.
+ * @param bytes Imagen.
+ * @throws Error si no es una imagen legible.
+ */
+export async function imageSize(bytes: Uint8Array): Promise<{ width: number; height: number }> {
+  const { width, height } = await sharp(bytes).metadata();
+  if (!width || !height) throw new Error("Imagen sin dimensiones legibles");
+  return { width, height };
+}
+
+/**
+ * Miniatura WebP con el lado mayor acotado.
  * @param bytes Imagen original.
- * @param maxSide Lado mayor de la miniatura.
+ * @param maxSide Lado mayor en píxeles.
  */
 export async function thumbnail(bytes: Uint8Array, maxSide = 512): Promise<Uint8Array> {
   const output = await sharp(bytes).resize(maxSide, maxSide, { fit: "inside" }).webp({ quality: 80 }).toBuffer();

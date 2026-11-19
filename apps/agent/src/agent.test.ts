@@ -3,7 +3,7 @@
  * Las colas son falsas: simulan al worker marcando los assets como listos.
  * Se omite sin `TEST_DATABASE_URL` y `TEST_REDIS_URL`.
  */
-import { agentModels, aiConfig } from "@chizpa/ai";
+import { agentModels, aiConfig, fakeImage } from "@chizpa/ai";
 import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
 import type { Queues } from "@chizpa/jobs";
@@ -77,6 +77,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   const adsJobs: unknown[] = [];
   const adsQueue = { add: async (_job: string, data: unknown) => void adsJobs.push(data) };
 
+  const photo = fakeImage({ prompt: "foto", aspectRatio: "4:5" });
   /** Sitio local con una página de producto y su imagen. */
   const siteServer = createServer((req, res) => {
     if (req.url === "/latte") {
@@ -84,6 +85,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
       return res.writeHead(200, { "content-type": "text/html" }).end(`<html><head><script type="application/ld+json">${ld}</script></head><body></body></html>`);
     }
     if (req.url === "/latte.png") return res.writeHead(200, { "content-type": "image/png" }).end(Buffer.from("89504e470d0a1a0a", "hex"));
+    if (req.url === "/foto.png") return void photo.then((image) => res.writeHead(200, { "content-type": "image/png" }).end(image.bytes));
     res.writeHead(404).end();
   });
   let site: string;
@@ -194,6 +196,22 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     const preview = items(again.events).find((item) => item.type === "widget");
     expect(preview?.payload).toMatchObject({ widget: { kind: "asset.preview", assets: [{ type: "carousel", status: "ready" }] } });
     expect(before.availableHundredths - (await balanceOf(db, teamId)).availableHundredths).toBe(100);
+  });
+
+  it("lee una URL y guarda su imagen como referencia lista", async () => {
+    const auth = await token(brandId, teamId);
+    const read = await post(`/v1/brands/${brandId}/threads`, { text: `Crea un post desde ${site}/latte`, attachments: [] }, auth);
+    expect(items(read.events).some((item) => item.type === "task" && item.payload.title === "read_url" && item.payload.statusIndicator === "complete")).toBe(true);
+
+    const saved = await post(`/v1/brands/${brandId}/threads`, { text: `Guarda esta imagen ${site}/foto.png`, attachments: [] }, auth);
+    const threadId = (saved.events[0]!.data as { thread: { id: string } }).thread.id;
+    const [asset] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.sourceThreadId, threadId));
+    expect(asset).toMatchObject({ assetType: "image", status: "ready", generationMethod: "url", mime: "image/png", width: 819, height: 1024 });
+    expect(stored.has(asset!.fileKey!) && stored.has(asset!.thumbKey!)).toBe(true);
+
+    const broken = await post(`/v1/brands/${brandId}/threads`, { text: `Guarda esta imagen ${site}/latte.png`, attachments: [] }, auth);
+    const brokenThread = (broken.events[0]!.data as { thread: { id: string } }).thread.id;
+    expect(await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.sourceThreadId, brokenThread))).toHaveLength(0);
   });
 
   it("sin créditos muestra el widget de recarga y no ejecuta el modelo", async () => {

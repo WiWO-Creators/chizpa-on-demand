@@ -38,6 +38,7 @@ import { z } from "zod";
 import type { AgentDeps } from "../deps";
 import { adsTools } from "./ads-tools";
 import type { BrandContext } from "./prompt";
+import { urlTools } from "./url-tools";
 
 const { creativeAssets, carouselSlides, brandDna } = schema;
 
@@ -484,6 +485,7 @@ export function createTools(ctx: TurnContext): ToolSet {
     }),
     ...scheduledTaskTools(ctx),
     ...adsTools(ctx),
+    ...urlTools(ctx),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
       inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),
