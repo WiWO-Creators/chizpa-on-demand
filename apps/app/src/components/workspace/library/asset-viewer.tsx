@@ -58,6 +58,24 @@ function ViewerBody({ asset }: { asset: AssetDetail }) {
       </article>
     );
   }
+  if (asset.slides?.length) {
+    return (
+      <ol
+        aria-label={t("viewer.slides", { count: asset.slides.length })}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2"
+      >
+        {asset.slides.map((slide, index) => (
+          <li key={slide.id} className="w-[min(80%,28rem)] shrink-0 snap-center">
+            <img
+              src={slide.url}
+              alt={t("viewer.slide", { index: index + 1, count: asset.slides!.length })}
+              className="max-h-[60dvh] w-full rounded-xl bg-muted object-contain"
+            />
+          </li>
+        ))}
+      </ol>
+    );
+  }
   if (asset.type === "video" && asset.url) {
     return (
       <video

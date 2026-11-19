@@ -368,6 +368,11 @@
         "complete": "Images on the way",
         "error": "Couldn't create the images"
       },
+      "generate_carousel": {
+        "loading": "Building the carousel…",
+        "complete": "Carousel on the way",
+        "error": "Couldn't create the carousel"
+      },
       "generate_video": {
         "loading": "Preparing the video…",
         "complete": "Video on the way",
@@ -574,7 +579,9 @@
     "viewer": {
       "loading": "Loading…",
       "error": "We couldn't open this content.",
-      "subject": "Subject:"
+      "subject": "Subject:",
+      "slides": "Carousel with {count} slides",
+      "slide": "Slide {index} of {count}"
     },
     "toast": {
       "deleted": "{count, plural, one {Moved to trash} other {# items moved to trash}}",

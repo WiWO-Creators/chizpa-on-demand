@@ -5,7 +5,7 @@
  */
 import { ASPECT_RATIOS, VIDEO_ASPECT_RATIOS } from "@chizpa/ai";
 import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
-import { schema } from "@chizpa/db";
+import { schema, settleCarousel } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
 import {
   connectedAccount,
@@ -39,10 +39,12 @@ import type { AgentDeps } from "../deps";
 import { adsTools } from "./ads-tools";
 import type { BrandContext } from "./prompt";
 
-const { creativeAssets, brandDna } = schema;
+const { creativeAssets, carouselSlides, brandDna } = schema;
 
 export const MAX_IMAGES_PER_CALL = 4;
 const MAX_REFERENCES = 4;
+const MIN_CAROUSEL_SLIDES = 2;
+const MAX_CAROUSEL_SLIDES = 10;
 const SEARCH_LIMIT = 12;
 const PROMPT_PREVIEW_CHARS = 200;
 export const CONNECT_PLATFORMS = ["instagram", "facebook", "tiktok", "linkedin", "x", "youtube", "pinterest", "threads", "meta_ads", "wordpress", "shopify"] as const;
@@ -166,6 +168,56 @@ async function startGeneration(ctx: TurnContext, specs: GenerationSpec[], refere
   ctx.added(item);
   await Promise.all(assets.map((asset, i) => enqueue(ctx, asset, outcome.reservations[i]!.id, item.id, specs[i]!, references)));
   return { status: "queued", assetIds: assets.map((a) => a.id) };
+}
+
+/** Slide pedida al agente: imagen existente de la Library o una nueva. */
+type CarouselSlideInput = { assetId: string } | { prompt: string };
+
+/**
+ * Crea el carrusel y sus slides, cobra solo las slides nuevas y encola su
+ * generación. Si todas reutilizan imágenes, queda listo al instante.
+ * @param ctx Contexto del turno.
+ * @param input Caption compartido, formato y slides en orden.
+ * @returns Resumen para el modelo.
+ */
+async function startCarousel(ctx: TurnContext, input: { caption: string; aspectRatio: string; slides: CarouselSlideInput[] }) {
+  const { db } = ctx.deps;
+  const reused = input.slides.flatMap((slide) => ("assetId" in slide ? [slide.assetId] : []));
+  const valid = new Set(await validReferences(ctx, reused));
+  if (reused.some((id) => !valid.has(id))) return { status: "error", code: "INVALID_IMAGE", message: "Alguna imagen no existe en la Library de la marca o no está lista." };
+
+  const owner = { brandId: ctx.brand.id, teamId: ctx.brand.teamId, createdBy: ctx.userId, sourceThreadId: ctx.threadId };
+  const [carousel] = await db
+    .insert(creativeAssets)
+    .values({ ...owner, assetType: "carousel", title: input.caption.slice(0, 80), prompt: input.caption, aspectRatio: input.aspectRatio, generationParams: { caption: input.caption } })
+    .returning();
+  const prompts = input.slides.flatMap((slide) => ("prompt" in slide ? [slide.prompt] : []));
+  const fresh = prompts.length
+    ? await db.insert(creativeAssets).values(prompts.map((prompt) => ({ ...owner, assetType: "image" as const, prompt, aspectRatio: input.aspectRatio, isLibraryVisible: false }))).returning()
+    : [];
+  const outcome = await reserveEach(ctx, fresh, fresh.map((asset) => ({ assetType: "image", operation: "chat_image", prompt: asset.prompt ?? "" })));
+  if (!outcome.reservations) {
+    await db.delete(creativeAssets).where(inArray(creativeAssets.id, [carousel!.id, ...fresh.map((a) => a.id)]));
+    await showTopup(ctx, outcome.insufficientHundredths);
+    return NO_CREDITS;
+  }
+  const freshIds = fresh.map((asset) => asset.id);
+  let next = 0;
+  const slideIds = input.slides.map((slide) => ("assetId" in slide ? slide.assetId : freshIds[next++]!));
+  await db.insert(carouselSlides).values(slideIds.map((imageAssetId, position) => ({ assetId: carousel!.id, position, imageAssetId })));
+
+  const ready = fresh.length === 0 ? await settleCarousel(db, carousel!.id) : null;
+  const snapshot: AssetSnapshot = { id: carousel!.id, type: "carousel", status: ready ? "ready" : "pending", aspectRatio: input.aspectRatio, title: carousel!.title ?? undefined };
+  const item = await appendItem(db, ctx.threadId, "widget", { widget: { kind: "asset.preview", assets: [snapshot] } }, ready ? "done" : "in_progress");
+  ctx.added(item);
+  const target = { assetId: carousel!.id, threadId: ctx.threadId, itemId: item.id };
+  await Promise.all(
+    fresh.map((asset, i) => {
+      const job = { assetId: asset.id, reservationId: outcome.reservations[i]!.id, teamId: ctx.brand.teamId, brandId: ctx.brand.id, threadId: null, itemId: null, prompt: asset.prompt ?? "", aspectRatio: input.aspectRatio, referenceAssetIds: [], carousel: target };
+      return ctx.deps.queues.image.add("generate", job, { jobId: assetJobId(asset.id) });
+    }),
+  );
+  return { status: ready ? "ready" : "queued", carouselId: carousel!.id, newSlides: fresh.length, reusedSlides: reused.length };
 }
 
 /** Filtra referencias a imágenes listas de la misma marca. */
@@ -327,6 +379,19 @@ export function createTools(ctx: TurnContext): ToolSet {
         const specs = Array.from({ length: count }, () => ({ assetType: "image" as const, operation: "chat_image", prompt, aspectRatio }));
         return startGeneration(ctx, specs, references);
       },
+    }),
+    generate_carousel: tool({
+      description:
+        "Crea un carrusel de 2 a 10 slides con un caption compartido. Cada slide reutiliza una imagen de la Library (`assetId`, sin costo) o genera una nueva (`prompt`, cobra como imagen).",
+      inputSchema: z.object({
+        caption: z.string().min(1).max(2_200),
+        aspectRatio: z.enum(["1:1", "4:5"]).default("4:5"),
+        slides: z
+          .array(z.union([z.object({ assetId: z.uuid() }), z.object({ prompt: z.string().min(3).max(4_000) })]))
+          .min(MIN_CAROUSEL_SLIDES)
+          .max(MAX_CAROUSEL_SLIDES),
+      }),
+      execute: (input) => startCarousel(ctx, input),
     }),
     generate_video: tool({
       description:

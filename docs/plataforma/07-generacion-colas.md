@@ -75,6 +75,18 @@ duración y una portada WebP.
   imagen a video usa `video_image_to_video`. Job sin reintentos
   (`attempts: 1`): un fallo libera la reserva.
 
+### Carruseles (implementado)
+
+Un carrusel es un asset `carousel` con filas en `carousel_slides` (posición →
+imagen). La tool crea las slides nuevas como imágenes `is_library_visible =
+false`, reserva `chat_image` por cada una y encola jobs `generate.image` con
+`carousel: {assetId, threadId, itemId}` y sin widget propio. Al terminar o
+fallar definitivamente cada slide, el worker llama a `settleCarousel`
+(`@chizpa/db`): si todas están listas, el carrusel pasa a `ready` con la portada
+de la primera; si alguna falló, a `failed`. Las slides que reutilizan imágenes
+existentes no cobran; un carrusel solo con imágenes existentes queda listo en
+el mismo turno.
+
 El modelo concreto por operación sale de la configuración
 (`AI_MODELS_JSON` o la tabla `ai_model_routes`), no del código. El modo `fake`
 devuelve media de muestra desde `fixtures/`.

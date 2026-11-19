@@ -368,6 +368,11 @@
         "complete": "Imágenes en camino",
         "error": "No pude crear las imágenes"
       },
+      "generate_carousel": {
+        "loading": "Armando el carrusel…",
+        "complete": "Carrusel en camino",
+        "error": "No pude crear el carrusel"
+      },
       "generate_video": {
         "loading": "Preparando el video…",
         "complete": "Video en camino",
@@ -574,7 +579,9 @@
     "viewer": {
       "loading": "Cargando…",
       "error": "No pudimos abrir este contenido.",
-      "subject": "Asunto:"
+      "subject": "Asunto:",
+      "slides": "Carrusel de {count} slides",
+      "slide": "Slide {index} de {count}"
     },
     "toast": {
       "deleted": "{count, plural, one {Movido a la papelera} other {# elementos movidos a la papelera}}",

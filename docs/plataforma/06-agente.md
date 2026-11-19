@@ -83,7 +83,7 @@ Directas en el prompt (siempre disponibles):
 | `get_brand_dna` · `save_brand_dna` | Leer o actualizar el perfil | 0 |
 | `search_assets {query, type}` | Busca en la librería | 0 |
 | `generate_image {prompt, aspectRatio, count, references[≤4]}` | Encola la generación | por imagen |
-| `generate_carousel {slides 2–10}` | Reusar imágenes de la librería no cuesta | por slide nueva |
+| `generate_carousel {caption, aspectRatio 1:1/4:5, slides 2–10 de {assetId} o {prompt}}` | Implementado: reusar imágenes de la librería no cuesta; las slides nuevas se generan ocultas de la Library y el worker cierra el carrusel con la última | por slide nueva |
 | `generate_video {prompt, aspectRatio 1:1/9:16/16:9, durationSeconds 5\|10, imageAssetId?}` | Encola en `generate.video` (implementado; referencias múltiples y clips quedan para después) | por segundo (texto) o fijo (imagen) |
 | `edit_video` · `add_video_captions` | Encola | por segundo |
 | `generate_email {request, html?}` · `generate_blog` | Genera y guarda el asset | 1 |

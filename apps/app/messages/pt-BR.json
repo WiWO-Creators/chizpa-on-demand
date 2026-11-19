@@ -368,6 +368,11 @@
         "complete": "Imagens a caminho",
         "error": "Não consegui criar as imagens"
       },
+      "generate_carousel": {
+        "loading": "Montando o carrossel…",
+        "complete": "Carrossel a caminho",
+        "error": "Não consegui criar o carrossel"
+      },
       "generate_video": {
         "loading": "Preparando o vídeo…",
         "complete": "Vídeo a caminho",
@@ -574,7 +579,9 @@
     "viewer": {
       "loading": "Carregando…",
       "error": "Não conseguimos abrir este conteúdo.",
-      "subject": "Assunto:"
+      "subject": "Assunto:",
+      "slides": "Carrossel com {count} slides",
+      "slide": "Slide {index} de {count}"
     },
     "toast": {
       "deleted": "{count, plural, one {Movido para a lixeira} other {# itens movidos para a lixeira}}",

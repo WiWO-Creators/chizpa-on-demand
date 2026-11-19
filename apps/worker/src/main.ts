@@ -26,6 +26,7 @@ import pino from "pino";
 import type { WorkerDeps } from "./deps";
 import { loadEnv } from "./env";
 import { ADS_SYNC_SCHEDULE, processAds } from "./processors/ads";
+import { finishCarouselSlide } from "./processors/carousel";
 import { processExport } from "./processors/export";
 import { failGeneration, type GenerationJob } from "./processors/generation";
 import { processImage } from "./processors/image";
@@ -39,14 +40,21 @@ import { processVideo } from "./processors/video";
  * Envuelve un procesador de generación: en el último intento fallido marca el
  * asset como `failed` y libera los créditos antes de propagar el error.
  */
-function withFailure<T extends GenerationJob>(deps: WorkerDeps, run: (data: T, signal?: AbortSignal) => Promise<void>) {
+function withFailure<T extends GenerationJob>(
+  deps: WorkerDeps,
+  run: (data: T, signal?: AbortSignal) => Promise<void>,
+  afterFailure?: (data: T) => Promise<void>,
+) {
   return async (job: Job<T>, _token?: string, signal?: AbortSignal) => {
     try {
       await run(job.data, signal);
     } catch (error) {
       const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       deps.log.error({ err: error, jobId: job.id, lastAttempt }, "falló la generación");
-      if (lastAttempt) await failGeneration(deps, job.data, error);
+      if (lastAttempt) {
+        await failGeneration(deps, job.data, error);
+        await afterFailure?.(job.data);
+      }
       throw error;
     }
   };
@@ -80,10 +88,11 @@ async function main(): Promise<void> {
   await deps.storage.ensureBucket();
 
   const workers = [
-    new Worker<ImageJob>(QUEUES.image, withFailure(deps, (data, signal) => processImage(deps, data, signal)), {
-      connection,
-      concurrency: QUEUE_CONCURRENCY[QUEUES.image],
-    }),
+    new Worker<ImageJob>(
+      QUEUES.image,
+      withFailure(deps, (data, signal) => processImage(deps, data, signal), (data) => finishCarouselSlide(deps, data)),
+      { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.image] },
+    ),
     new Worker<TextJob>(QUEUES.text, withFailure(deps, (data, signal) => processText(deps, data, signal)), {
       connection,
       concurrency: QUEUE_CONCURRENCY[QUEUES.text],

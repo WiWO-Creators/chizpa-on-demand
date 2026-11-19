@@ -29,6 +29,23 @@ test("el chat genera un video y lo muestra listo con su duración", async ({ pag
   await expect(page.getByRole("link", { name: /Video 1 Listo · 9:16 · 5 s/ })).toBeVisible({ timeout: 60_000 });
 });
 
+test("el chat arma un carrusel y la Library muestra sus slides", async ({ page }) => {
+  const { brandId } = await userWithBrand(page);
+  await page.goto(`/workspace/${brandId}/socials`);
+
+  await page.getByPlaceholder("Escríbele a Chizpita…").fill("Crea un carrusel del menú de otoño");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Carrusel en camino")).toBeVisible({ timeout: 30_000 });
+  const ready = page.getByRole("link", { name: /Crea un carrusel del menú de otoño Listo · 4:5/ });
+  await expect(ready).toBeVisible({ timeout: 60_000 });
+  await ready.click();
+
+  const slides = page.getByRole("list", { name: "Carrusel de 3 slides" });
+  await expect(slides.getByRole("img")).toHaveCount(3);
+  await expect(slides.getByRole("img", { name: "Slide 1 de 3" })).toBeVisible();
+});
+
 test("«Crear contenido» arma el pedido con formato, cantidad e idea", async ({ page }) => {
   const { brandId } = await userWithBrand(page);
   await page.goto(`/workspace/${brandId}/socials`);

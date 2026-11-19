@@ -51,6 +51,10 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
     const platform = /\b(facebook|tiktok|linkedin|threads|pinterest|youtube)\b/.exec(lower)?.[1] ?? "instagram";
     return { toolName: "create_social_post", input: { platform, postType: "feed", caption: text.replace(UUID_PATTERN, "").trim(), scheduledAt, assetIds } };
   }
+  if (/\b(carrusel|carousel)/.test(lower)) {
+    const slides = assetIds.length >= 2 ? assetIds.slice(0, 10).map((assetId) => ({ assetId })) : [1, 2, 3].map((n) => ({ prompt: `${text} (slide ${n})` }));
+    return { toolName: "generate_carousel", input: { caption: text.replace(UUID_PATTERN, "").trim(), aspectRatio: "4:5", slides } };
+  }
   if (/\b(video|vídeo|reel)/.test(lower)) {
     const aspectRatio = /\b(1:1|9:16|16:9)\b/.exec(lower)?.[1] ?? "9:16";
     const durationSeconds = /\b10\s*(s|seg|segundos|seconds)\b/.test(lower) ? 10 : 5;

@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { balanceOf, grant, reconcile, reserve } from "@chizpa/credits";
-import { createDb, schema, type Database } from "@chizpa/db";
+import { createDb, schema, settleCarousel, type Database } from "@chizpa/db";
 import { createFakeAdsProvider, createFakeSocialProvider } from "@chizpa/integrations";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { WidgetPayload } from "@chizpa/shared";
@@ -116,6 +116,30 @@ describe.skipIf(!url)("generación en el worker", () => {
     await expect(
       processVideo(deps, { ...job, prompt: "x", aspectRatio: "1:1", durationSeconds: 5, imageAssetId: crypto.randomUUID() }),
     ).rejects.toThrow("imagen inicial");
+  });
+
+  it("carrusel: queda listo solo cuando terminan todas las slides, y falla si una falla", async () => {
+    const [carousel] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "carousel", aspectRatio: "4:5" }).returning();
+    const [reused] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "image", status: "ready", fileKey: "c/0.png", thumbKey: "c/0.webp" }).returning();
+    const { asset: fresh, job } = await pendingAsset("image");
+    await db.insert(schema.carouselSlides).values([
+      { assetId: carousel!.id, position: 0, imageAssetId: reused!.id },
+      { assetId: carousel!.id, position: 1, imageAssetId: fresh.id },
+    ]);
+    const item = await appendItem(db, threadId, "widget", { widget: { kind: "asset.preview", assets: [{ id: carousel!.id, type: "carousel", status: "pending" }] } }, "in_progress");
+    const target = { assetId: carousel!.id, threadId, itemId: item.id };
+
+    await processImage(deps, { ...job, threadId: null, itemId: null, prompt: "Slide", aspectRatio: "4:5", referenceAssetIds: [], carousel: target });
+    const [ready] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, carousel!.id));
+    expect(ready).toMatchObject({ status: "ready", fileKey: "c/0.png", thumbKey: "c/0.webp" });
+    const [widget] = await db.select().from(schema.threadItems).where(eq(schema.threadItems.id, item.id));
+    expect((widget!.payload as unknown as WidgetPayload).widget).toMatchObject({ kind: "asset.preview", assets: [{ id: carousel!.id, status: "ready" }] });
+
+    const [other] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "carousel" }).returning();
+    const [broken] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "image", status: "failed" }).returning();
+    await db.insert(schema.carouselSlides).values([{ assetId: other!.id, position: 0, imageAssetId: broken!.id }]);
+    expect((await settleCarousel(db, other!.id))?.status).toBe("failed");
+    expect(await settleCarousel(db, other!.id)).toBeNull();
   });
 
   it("email: guarda el contenido con el título", async () => {

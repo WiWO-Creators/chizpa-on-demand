@@ -30,6 +30,11 @@ export interface ImageJob {
   prompt: string;
   aspectRatio: string;
   referenceAssetIds: string[];
+  /**
+   * Si la imagen es una slide, el carrusel y su widget: al terminar, el worker
+   * cierra el carrusel en vez de actualizar el widget con la slide.
+   */
+  carousel?: { assetId: string; threadId: string | null; itemId: string | null } | null;
 }
 
 /** Generación de un email o artículo de blog. */

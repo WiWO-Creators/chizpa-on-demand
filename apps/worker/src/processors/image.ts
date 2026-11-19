@@ -5,6 +5,7 @@ import type { ImageJob } from "@chizpa/jobs";
 import { assetKey } from "@chizpa/storage";
 import { and, eq, inArray } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
+import { finishCarouselSlide } from "./carousel";
 import { runGeneration } from "./generation";
 
 const { creativeAssets } = schema;
@@ -49,4 +50,5 @@ export async function processImage(deps: WorkerDeps, job: ImageJob, signal?: Abo
       .where(eq(creativeAssets.id, asset.id));
     return { url: await deps.storage.url(fileKey), thumbUrl: await deps.storage.url(thumbKey), width: image.width, height: image.height, aspectRatio };
   });
+  await finishCarouselSlide(deps, job);
 }

@@ -1,6 +1,6 @@
 "use client";
 import type { AssetSnapshot, CompositeWidget, StructuredInput, StructuredInputPayload } from "@chizpa/shared";
-import { AlertCircle, Clapperboard, Coins, FileText, Link2, Mail, Play } from "lucide-react";
+import { AlertCircle, Clapperboard, Coins, FileText, GalleryHorizontal, Link2, Mail, Play } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -22,6 +22,14 @@ function AssetThumb({ asset }: { asset: AssetSnapshot }) {
   }
   if (asset.type === "image" && (asset.thumbUrl ?? asset.url)) {
     return <img src={asset.thumbUrl ?? asset.url} alt="" className={cn(base, "object-cover")} />;
+  }
+  if (asset.type === "carousel" && asset.thumbUrl) {
+    return (
+      <span className={cn(base, "relative")}>
+        <img src={asset.thumbUrl} alt="" className="size-full object-cover" />
+        <GalleryHorizontal size={14} aria-hidden className="absolute top-1 right-1 rounded bg-ink/50 p-0.5 text-white" />
+      </span>
+    );
   }
   if (asset.type === "video" && asset.thumbUrl) {
     return (
@@ -58,7 +66,7 @@ function AssetPreview({ assets }: { assets: AssetSnapshot[] }) {
                 <span className="block truncate text-sm font-medium">{label}</span>
                 <span className={cn("block text-xs", asset.status === "failed" ? "text-destructive" : "text-muted-foreground")}>
                   {t(`status.${asset.status}`)}
-                  {asset.aspectRatio && (asset.type === "image" || asset.type === "video") ? ` · ${asset.aspectRatio}` : ""}
+                  {asset.aspectRatio && asset.type !== "email" && asset.type !== "blog" ?` · ${asset.aspectRatio}` : ""}
                   {asset.durationMs ? ` · ${Math.round(asset.durationMs / 1000)} s` : ""}
                 </span>
               </span>

@@ -12,7 +12,7 @@ import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
 import { updateAssetInWidget } from "@chizpa/threads";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
 import { SignJWT } from "jose";
@@ -44,8 +44,13 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     return {
       add: async (_job: string, data: Record<string, unknown>, options?: { jobId?: string }) => {
         jobs.push({ name, data, jobId: options?.jobId });
+        // Una slide cierra el carrusel completo, como hace el worker con la última.
+        const carousel = data.carousel as { assetId: string; itemId: string } | undefined;
+        const itemId = (carousel?.itemId ?? data.itemId) as string;
+        const assetId = carousel?.assetId ?? (data.assetId as string);
+        const type = carousel ? "carousel" : name === "text" ? "email" : (name as "image" | "video");
         setTimeout(async () => {
-          const item = await updateAssetInWidget(db, data.itemId as string, { id: data.assetId as string, type: name === "text" ? "email" : (name as "image" | "video"), status: "ready", url: "https://cdn.test/a.png" });
+          const item = await updateAssetInWidget(db, itemId, { id: assetId, type, status: "ready", url: "https://cdn.test/a.png" });
           if (item) hub.emit(data.threadId as string, { event: "thread.item.replaced", data: { item } });
         }, 20);
       },
@@ -168,6 +173,27 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(job).toMatchObject({ name: "video", data: { kind: "generate", aspectRatio: "16:9", durationSeconds: 10, imageAssetId: null } });
     const [reservation] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.id, job!.data.reservationId as string));
     expect(reservation).toMatchObject({ operation: "video_broll", amountHundredths: 1_000 });
+  });
+
+  it("carrusel: cobra solo las slides nuevas y las encola ocultas de la Library", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Crea un carrusel sobre el menú de otoño", attachments: [] }, auth);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const slideJobs = jobs.filter((entry) => (entry.data.carousel as { threadId?: string } | undefined)?.threadId === threadId);
+    expect(slideJobs).toHaveLength(3);
+    expect(slideJobs.every((entry) => entry.name === "image" && entry.data.itemId === null)).toBe(true);
+    const carouselId = (slideJobs[0]!.data.carousel as { assetId: string }).assetId;
+    const slides = await db.select().from(schema.carouselSlides).where(eq(schema.carouselSlides.assetId, carouselId));
+    expect(slides.map((slide) => slide.position).sort()).toEqual([0, 1, 2]);
+    const hidden = await db.select().from(schema.creativeAssets).where(inArray(schema.creativeAssets.id, slides.map((slide) => slide.imageAssetId)));
+    expect(hidden.every((asset) => !asset.isLibraryVisible)).toBe(true);
+
+    const reused = await db.insert(schema.creativeAssets).values([0, 1].map(() => ({ brandId, teamId, assetType: "image" as const, status: "ready" as const, fileKey: "r.png", thumbKey: "r.webp" }))).returning();
+    const before = await balanceOf(db, teamId);
+    const again = await post(`/v1/brands/${brandId}/threads`, { text: `Arma un carrusel con ${reused.map((a) => a.id).join(" ")}`, attachments: [] }, auth);
+    const preview = items(again.events).find((item) => item.type === "widget");
+    expect(preview?.payload).toMatchObject({ widget: { kind: "asset.preview", assets: [{ type: "carousel", status: "ready" }] } });
+    expect(before.availableHundredths - (await balanceOf(db, teamId)).availableHundredths).toBe(100);
   });
 
   it("sin créditos muestra el widget de recarga y no ejecuta el modelo", async () => {
