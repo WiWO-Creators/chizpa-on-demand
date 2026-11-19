@@ -368,6 +368,11 @@
         "complete": "Images on the way",
         "error": "Couldn't create the images"
       },
+      "translate_asset": {
+        "loading": "Preparing the translation…",
+        "complete": "Translation on the way",
+        "error": "Couldn't translate the content"
+      },
       "read_url": {
         "loading": "Reading the link…",
         "complete": "Link read",
@@ -525,6 +530,7 @@
     "favourite": "Favorite",
     "action": {
       "edit": "Edit in chat",
+      "translate": "Translate",
       "download": "Download",
       "favourite": "Add to favorites",
       "unfavourite": "Remove from favorites",
@@ -532,6 +538,7 @@
       "restore": "Restore"
     },
     "editRequest": "I want to edit this Library item ({id}). What changes do you suggest?",
+    "translateRequest": "I want to translate this Library item ({id}). Ask me which language.",
     "bulk": {
       "label": "Selection actions",
       "selected": "{count} selected",

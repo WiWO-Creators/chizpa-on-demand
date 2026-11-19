@@ -16,11 +16,19 @@ import { cn } from "@/lib/cn";
 export type AssetAction =
   | "open"
   | "edit"
+  | "translate"
   | "download"
   | "favourite"
   | "unfavourite"
   | "delete"
   | "restore";
+
+const TRANSLATABLE_TYPES = new Set(["image", "video", "email", "blog"]);
+
+/** Tipos que el agente sabe traducir (los carruseles se traducen slide a slide). */
+export function isTranslatable(type: string): boolean {
+  return TRANSLATABLE_TYPES.has(type);
+}
 
 interface AssetCardProps {
   asset: AssetView;
@@ -167,6 +175,11 @@ export function AssetCard({
               {ready ? (
                 <MenuItem onSelect={() => onAction("edit")}>
                   {t("action.edit")}
+                </MenuItem>
+              ) : null}
+              {ready && isTranslatable(asset.type) ? (
+                <MenuItem onSelect={() => onAction("translate")}>
+                  {t("action.translate")}
                 </MenuItem>
               ) : null}
               {ready ? (

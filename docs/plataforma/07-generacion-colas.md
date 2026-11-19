@@ -75,6 +75,24 @@ duración y una portada WebP.
   imagen a video usa `video_image_to_video`. Job sin reintentos
   (`attempts: 1`): un fallo libera la reserva.
 
+### Traducción (implementada)
+
+`packages/ai/src/translate.ts` traduce a `es`, `en`, `pt`, `fr`, `de`, `it`,
+`ja` y `ko`. Los jobs reutilizan las colas existentes:
+
+- **Imagen**: job `generate.image` con la original como única referencia y un
+  prompt que pide recrearla con el texto visible traducido.
+- **Email y blog**: job `generate.text` con `translation: {sourceAssetId,
+  language}`; el worker lee el origen de la misma marca y lo traduce con salida
+  estructurada (el blog recibe un slug nuevo).
+- **Video**: job `generate.video` con `kind: "translate"`. Envía la URL firmada
+  del original a `VIDEO_TRANSLATE_MODEL` (`video_url` + `output_language`) y
+  guarda el MP4 doblado con el formato del original. En modo fake copia el
+  original. Cobra `video_translate` por segundo del original.
+
+La Library ofrece «Traducir» en imágenes, videos, emails y blogs listos: abre
+el chat con el id y el agente pregunta el idioma.
+
 ### Carruseles (implementado)
 
 Un carrusel es un asset `carousel` con filas en `carousel_slides` (posición →

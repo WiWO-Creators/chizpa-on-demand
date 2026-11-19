@@ -1,7 +1,16 @@
-/** Generación de un video: proveedor → R2 (MP4 + portada) → asset `ready`. */
-import { generateVideo, VIDEO_ASPECT_RATIOS, VIDEO_DURATIONS, type VideoAspectRatio, type VideoDuration } from "@chizpa/ai";
+/** Generación y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
+import {
+  type GeneratedVideo,
+  generateVideo,
+  isTranslationLanguage,
+  translateVideo,
+  VIDEO_ASPECT_RATIOS,
+  VIDEO_DURATIONS,
+  type VideoAspectRatio,
+  type VideoDuration,
+} from "@chizpa/ai";
 import { schema } from "@chizpa/db";
-import type { VideoJob } from "@chizpa/jobs";
+import type { VideoGenerateJob, VideoJob, VideoTranslateJob } from "@chizpa/jobs";
 import { assetKey } from "@chizpa/storage";
 import { and, eq } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
@@ -13,7 +22,7 @@ const { creativeAssets } = schema;
  * Normaliza el formato y la duración del job a los valores soportados.
  * @param job Job de video.
  */
-export function videoFormat(job: VideoJob): { aspectRatio: VideoAspectRatio; durationSeconds: VideoDuration } {
+export function videoFormat(job: VideoGenerateJob): { aspectRatio: VideoAspectRatio; durationSeconds: VideoDuration } {
   const aspectRatio = (VIDEO_ASPECT_RATIOS as readonly string[]).includes(job.aspectRatio) ? (job.aspectRatio as VideoAspectRatio) : "9:16";
   const durationSeconds = (VIDEO_DURATIONS as readonly number[]).includes(job.durationSeconds) ? (job.durationSeconds as VideoDuration) : 5;
   return { aspectRatio, durationSeconds };
@@ -25,7 +34,7 @@ export function videoFormat(job: VideoJob): { aspectRatio: VideoAspectRatio; dur
  * @param job Job con el id de la imagen.
  * @throws Error si la imagen no existe o no está lista.
  */
-async function loadStartImage(deps: WorkerDeps, job: VideoJob): Promise<Uint8Array | undefined> {
+async function loadStartImage(deps: WorkerDeps, job: VideoGenerateJob): Promise<Uint8Array | undefined> {
   if (!job.imageAssetId) return undefined;
   const [row] = await deps.db
     .select({ fileKey: creativeAssets.fileKey })
@@ -36,32 +45,67 @@ async function loadStartImage(deps: WorkerDeps, job: VideoJob): Promise<Uint8Arr
 }
 
 /**
+ * Sube el MP4 y su portada y deja el asset listo.
+ * @param deps Dependencias.
+ * @param job Job de video.
+ * @param video Resultado del proveedor.
+ * @param aspectRatio Formato a registrar.
+ * @returns Snapshot para el widget.
+ */
+async function storeVideo(deps: WorkerDeps, job: VideoJob, video: GeneratedVideo, aspectRatio: string | null) {
+  const fileKey = assetKey(job.brandId, job.assetId, "original.mp4");
+  const thumbKey = assetKey(job.brandId, job.assetId, "thumb.webp");
+  await deps.storage.put(fileKey, video.bytes, video.mime);
+  await deps.storage.put(thumbKey, video.poster, "image/webp");
+  const durationMs = Math.round(video.durationSeconds * 1000);
+  await deps.db
+    .update(creativeAssets)
+    .set({ status: "ready", fileKey, thumbKey, mime: video.mime, width: video.width, height: video.height, aspectRatio, durationMs, error: null })
+    .where(eq(creativeAssets.id, job.assetId));
+  return {
+    url: await deps.storage.url(fileKey),
+    thumbUrl: await deps.storage.url(thumbKey),
+    width: video.width,
+    height: video.height,
+    aspectRatio: aspectRatio ?? undefined,
+    durationMs,
+  };
+}
+
+/**
+ * Dobla un video listo de la misma marca.
+ * @param deps Dependencias.
+ * @param job Job de traducción.
+ * @param signal Cancelación.
+ * @throws Error si el video de origen o el idioma no son válidos.
+ */
+async function dubVideo(deps: WorkerDeps, job: VideoTranslateJob, signal?: AbortSignal) {
+  if (!isTranslationLanguage(job.language)) throw new Error(`Idioma no soportado: ${job.language}`);
+  const [source] = await deps.db
+    .select({ fileKey: creativeAssets.fileKey, aspectRatio: creativeAssets.aspectRatio })
+    .from(creativeAssets)
+    .where(and(eq(creativeAssets.id, job.sourceAssetId), eq(creativeAssets.brandId, job.brandId), eq(creativeAssets.assetType, "video")));
+  const fileKey = source?.fileKey;
+  if (!fileKey) throw new Error("El video de origen no está disponible.");
+  const video = await translateVideo(deps.ai, { videoUrl: await deps.storage.url(fileKey), loadSource: () => deps.storage.get(fileKey), language: job.language }, signal);
+  return storeVideo(deps, job, video, source.aspectRatio);
+}
+
+/**
  * Procesa un job de `generate.video`.
  * @param deps Dependencias.
  * @param job Datos del job.
  * @param signal Cancelación del worker.
  */
 export async function processVideo(deps: WorkerDeps, job: VideoJob, signal?: AbortSignal): Promise<void> {
+  if (job.kind === "translate") {
+    await runGeneration(deps, job, () => dubVideo(deps, job, signal));
+    return;
+  }
   const { aspectRatio, durationSeconds } = videoFormat(job);
-  await runGeneration(deps, job, async (asset) => {
+  await runGeneration(deps, job, async () => {
     const image = await loadStartImage(deps, job);
     const video = await generateVideo(deps.ai, { prompt: job.prompt, aspectRatio, durationSeconds, image }, signal);
-    const fileKey = assetKey(job.brandId, asset.id, "original.mp4");
-    const thumbKey = assetKey(job.brandId, asset.id, "thumb.webp");
-    await deps.storage.put(fileKey, video.bytes, video.mime);
-    await deps.storage.put(thumbKey, video.poster, "image/webp");
-    const durationMs = Math.round(video.durationSeconds * 1000);
-    await deps.db
-      .update(creativeAssets)
-      .set({ status: "ready", fileKey, thumbKey, mime: video.mime, width: video.width, height: video.height, aspectRatio, durationMs, error: null })
-      .where(eq(creativeAssets.id, asset.id));
-    return {
-      url: await deps.storage.url(fileKey),
-      thumbUrl: await deps.storage.url(thumbKey),
-      width: video.width,
-      height: video.height,
-      aspectRatio,
-      durationMs,
-    };
+    return storeVideo(deps, job, video, aspectRatio);
   });
 }

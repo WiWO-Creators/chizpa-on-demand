@@ -198,6 +198,33 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(before.availableHundredths - (await balanceOf(db, teamId)).availableHundredths).toBe(100);
   });
 
+  it("traduce imágenes y videos de la marca con el cobro de cada operación", async () => {
+    const auth = await token(brandId, teamId);
+    const [image, video] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "image" as const, status: "ready" as const, aspectRatio: "4:5", fileKey: "t.png" },
+        { brandId, teamId, assetType: "video" as const, status: "ready" as const, aspectRatio: "9:16", fileKey: "t.mp4", durationMs: 7_200 },
+      ])
+      .returning();
+
+    await post(`/v1/brands/${brandId}/threads`, { text: `Traduce ${image!.id} al portugués`, attachments: [] }, auth);
+    const imageJob = jobs.find((entry) => (entry.data.referenceAssetIds as string[] | undefined)?.includes(image!.id));
+    expect(imageJob?.data).toMatchObject({ aspectRatio: "4:5", referenceAssetIds: [image!.id] });
+    const [translated] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, imageJob!.data.assetId as string));
+    expect(translated).toMatchObject({ generationMethod: "translate", generationParams: { sourceAssetId: image!.id, language: "pt" } });
+
+    await post(`/v1/brands/${brandId}/threads`, { text: `Translate ${video!.id} to English`, attachments: [] }, auth);
+    const videoJob = jobs.find((entry) => entry.data.sourceAssetId === video!.id);
+    expect(videoJob?.data).toMatchObject({ kind: "translate", language: "en" });
+    const [reservation] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.ref, `asset:${videoJob!.data.assetId as string}`));
+    expect(reservation).toMatchObject({ operation: "video_translate", amountHundredths: 1_336 });
+
+    const [carousel] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "carousel", status: "ready" }).returning();
+    const refused = await post(`/v1/brands/${brandId}/threads`, { text: `Traduce ${carousel!.id} al inglés`, attachments: [] }, auth);
+    expect(items(refused.events).some((item) => item.type === "widget")).toBe(false);
+  });
+
   it("lee una URL y guarda su imagen como referencia lista", async () => {
     const auth = await token(brandId, teamId);
     const read = await post(`/v1/brands/${brandId}/threads`, { text: `Crea un post desde ${site}/latte`, attachments: [] }, auth);

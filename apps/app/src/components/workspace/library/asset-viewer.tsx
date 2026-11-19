@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Download,
   Heart,
+  Languages,
   Loader2,
   MessageSquarePlus,
   RotateCcw,
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/api-client";
 import type { AssetDetail } from "@/lib/library";
-import type { AssetAction } from "./asset-card";
+import { type AssetAction, isTranslatable } from "./asset-card";
 import { ShareControl } from "./share-control";
 
 interface AssetViewerProps {
@@ -165,6 +166,16 @@ export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
                           <MessageSquarePlus size={14} aria-hidden />
                           {t("action.edit")}
                         </Button>
+                        {isTranslatable(asset.type) ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onAction(asset, "translate")}
+                          >
+                            <Languages size={14} aria-hidden />
+                            {t("action.translate")}
+                          </Button>
+                        ) : null}
                         <Button
                           variant="outline"
                           size="sm"

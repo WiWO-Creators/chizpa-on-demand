@@ -47,13 +47,15 @@ export interface TextJob {
   itemId: string | null;
   kind: "email" | "blog";
   request: string;
+  /** Si existe, traduce ese email o blog de la marca en vez de generar. */
+  translation?: { sourceAssetId: string; language: string } | null;
 }
 
 /**
  * Generación de un video: desde texto o animando una imagen de la Library
  * (`imageAssetId`). La reserva se hizo por segundos.
  */
-export interface VideoJob {
+export interface VideoGenerateJob {
   kind: "generate";
   assetId: string;
   reservationId: string;
@@ -66,6 +68,21 @@ export interface VideoJob {
   durationSeconds: number;
   imageAssetId: string | null;
 }
+
+/** Doblaje de un video de la marca a otro idioma; la reserva va por segundos del original. */
+export interface VideoTranslateJob {
+  kind: "translate";
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  itemId: string | null;
+  sourceAssetId: string;
+  language: string;
+}
+
+export type VideoJob = VideoGenerateJob | VideoTranslateJob;
 
 export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" };
 

@@ -8,4 +8,5 @@ export * from "./media";
 export * from "./models";
 export * from "./research";
 export * from "./text";
+export * from "./translate";
 export * from "./video";

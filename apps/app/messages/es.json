@@ -368,6 +368,11 @@
         "complete": "Imágenes en camino",
         "error": "No pude crear las imágenes"
       },
+      "translate_asset": {
+        "loading": "Preparando la traducción…",
+        "complete": "Traducción en camino",
+        "error": "No pude traducir el contenido"
+      },
       "read_url": {
         "loading": "Leyendo el enlace…",
         "complete": "Enlace leído",
@@ -525,6 +530,7 @@
     "favourite": "Favorito",
     "action": {
       "edit": "Editar en el chat",
+      "translate": "Traducir",
       "download": "Descargar",
       "favourite": "Agregar a favoritos",
       "unfavourite": "Quitar de favoritos",
@@ -532,6 +538,7 @@
       "restore": "Restaurar"
     },
     "editRequest": "Quiero editar este contenido de la Library ({id}). ¿Qué cambios me sugieres?",
+    "translateRequest": "Quiero traducir este contenido de la Library ({id}). Pregúntame a qué idioma.",
     "bulk": {
       "label": "Acciones sobre la selección",
       "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",

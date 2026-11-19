@@ -198,8 +198,8 @@ export function LibraryView() {
     if (action === "open") return setParams({ asset: asset.id });
     if (action === "download")
       return window.location.assign(`/api/assets/${asset.id}/download`);
-    if (action === "edit") {
-      chat.send(t("editRequest", { id: asset.id }));
+    if (action === "edit" || action === "translate") {
+      chat.send(t(action === "edit" ? "editRequest" : "translateRequest", { id: asset.id }));
       return setParams({ asset: null });
     }
     if (action === "delete" || action === "restore") setParams({ asset: null });

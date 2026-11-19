@@ -85,6 +85,7 @@ Directas en el prompt (siempre disponibles):
 | `generate_image {prompt, aspectRatio, count, references[≤4]}` | Encola la generación | por imagen |
 | `generate_carousel {caption, aspectRatio 1:1/4:5, slides 2–10 de {assetId} o {prompt}}` | Implementado: reusar imágenes de la librería no cuesta; las slides nuevas se generan ocultas de la Library y el worker cierra el carrusel con la última | por slide nueva |
 | `generate_video {prompt, aspectRatio 1:1/9:16/16:9, durationSeconds 5\|10, imageAssetId?}` | Encola en `generate.video` (implementado; referencias múltiples y clips quedan para después) | por segundo (texto) o fijo (imagen) |
+| `translate_asset {assetId, language es/en/pt/fr/de/it/ja/ko}` | Implementado: crea un asset nuevo (`generation_method = translate`). Imagen: se regenera con la original como referencia y el texto traducido; email y blog: traducción con el modelo de texto; video: doblaje en fal. Los carruseles no se traducen todavía | `asset_translation` (1) o `video_translate` por segundo del original |
 | `read_url {url}` | Implementado: lee una página pública con el fetcher seguro y devuelve título, texto, hasta 6 imágenes y 5 productos | 0 |
 | `save_image_from_url {imageUrl, title?}` | Implementado: descarga PNG, JPEG o WebP (≤10 MB) y crea un asset listo (`generation_method = url`) para usarlo como referencia | 0 |
 | `edit_video` · `add_video_captions` | Encola | por segundo |

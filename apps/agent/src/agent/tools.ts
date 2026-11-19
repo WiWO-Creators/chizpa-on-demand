@@ -3,7 +3,7 @@
  * crean el widget de vista previa y encolan el trabajo para el worker; el
  * resultado llega luego por Redis (`progress:{threadId}`).
  */
-import { ASPECT_RATIOS, VIDEO_ASPECT_RATIOS } from "@chizpa/ai";
+import { ASPECT_RATIOS, imageTranslationPrompt, TRANSLATION_LANGUAGE_CODES, type TranslationLanguage, VIDEO_ASPECT_RATIOS } from "@chizpa/ai";
 import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
 import { schema, settleCarousel } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
@@ -74,6 +74,8 @@ interface GenerationSpec {
   /** Video: duración pedida e imagen inicial opcional. */
   durationSeconds?: number;
   imageAssetId?: string | null;
+  /** Traducción de un asset existente (`generation_method = translate`). */
+  translation?: { sourceAssetId: string; language: string };
 }
 
 /** Resultado que ve el modelo cuando no hay saldo. */
@@ -116,11 +118,13 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
   try {
     if (spec.assetType === "image") {
       await ctx.deps.queues.image.add("generate", { ...base, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "1:1", referenceAssetIds: references }, options);
+    } else if (spec.assetType === "video" && spec.translation) {
+      await ctx.deps.queues.video.add("generate", { ...base, kind: "translate", ...spec.translation }, options);
     } else if (spec.assetType === "video") {
       const video = { kind: "generate" as const, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 5, imageAssetId: spec.imageAssetId ?? null };
       await ctx.deps.queues.video.add("generate", { ...base, ...video }, options);
     } else {
-      await ctx.deps.queues.text.add("generate", { ...base, kind: spec.assetType, request: spec.prompt }, options);
+      await ctx.deps.queues.text.add("generate", { ...base, kind: spec.assetType, request: spec.prompt, translation: spec.translation ?? null }, options);
     }
   } catch (error) {
     ctx.deps.log.error({ err: error, assetId: asset.id }, "no se pudo encolar la generación");
@@ -128,6 +132,13 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
     await ctx.deps.db.update(creativeAssets).set({ status: "failed", error: "No se pudo encolar" }).where(eq(creativeAssets.id, asset.id));
     await updateAssetInWidget(ctx.deps.db, itemId, { id: asset.id, type: spec.assetType, status: "failed", error: "No se pudo encolar" });
   }
+}
+
+/** Parámetros de generación que se guardan con el asset. */
+function generationParams(spec: GenerationSpec, references: string[]): Record<string, unknown> {
+  if (spec.translation) return { ...spec.translation };
+  if (spec.assetType === "video") return { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null };
+  return { referenceAssetIds: references };
 }
 
 /**
@@ -151,10 +162,8 @@ async function startGeneration(ctx: TurnContext, specs: GenerationSpec[], refere
         prompt: spec.prompt,
         aspectRatio: spec.aspectRatio ?? null,
         sourceThreadId: ctx.threadId,
-        generationParams:
-          spec.assetType === "video"
-            ? { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null }
-            : { referenceAssetIds: references },
+        generationMethod: spec.translation ? "translate" : undefined,
+        generationParams: generationParams(spec, references),
       })),
     )
     .returning();
@@ -219,6 +228,30 @@ async function startCarousel(ctx: TurnContext, input: { caption: string; aspectR
     }),
   );
   return { status: ready ? "ready" : "queued", carouselId: carousel!.id, newSlides: fresh.length, reusedSlides: reused.length };
+}
+
+const TRANSLATABLE_TYPES = ["image", "video", "email", "blog"] as const;
+
+/**
+ * Traduce un asset listo de la marca encolando una generación nueva.
+ * @param ctx Contexto del turno.
+ * @param assetId Asset de origen.
+ * @param language Idioma de destino.
+ * @returns Resumen para el modelo.
+ */
+async function startTranslation(ctx: TurnContext, assetId: string, language: TranslationLanguage) {
+  const [source] = await ctx.deps.db
+    .select()
+    .from(creativeAssets)
+    .where(and(eq(creativeAssets.id, assetId), eq(creativeAssets.brandId, ctx.brand.id), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  if (!source) return { status: "error", code: "INVALID_ASSET", message: "El asset no existe en la Library de la marca o no está listo." };
+  const assetType = TRANSLATABLE_TYPES.find((type) => type === source.assetType);
+  if (!assetType) return { status: "error", code: "UNSUPPORTED", message: "Solo se traducen imágenes, videos, emails y blogs." };
+  const base = { assetType, prompt: source.prompt ?? `Traducción al ${language}`, aspectRatio: source.aspectRatio ?? undefined, title: source.title ?? undefined, translation: { sourceAssetId: source.id, language } };
+  if (assetType === "image") return startGeneration(ctx, [{ ...base, operation: "asset_translation", prompt: imageTranslationPrompt(language) }], [source.id]);
+  if (assetType !== "video") return startGeneration(ctx, [{ ...base, operation: "asset_translation" }]);
+  if (!source.durationMs) return { status: "error", code: "UNSUPPORTED", message: "El video no tiene duración registrada." };
+  return startGeneration(ctx, [{ ...base, operation: "video_translate", units: Math.ceil(source.durationMs / 1000) }]);
 }
 
 /** Filtra referencias a imágenes listas de la misma marca. */
@@ -421,6 +454,12 @@ export function createTools(ctx: TurnContext): ToolSet {
       description: "Escribe un artículo de blog optimizado para SEO a partir del pedido.",
       inputSchema: z.object({ request: z.string().min(3).max(4_000) }),
       execute: async ({ request }) => startGeneration(ctx, [{ assetType: "blog", operation: "blog_article", prompt: request }]),
+    }),
+    translate_asset: tool({
+      description:
+        "Traduce un asset listo de la marca a otro idioma y crea uno nuevo: imagen (regenera el texto visible), email, blog o video (doblaje con voz y lipsync, cobra por segundo del original).",
+      inputSchema: z.object({ assetId: z.uuid(), language: z.enum(TRANSLATION_LANGUAGE_CODES) }),
+      execute: async ({ assetId, language }) => startTranslation(ctx, assetId, language),
     }),
     create_social_post: tool({
       description:

@@ -2,7 +2,7 @@
  * Integración del ciclo de generación contra Postgres real, con almacenamiento
  * y Redis falsos y el proveedor `fake`. Se omite sin `TEST_DATABASE_URL`.
  */
-import { aiConfig } from "@chizpa/ai";
+import { aiConfig, generateVideo } from "@chizpa/ai";
 import { balanceOf, grant, reconcile, reserve } from "@chizpa/credits";
 import { createDb, schema, settleCarousel, type Database } from "@chizpa/db";
 import { createFakeAdsProvider, createFakeSocialProvider } from "@chizpa/integrations";
@@ -147,6 +147,34 @@ describe.skipIf(!url)("generación en el worker", () => {
     await processText(deps, { ...job, kind: "email", request: "Bienvenida a nuevos clientes" });
     const [email] = await db.select().from(schema.emailAssets).where(eq(schema.emailAssets.assetId, asset.id));
     expect(email?.subject).toContain("Café Test");
+  });
+
+  it("traducción: email de la marca al idioma pedido; rechaza orígenes ajenos", async () => {
+    const source = await pendingAsset("email");
+    await processText(deps, { ...source.job, kind: "email", request: "Promo de otoño" });
+    const { asset, job } = await pendingAsset("email");
+    await processText(deps, { ...job, kind: "email", request: "", translation: { sourceAssetId: source.asset.id, language: "en" } });
+    const [email] = await db.select().from(schema.emailAssets).where(eq(schema.emailAssets.assetId, asset.id));
+    expect(email?.subject).toMatch(/^\[EN\] Café Test/);
+
+    const foreign = await pendingAsset("email");
+    await expect(processText(deps, { ...foreign.job, kind: "email", request: "", translation: { sourceAssetId: crypto.randomUUID(), language: "en" } })).rejects.toThrow("origen");
+  });
+
+  it("traducción: dobla un video y conserva su formato", async () => {
+    const original = await generateVideo(deps.ai, { prompt: "Origen", aspectRatio: "1:1", durationSeconds: 5 });
+    files.set("dub/source.mp4", original.bytes);
+    const [source] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video", status: "ready", aspectRatio: "1:1", fileKey: "dub/source.mp4", durationMs: 5_000 }).returning();
+    const [asset] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video" }).returning();
+    await grant(db, { teamId, source: "topup", amountHundredths: 1_000, ref: `dub-${asset!.id}` });
+    const reservation = await reserve(db, { teamId, operation: "video_translate", units: 5, ref: `asset:${asset!.id}` });
+
+    await processVideo(deps, { kind: "translate", assetId: asset!.id, reservationId: reservation.id, teamId, brandId, threadId: null, itemId: null, sourceAssetId: source!.id, language: "pt" });
+    const [ready] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, asset!.id));
+    expect(ready).toMatchObject({ status: "ready", mime: "video/mp4", aspectRatio: "1:1" });
+    expect(ready!.durationMs).toBeGreaterThan(4_000);
+    const [held] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.id, reservation.id));
+    expect(held).toMatchObject({ status: "captured", amountHundredths: 835 });
   });
 
   it("purga solo la papelera vencida y borra sus archivos", async () => {

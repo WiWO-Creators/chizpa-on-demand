@@ -16,7 +16,9 @@ const USAGE = {
 };
 const CHUNK_DELAY_MS = 15;
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-const URL_PATTERN = /https?:\/\/[^\s"'<>]+/;
+/** Idioma pedido en el texto, para `translate_asset`. */
+const FAKE_LANGUAGE_WORDS: Record<string, RegExp> = { pt: /portugu/, fr: /franc[eé]s|french/, de: /alem[aá]n|german/, es: /español|spanish/, en: /ingl[eé]s|english/ };
+const URL_PATTERN =/https?:\/\/[^\s"'<>]+/;
 const ISO_DATE_PATTERN = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/;
 /** `Crea la tarea "Nombre" con cron "0 9 * * 1": prompt`. */
 const TASK_PATTERN = /\b(?:tarea|task)\s+"([^"]+)"\s+(?:con\s+|with\s+)?cron\s+"([^"]+)"\s*:\s*(.+)$/is;
@@ -51,6 +53,10 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   if (scheduling) {
     const platform = /\b(facebook|tiktok|linkedin|threads|pinterest|youtube)\b/.exec(lower)?.[1] ?? "instagram";
     return { toolName: "create_social_post", input: { platform, postType: "feed", caption: text.replace(UUID_PATTERN, "").trim(), scheduledAt, assetIds } };
+  }
+  if (/\b(traduce|translate)/.test(lower) && assetIds[0]) {
+    const language = Object.entries(FAKE_LANGUAGE_WORDS).find(([, pattern]) => pattern.test(lower))?.[0] ?? "en";
+    return { toolName: "translate_asset", input: { assetId: assetIds[0], language } };
   }
   const url = URL_PATTERN.exec(text)?.[0];
   if (url && /\b(guarda|save)\b/.test(lower)) return { toolName: "save_image_from_url", input: { imageUrl: url } };
