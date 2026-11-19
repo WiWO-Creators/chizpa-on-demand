@@ -33,7 +33,7 @@ fecha: 2026-11-18
 ## VPS
 
 - **Sistema**: Ubuntu LTS con un usuario de servicio `chizpa` sin shell de login.
-- **Software nativo**: Node 24 (fnm o NodeSource), Redis 7 (`appendonly yes`, `maxmemory-policy noeviction`, requerido por BullMQ), ffmpeg, Chromium para Playwright, Nginx y Certbot.
+- **Software nativo**: Node 24 (fnm o NodeSource), Redis 7 (`appendonly yes`, `maxmemory-policy noeviction`, requerido por BullMQ), ffmpeg, Chromium para Playwright, Nginx y Certbot. ffmpeg debe traer `libx264` (el worker genera y analiza video); `FFMPEG_PATH` y `FFPROBE_PATH` permiten rutas no estándar.
 - **Procesos** con PM2 (`ecosystem.config.cjs`):
   - `agent`: modo cluster, 2 instancias.
   - `worker-gen`: colas de generación.

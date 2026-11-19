@@ -18,6 +18,17 @@ test("el chat genera una imagen, la deja lista y descuenta créditos", async ({ 
   await expect(page.getByRole("menu")).not.toContainText("25 créditos");
 });
 
+test("el chat genera un video y lo muestra listo con su duración", async ({ page }) => {
+  const { brandId } = await userWithBrand(page);
+  await page.goto(`/workspace/${brandId}/socials`);
+
+  await page.getByPlaceholder("Escríbele a Chizpita…").fill("Crea un video 9:16 de un latte de avena");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Video en camino")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: /Video 1 Listo · 9:16 · 5 s/ })).toBeVisible({ timeout: 60_000 });
+});
+
 test("«Crear contenido» arma el pedido con formato, cantidad e idea", async ({ page }) => {
   const { brandId } = await userWithBrand(page);
   await page.goto(`/workspace/${brandId}/socials`);

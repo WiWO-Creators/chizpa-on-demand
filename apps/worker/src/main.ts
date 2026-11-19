@@ -17,6 +17,7 @@ import {
   redisConnection,
   type ResearchJob,
   type TextJob,
+  type VideoJob,
 } from "@chizpa/jobs";
 import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
@@ -32,6 +33,7 @@ import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenan
 import { processPublishing, PUBLISHING_SCHEDULE } from "./processors/publishing";
 import { failResearch, processResearch } from "./processors/research";
 import { processText } from "./processors/text";
+import { processVideo } from "./processors/video";
 
 /**
  * Envuelve un procesador de generación: en el último intento fallido marca el
@@ -85,6 +87,12 @@ async function main(): Promise<void> {
     new Worker<TextJob>(QUEUES.text, withFailure(deps, (data, signal) => processText(deps, data, signal)), {
       connection,
       concurrency: QUEUE_CONCURRENCY[QUEUES.text],
+    }),
+    new Worker<VideoJob>(QUEUES.video, withFailure(deps, (data, signal) => processVideo(deps, data, signal)), {
+      connection,
+      concurrency: QUEUE_CONCURRENCY[QUEUES.video],
+      // Un video tarda minutos: el lock se renueva mientras el job corre.
+      lockDuration: 120_000,
     }),
     new Worker<MaintenanceJob>(
       QUEUES.maintenance,

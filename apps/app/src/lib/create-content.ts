@@ -38,7 +38,6 @@ export const CONTENT_OPTIONS: readonly ContentOption[] = [
     kind: "video",
     references: null,
     format: false,
-    soon: true,
   },
   {
     id: "variations",

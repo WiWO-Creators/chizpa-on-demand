@@ -54,6 +54,27 @@ interface TextProvider  { /* AI SDK directo */ }
 | Subtítulos | Whisper (OpenAI) + ffmpeg | — | Se queman con ffmpeg |
 | Embeddings (búsqueda de assets y memorias) | OpenAI | — | `pgvector` en Neon |
 
+### Video (implementado)
+
+`packages/ai/src/video.ts` expone `generateVideo(config, {prompt, aspectRatio
+1:1|9:16|16:9, durationSeconds 5|10, image?})` y devuelve el MP4, sus medidas,
+duración y una portada WebP.
+
+- **fal**: `POST https://queue.fal.run/{modelo}` con `Authorization: Key
+  $FAL_KEY`, consulta de `status_url` cada `VIDEO_POLL_MS` (3 s) hasta
+  `COMPLETED`, lectura de `response_url` y descarga de `video.url` (solo HTTPS,
+  tope de 200 MB). Corta a los `VIDEO_TIMEOUT_MS` (15 min, menor que el TTL de
+  la reserva). Modelos: `VIDEO_MODEL` (texto a video) y `VIDEO_IMAGE_MODEL`
+  (imagen a video, la imagen va como data URI).
+- **ffprobe/ffmpeg** (`media.ts`) leen medidas y duración reales y extraen el
+  fotograma de portada; siempre con `spawn` y arreglo de argumentos sobre un
+  directorio temporal que se borra al terminar.
+- **Modo fake**: ffmpeg convierte la imagen de muestra en un MP4 H.264 de la
+  duración pedida, sin red.
+- **Cobro**: texto a video usa `video_broll` por segundo (`units` = duración);
+  imagen a video usa `video_image_to_video`. Job sin reintentos
+  (`attempts: 1`): un fallo libera la reserva.
+
 El modelo concreto por operación sale de la configuración
 (`AI_MODELS_JSON` o la tabla `ai_model_routes`), no del código. El modo `fake`
 devuelve media de muestra desde `fixtures/`.

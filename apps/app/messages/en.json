@@ -368,6 +368,11 @@
         "complete": "Images on the way",
         "error": "Couldn't create the images"
       },
+      "generate_video": {
+        "loading": "Preparing the video…",
+        "complete": "Video on the way",
+        "error": "Couldn't create the video"
+      },
       "generate_email": {
         "loading": "Preparing the email…",
         "complete": "Email on the way",

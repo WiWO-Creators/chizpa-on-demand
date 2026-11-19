@@ -1,6 +1,6 @@
 "use client";
 import type { AssetSnapshot, CompositeWidget, StructuredInput, StructuredInputPayload } from "@chizpa/shared";
-import { AlertCircle, Coins, FileText, Link2, Mail } from "lucide-react";
+import { AlertCircle, Clapperboard, Coins, FileText, Link2, Mail, Play } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -23,7 +23,17 @@ function AssetThumb({ asset }: { asset: AssetSnapshot }) {
   if (asset.type === "image" && (asset.thumbUrl ?? asset.url)) {
     return <img src={asset.thumbUrl ?? asset.url} alt="" className={cn(base, "object-cover")} />;
   }
-  const Icon = asset.type === "email" ? Mail : FileText;
+  if (asset.type === "video" && asset.thumbUrl) {
+    return (
+      <span className={cn(base, "relative")}>
+        <img src={asset.thumbUrl} alt="" className="size-full object-cover" />
+        <span className="absolute inset-0 flex items-center justify-center bg-ink/25 text-white">
+          <Play size={18} aria-hidden className="fill-current" />
+        </span>
+      </span>
+    );
+  }
+  const Icon = asset.type === "email" ? Mail : asset.type === "video" ? Clapperboard : FileText;
   return (
     <span className={cn(base, "flex items-center justify-center bg-lavender text-purple-deep")}>
       <Icon size={22} aria-hidden />
@@ -48,7 +58,8 @@ function AssetPreview({ assets }: { assets: AssetSnapshot[] }) {
                 <span className="block truncate text-sm font-medium">{label}</span>
                 <span className={cn("block text-xs", asset.status === "failed" ? "text-destructive" : "text-muted-foreground")}>
                   {t(`status.${asset.status}`)}
-                  {asset.aspectRatio && asset.type === "image" ? ` · ${asset.aspectRatio}` : ""}
+                  {asset.aspectRatio && (asset.type === "image" || asset.type === "video") ? ` · ${asset.aspectRatio}` : ""}
+                  {asset.durationMs ? ` · ${Math.round(asset.durationMs / 1000)} s` : ""}
                 </span>
               </span>
             </>

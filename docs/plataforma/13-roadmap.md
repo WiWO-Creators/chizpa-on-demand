@@ -75,6 +75,31 @@ Panel de staff (créditos, cuotas, impersonación auditada), referidos completos
 encuestas, notificaciones, compartir assets (`/share`), y la evaluación de
 WhatsApp y de proveedores de email marketing.
 
+## Fase 7b. Brechas de paridad (auditoría del 2026-11-19)
+
+Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
+
+1. **Create content completo**: video (backend listo: `generate_video`), carrusel,
+   `read_url` (URL a imagen, video, blog o email), traducción, AI UGC y el
+   catálogo de 22 métodos con los pasos del wizard de Holo.
+2. **Adjuntos en el chat** y `ask_user_for_assets` (el schema existe; falta UI,
+   subida y uso en el prompt).
+3. **Memoria de marca** (tabla y tools CRUD por scope).
+4. **Library**: Publicar individual y masivo, editar en chat en lote, blog en
+   DOCX y HTML real.
+5. **Tools faltantes**: `update_social_post`, `get_integrations`,
+   `disconnect_account`, analytics de redes, `search_documentation`, puerta de
+   aprobación (`agent_action_requests`) antes de gastar créditos.
+6. **SEO**: ideas y plan con IA, estados Needs approval → Writing → Needs
+   review, edición del artículo, marcar como publicado.
+7. **Competidores**: galería de ads activos (Ad Library) y Clone al chat.
+8. **Conexiones con segundo paso** (página de FB, organización de LinkedIn,
+   tablero de Pinterest) y OAuth de WordPress.com y Shopify.
+9. **Menores**: límites por plataforma en Socials, referencias desde Products
+   en el wizard, estadísticas de Workspace (nivel, racha, ahorro), primer hilo
+   guiado por pilar, puntaje de calidad por producto, revisión de email por
+   prompt.
+
 ## Fase 8. Endurecimiento y salida
 
 Pruebas de carga del agente y de las colas, runbooks, backups probados con una

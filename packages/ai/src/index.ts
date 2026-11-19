@@ -4,6 +4,8 @@ export * from "./config";
 export * from "./fake-agent";
 export * from "./ideas";
 export * from "./images";
+export * from "./media";
 export * from "./models";
 export * from "./research";
 export * from "./text";
+export * from "./video";

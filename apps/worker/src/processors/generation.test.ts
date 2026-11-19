@@ -22,6 +22,7 @@ import { failGeneration } from "./generation";
 import { processImage } from "./image";
 import { purgeTrash } from "./maintenance";
 import { processText } from "./text";
+import { processVideo, videoFormat } from "./video";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -87,6 +88,34 @@ describe.skipIf(!url)("generación en el worker", () => {
 
     await processImage(deps, { ...job, prompt: "Latte art", aspectRatio: "1:1", referenceAssetIds: [] });
     expect((await reconcile(db, teamId)).ok).toBe(true);
+  });
+
+  it("video: anima una imagen de la marca, guarda MP4 y portada y cobra por segundo", async () => {
+    const [image] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "image", status: "ready", fileKey: "video/start.png" }).returning();
+    files.set("video/start.png", new Uint8Array([1]));
+    const [asset] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video", aspectRatio: "9:16" }).returning();
+    const reservation = await reserve(db, { teamId, operation: "video_image_to_video", ref: `asset:${asset!.id}` });
+    const job = { kind: "generate" as const, assetId: asset!.id, reservationId: reservation.id, teamId, brandId, threadId: null, itemId: null };
+
+    await processVideo(deps, { ...job, prompt: "Vapor del café", aspectRatio: "9:16", durationSeconds: 5, imageAssetId: image!.id });
+    const [ready] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, asset!.id));
+    expect(ready).toMatchObject({ status: "ready", mime: "video/mp4", aspectRatio: "9:16" });
+    expect(ready!.durationMs).toBeGreaterThan(4_000);
+    expect(ready!.height!).toBeGreaterThan(ready!.width!);
+    expect(files.has(ready!.thumbKey!)).toBe(true);
+    const [held] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.id, reservation.id));
+    expect(held?.status).toBe("captured");
+
+    expect(videoFormat({ ...job, prompt: "", aspectRatio: "4:5", durationSeconds: 7, imageAssetId: null })).toEqual({ aspectRatio: "9:16", durationSeconds: 5 });
+  });
+
+  it("video: falla si la imagen inicial es de otra marca", async () => {
+    const [asset] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video" }).returning();
+    const reservation = await reserve(db, { teamId, operation: "video_image_to_video", ref: `asset:${asset!.id}` });
+    const job = { kind: "generate" as const, assetId: asset!.id, reservationId: reservation.id, teamId, brandId, threadId: null, itemId: null };
+    await expect(
+      processVideo(deps, { ...job, prompt: "x", aspectRatio: "1:1", durationSeconds: 5, imageAssetId: crypto.randomUUID() }),
+    ).rejects.toThrow("imagen inicial");
   });
 
   it("email: guarda el contenido con el título", async () => {

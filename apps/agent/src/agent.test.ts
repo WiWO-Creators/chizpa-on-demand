@@ -45,7 +45,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
       add: async (_job: string, data: Record<string, unknown>, options?: { jobId?: string }) => {
         jobs.push({ name, data, jobId: options?.jobId });
         setTimeout(async () => {
-          const item = await updateAssetInWidget(db, data.itemId as string, { id: data.assetId as string, type: name === "image" ? "image" : "email", status: "ready", url: "https://cdn.test/a.png" });
+          const item = await updateAssetInWidget(db, data.itemId as string, { id: data.assetId as string, type: name === "text" ? "email" : (name as "image" | "video"), status: "ready", url: "https://cdn.test/a.png" });
           if (item) hub.emit(data.threadId as string, { event: "thread.item.replaced", data: { item } });
         }, 20);
       },
@@ -114,10 +114,10 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     }
     [{ id: brandId }] = await db.insert(schema.brands).values({ teamId, name: "Café Test" }).returning({ id: schema.brands.id }) as [{ id: string }];
     [{ id: poorBrandId }] = await db.insert(schema.brands).values({ teamId: poorTeamId, name: "Pobre" }).returning({ id: schema.brands.id }) as [{ id: string }];
-    await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: `agent-test-${teamId}` });
+    await grant(db, { teamId, source: "topup", amountHundredths: 5_000, ref: `agent-test-${teamId}` });
     await new Promise<void>((resolve) => siteServer.listen(0, "127.0.0.1", resolve));
     site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
-    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
+    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), video: fakeQueue("video"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
     app = await buildServer({ db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
   });
@@ -158,6 +158,16 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     const reservations = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.teamId, teamId));
     expect(reservations.filter((r) => r.operation === "chat_image")).toHaveLength(2);
     expect(items(created.events).some((item) => item.type === "task" && item.payload.statusIndicator === "complete")).toBe(true);
+  });
+
+  it("genera un video: cobra por segundo y encola en la cola de video", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Crea un video 16:9 de 10 segundos de un latte", attachments: [] }, auth);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const [job] = jobs.filter((entry) => entry.data.threadId === threadId);
+    expect(job).toMatchObject({ name: "video", data: { kind: "generate", aspectRatio: "16:9", durationSeconds: 10, imageAssetId: null } });
+    const [reservation] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.id, job!.data.reservationId as string));
+    expect(reservation).toMatchObject({ operation: "video_broll", amountHundredths: 1_000 });
   });
 
   it("sin créditos muestra el widget de recarga y no ejecuta el modelo", async () => {

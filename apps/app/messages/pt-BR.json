@@ -368,6 +368,11 @@
         "complete": "Imagens a caminho",
         "error": "Não consegui criar as imagens"
       },
+      "generate_video": {
+        "loading": "Preparando o vídeo…",
+        "complete": "Vídeo a caminho",
+        "error": "Não consegui criar o vídeo"
+      },
       "generate_email": {
         "loading": "Preparando o email…",
         "complete": "Email a caminho",

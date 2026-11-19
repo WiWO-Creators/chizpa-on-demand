@@ -44,6 +44,24 @@ export interface TextJob {
   request: string;
 }
 
+/**
+ * Generación de un video: desde texto o animando una imagen de la Library
+ * (`imageAssetId`). La reserva se hizo por segundos.
+ */
+export interface VideoJob {
+  kind: "generate";
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  itemId: string | null;
+  prompt: string;
+  aspectRatio: string;
+  durationSeconds: number;
+  imageAssetId: string | null;
+}
+
 export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" };
 
 /** ZIP de assets de la Library; el id del job es el del export. */
@@ -56,7 +74,7 @@ export interface ExportJob {
 export interface JobData {
   "generate.image": ImageJob;
   "generate.text": TextJob;
-  "generate.video": never;
+  "generate.video": VideoJob;
   maintenance: MaintenanceJob;
   "export.zip": ExportJob;
   "brand.research": ResearchJob;
@@ -170,6 +188,7 @@ export function createQueues(connection: Redis) {
   return {
     image: make(QUEUES.image),
     text: make(QUEUES.text),
+    video: make(QUEUES.video),
     maintenance: make(QUEUES.maintenance),
     export: make(QUEUES.export),
     research: make(QUEUES.research),

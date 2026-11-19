@@ -3,7 +3,7 @@
  * crean el widget de vista previa y encolan el trabajo para el worker; el
  * resultado llega luego por Redis (`progress:{threadId}`).
  */
-import { ASPECT_RATIOS } from "@chizpa/ai";
+import { ASPECT_RATIOS, VIDEO_ASPECT_RATIOS } from "@chizpa/ai";
 import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
@@ -58,7 +58,7 @@ export interface TurnContext {
   added(item: ThreadItem): void;
 }
 
-type AssetType = "image" | "email" | "blog";
+type AssetType = "image" | "video" | "email" | "blog";
 type AssetRow = typeof creativeAssets.$inferSelect;
 interface GenerationSpec {
   assetType: AssetType;
@@ -66,6 +66,11 @@ interface GenerationSpec {
   prompt: string;
   aspectRatio?: string;
   title?: string;
+  /** Unidades a cobrar (segundos en operaciones por segundo). */
+  units?: number;
+  /** Video: duración pedida e imagen inicial opcional. */
+  durationSeconds?: number;
+  imageAssetId?: string | null;
 }
 
 /** Resultado que ve el modelo cuando no hay saldo. */
@@ -75,11 +80,12 @@ const NO_CREDITS = { status: "insufficient_credits", message: "El usuario no tie
  * Reserva créditos para cada asset. Si no alcanza, deshace lo reservado y
  * devuelve el monto que faltaba para mostrar el widget de recarga.
  */
-async function reserveEach(ctx: TurnContext, assets: AssetRow[], operation: string) {
+async function reserveEach(ctx: TurnContext, assets: AssetRow[], specs: GenerationSpec[]) {
   const reservations: { assetId: string; id: string }[] = [];
   try {
-    for (const asset of assets) {
-      const reservation = await reserve(ctx.deps.db, { teamId: ctx.brand.teamId, operation, ref: `asset:${asset.id}`, userId: ctx.userId });
+    for (const [i, asset] of assets.entries()) {
+      const { operation, units } = specs[i]!;
+      const reservation = await reserve(ctx.deps.db, { teamId: ctx.brand.teamId, operation, units, ref: `asset:${asset.id}`, userId: ctx.userId });
       reservations.push({ assetId: asset.id, id: reservation.id });
     }
     return { reservations };
@@ -107,6 +113,9 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
   try {
     if (spec.assetType === "image") {
       await ctx.deps.queues.image.add("generate", { ...base, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "1:1", referenceAssetIds: references }, options);
+    } else if (spec.assetType === "video") {
+      const video = { kind: "generate" as const, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 5, imageAssetId: spec.imageAssetId ?? null };
+      await ctx.deps.queues.video.add("generate", { ...base, ...video }, options);
     } else {
       await ctx.deps.queues.text.add("generate", { ...base, kind: spec.assetType, request: spec.prompt }, options);
     }
@@ -139,11 +148,14 @@ async function startGeneration(ctx: TurnContext, specs: GenerationSpec[], refere
         prompt: spec.prompt,
         aspectRatio: spec.aspectRatio ?? null,
         sourceThreadId: ctx.threadId,
-        generationParams: { referenceAssetIds: references },
+        generationParams:
+          spec.assetType === "video"
+            ? { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null }
+            : { referenceAssetIds: references },
       })),
     )
     .returning();
-  const outcome = await reserveEach(ctx, assets, specs[0]!.operation);
+  const outcome = await reserveEach(ctx, assets, specs);
   if (!outcome.reservations) {
     await db.delete(creativeAssets).where(inArray(creativeAssets.id, assets.map((a) => a.id)));
     await showTopup(ctx, outcome.insufficientHundredths);
@@ -314,6 +326,24 @@ export function createTools(ctx: TurnContext): ToolSet {
         const references = await validReferences(ctx, referenceAssetIds);
         const specs = Array.from({ length: count }, () => ({ assetType: "image" as const, operation: "chat_image", prompt, aspectRatio }));
         return startGeneration(ctx, specs, references);
+      },
+    }),
+    generate_video: tool({
+      description:
+        "Genera un video corto para la marca. Sin imagen es texto a video (cobra por segundo); con `imageAssetId` anima esa imagen de la Library. Describe acción, cámara y ambiente.",
+      inputSchema: z.object({
+        prompt: z.string().min(3).max(2_500),
+        aspectRatio: z.enum(VIDEO_ASPECT_RATIOS).default("9:16"),
+        durationSeconds: z.union([z.literal(5), z.literal(10)]).default(5),
+        imageAssetId: z.uuid().optional(),
+      }),
+      execute: async ({ prompt, aspectRatio, durationSeconds, imageAssetId }) => {
+        const [image] = imageAssetId ? await validReferences(ctx, [imageAssetId]) : [];
+        if (imageAssetId && !image) return { status: "error", code: "INVALID_IMAGE", message: "La imagen no existe en la Library de la marca o no está lista." };
+        const spec: GenerationSpec = image
+          ? { assetType: "video", operation: "video_image_to_video", prompt, aspectRatio, durationSeconds, imageAssetId: image }
+          : { assetType: "video", operation: "video_broll", units: durationSeconds, prompt, aspectRatio, durationSeconds };
+        return startGeneration(ctx, [spec]);
       },
     }),
     generate_email: tool({

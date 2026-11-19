@@ -51,6 +51,11 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
     const platform = /\b(facebook|tiktok|linkedin|threads|pinterest|youtube)\b/.exec(lower)?.[1] ?? "instagram";
     return { toolName: "create_social_post", input: { platform, postType: "feed", caption: text.replace(UUID_PATTERN, "").trim(), scheduledAt, assetIds } };
   }
+  if (/\b(video|vídeo|reel)/.test(lower)) {
+    const aspectRatio = /\b(1:1|9:16|16:9)\b/.exec(lower)?.[1] ?? "9:16";
+    const durationSeconds = /\b10\s*(s|seg|segundos|seconds)\b/.test(lower) ? 10 : 5;
+    return { toolName: "generate_video", input: { prompt: text, aspectRatio, durationSeconds, ...(assetIds[0] ? { imageAssetId: assetIds[0] } : {}) } };
+  }
   if (/\b(imagen|imágenes|image|images|foto|photo)/.test(lower)) {
     const ratio = /\b(1:1|4:5|9:16|16:9)\b/.exec(lower)?.[1] ?? (/historia|story/.test(lower) ? "9:16" : "1:1");
     const referenceAssetIds = (lower.match(UUID_PATTERN) ?? []).slice(0, 4);

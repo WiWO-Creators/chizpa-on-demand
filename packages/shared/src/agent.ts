@@ -85,6 +85,8 @@ export interface AssetSnapshot {
   width?: number;
   height?: number;
   aspectRatio?: string;
+  /** Duración de un video. */
+  durationMs?: number;
   error?: string;
 }
 

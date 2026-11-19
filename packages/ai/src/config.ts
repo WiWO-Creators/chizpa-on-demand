@@ -2,6 +2,9 @@
  * Ruteo de modelos por capacidad. Se configura con variables de entorno:
  * `AI_PROVIDER=fake` fuerza el modo de prueba; `AGENT_MODEL`, `TEXT_MODEL` e
  * `IMAGE_MODEL` usan el formato `proveedor:modelo` (por ejemplo `xai:grok-4`).
+ * El video va por fal: `FAL_KEY` y los ids de modelo `VIDEO_MODEL`,
+ * `VIDEO_IMAGE_MODEL` y `VIDEO_TRANSLATE_MODEL`; `VIDEO_POLL_MS` y
+ * `VIDEO_TIMEOUT_MS` acotan la espera; `FFMPEG_PATH`/`FFPROBE_PATH` ubican ffmpeg.
  */
 export type Provider = "xai" | "openai";
 
@@ -10,12 +13,38 @@ export interface ModelRoute {
   model: string;
 }
 
+/** Video en fal (cola asíncrona): un modelo por modo de entrada. */
+export interface VideoConfig {
+  falKey: string | null;
+  textModel: string;
+  imageModel: string;
+  /** Traducción con doblaje y lip sync de un video existente. */
+  translateModel: string;
+  /** Intervalo entre consultas de estado a la cola de fal. */
+  pollMs: number;
+  /** Tope total de espera por un video. */
+  timeoutMs: number;
+  ffmpegPath: string;
+  ffprobePath: string;
+}
+
+/**
+ * Lee un entero positivo de una variable de entorno.
+ * @param value Texto de la variable.
+ * @param fallback Valor si falta o es inválido.
+ */
+function positiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export interface AiConfig {
   fake: boolean;
   agent: ModelRoute;
   agentFallback: ModelRoute;
   text: ModelRoute;
   image: ModelRoute;
+  video: VideoConfig;
 }
 
 const DEFAULTS = {
@@ -23,6 +52,9 @@ const DEFAULTS = {
   agentFallback: "openai:gpt-5-mini",
   text: "xai:grok-4",
   image: "openai:gpt-image-1",
+  videoText: "fal-ai/kling-video/v2.1/master/text-to-video",
+  videoImage: "fal-ai/kling-video/v2.1/standard/image-to-video",
+  videoTranslate: "fal-ai/heygen/v2/translate/precision",
 } as const;
 
 /**
@@ -48,5 +80,15 @@ export function aiConfig(env: Record<string, string | undefined> = process.env):
     agentFallback: parseRoute(env.AGENT_FALLBACK_MODEL ?? DEFAULTS.agentFallback),
     text: parseRoute(env.TEXT_MODEL ?? DEFAULTS.text),
     image: parseRoute(env.IMAGE_MODEL ?? DEFAULTS.image),
+    video: {
+      falKey: env.FAL_KEY || null,
+      textModel: env.VIDEO_MODEL ?? DEFAULTS.videoText,
+      imageModel: env.VIDEO_IMAGE_MODEL ?? DEFAULTS.videoImage,
+      translateModel: env.VIDEO_TRANSLATE_MODEL ?? DEFAULTS.videoTranslate,
+      pollMs: positiveInt(env.VIDEO_POLL_MS, 3000),
+      timeoutMs: positiveInt(env.VIDEO_TIMEOUT_MS, 15 * 60_000),
+      ffmpegPath: env.FFMPEG_PATH || "ffmpeg",
+      ffprobePath: env.FFPROBE_PATH || "ffprobe",
+    },
   };
 }
