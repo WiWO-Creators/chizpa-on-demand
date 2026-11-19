@@ -1,10 +1,12 @@
 "use client";
+import { CAROUSEL_SLIDE_TYPES, MAX_ATTACHMENTS } from "@chizpa/shared";
 import { Eye, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { AssetView } from "@/lib/assets";
 import { cn } from "@/lib/cn";
 import { CREATE_CONTENT_EVENT } from "@/lib/create-content";
 import {
@@ -22,6 +24,11 @@ import { PublishDialog } from "./publish-dialog";
 import type { PublishAsset } from "./publish-plan";
 import { UploadTile } from "./upload-tile";
 import { useLibraryActions, useLibraryAssets } from "./use-library";
+
+/** Imágenes y videos listos, que el chat acepta como adjuntos. */
+const isAttachable = (asset: AssetView) =>
+  asset.status === "ready" &&
+  (CAROUSEL_SLIDE_TYPES as readonly string[]).includes(asset.type);
 
 /** Estado vacío de la pestaña, con acceso a crear contenido fuera de la papelera. */
 function EmptyState({ tab }: { tab: LibraryTab }) {
@@ -196,6 +203,20 @@ export function LibraryView() {
     });
   }
 
+  /**
+   * Lleva varios contenidos al chat para editarlos; las imágenes y videos
+   * listos viajan además como adjuntos.
+   * @param ids Selección.
+   */
+  function editMany(ids: string[]) {
+    const attachments = assets
+      .filter((asset) => ids.includes(asset.id) && isAttachable(asset))
+      .slice(0, MAX_ATTACHMENTS)
+      .map((asset) => ({ kind: "asset" as const, id: asset.id }));
+    chat.send(t("editManyRequest", { ids: ids.join(", ") }), { attachments });
+    setSelected([]);
+  }
+
   /** Acción sobre un asset desde su tarjeta o el visor. */
   function act(asset: PublishAsset, action: AssetAction) {
     if (action === "open") return setParams({ asset: asset.id });
@@ -293,6 +314,7 @@ export function LibraryView() {
                 assets.filter((asset) => selected.includes(asset.id)),
               )
             }
+            onEdit={() => editMany(selected)}
           />
         ) : null}
 

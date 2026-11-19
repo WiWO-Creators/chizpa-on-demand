@@ -803,6 +803,8 @@
     },
     "editRequest": "I want to edit this Library item ({id}). What changes do you suggest?",
     "translateRequest": "I want to translate this Library item ({id}). Ask me which language.",
+    "editManyRequest": "I want to edit these Library items ({ids}). What changes do you suggest?",
+    "download": { "md": "Markdown (.md)", "html": "HTML (.html)", "docx": "Word (.docx)" },
     "bulk": {
       "label": "Selection actions",
       "selected": "{count} selected",
@@ -815,7 +817,8 @@
       "confirmDelete": "Move {count, plural, one {# item} other {# items}} to trash?",
       "cancel": "Cancel",
       "restore": "Restore",
-      "publish": "Publish"
+      "publish": "Publish",
+      "edit": "Edit in chat"
     },
     "trash": {
       "empty": "Empty trash",

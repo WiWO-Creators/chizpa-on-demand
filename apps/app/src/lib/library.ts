@@ -4,6 +4,7 @@ import "server-only";
  * descargas y subidas directas al bucket. La generación y el ZIP viven en el VPS.
  */
 import { schema } from "@chizpa/db";
+import { blogDocx, blogHtmlDocument } from "@chizpa/integrations/blog-export";
 import { AppError, type BulkAction, UPLOAD_TYPES, type UploadRequest } from "@chizpa/shared";
 import { uploadKey } from "@chizpa/storage";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
@@ -124,16 +125,22 @@ function downloadName(row: AssetRow, extension: string): string {
   return `${base}.${extension}`;
 }
 
-export type Download = { kind: "redirect"; url: string } | { kind: "inline"; body: string; contentType: string; fileName: string };
+export type Download = { kind: "redirect"; url: string } | { kind: "inline"; body: string | Uint8Array<ArrayBuffer>; contentType: string; fileName: string };
+
+/** Formatos de descarga de un blog. */
+export const BLOG_FORMATS = ["md", "html", "docx"] as const;
+export type BlogFormat = (typeof BLOG_FORMATS)[number];
+
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /**
  * Prepara la descarga de un asset: URL firmada para archivos, o el contenido
- * para emails (HTML) y blogs (Markdown o HTML).
+ * para emails (HTML) y blogs (Markdown, HTML o DOCX).
  * @param row Asset autorizado.
- * @param format `md` o `html` para blogs.
+ * @param format Formato para blogs.
  * @throws AppError CONFLICT si el asset aún no está listo.
  */
-export async function assetDownload(row: AssetRow, format: "md" | "html" = "md"): Promise<Download> {
+export async function assetDownload(row: AssetRow, format: BlogFormat = "md"): Promise<Download> {
   if (row.status !== "ready") throw new AppError("CONFLICT", "El asset aún no está listo.");
   if (row.fileKey) {
     const extension = row.fileKey.split(".").pop() ?? "bin";
@@ -142,14 +149,11 @@ export async function assetDownload(row: AssetRow, format: "md" | "html" = "md")
   const detail = await assetDetail(row);
   if (detail.email) return { kind: "inline", body: detail.email.html, contentType: "text/html; charset=utf-8", fileName: downloadName(row, "html") };
   if (!detail.blog) throw new AppError("NOT_FOUND", "El asset no tiene archivo.");
-  if (format === "md") return { kind: "inline", body: detail.blog.bodyMd, contentType: "text/markdown; charset=utf-8", fileName: downloadName(row, "md") };
-  const html = `<!doctype html><meta charset="utf-8"><title>${escapeHtml(detail.blog.title)}</title><pre>${escapeHtml(detail.blog.bodyMd)}</pre>`;
-  return { kind: "inline", body: html, contentType: "text/html; charset=utf-8", fileName: downloadName(row, "html") };
-}
-
-/** Escapa texto para insertarlo en HTML. */
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+  const { title, bodyMd } = detail.blog;
+  if (format === "md") return { kind: "inline", body: bodyMd, contentType: "text/markdown; charset=utf-8", fileName: downloadName(row, "md") };
+  if (format === "html") return { kind: "inline", body: blogHtmlDocument(title, bodyMd), contentType: "text/html; charset=utf-8", fileName: downloadName(row, "html") };
+  const docx = new Uint8Array(await blogDocx(title, bodyMd));
+  return { kind: "inline", body: docx, contentType: DOCX_MIME, fileName: downloadName(row, "docx") };
 }
 
 /**

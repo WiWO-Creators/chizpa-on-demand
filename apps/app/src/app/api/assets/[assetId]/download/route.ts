@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authed, parseWith } from "@/lib/api";
-import { assetDownload, assetForUser } from "@/lib/library";
+import { assetDownload, assetForUser, BLOG_FORMATS } from "@/lib/library";
 
 type Params = { assetId: string };
 
-const querySchema = z.object({ format: z.enum(["md", "html"]).default("md") });
+const querySchema = z.object({ format: z.enum(BLOG_FORMATS).default("md") });
 
 /** Descarga: redirige a la URL firmada o entrega el contenido como adjunto. */
 export const GET = authed<Params>(async ({ req, params, session }) => {

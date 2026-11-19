@@ -3,6 +3,7 @@ import {
   Download,
   Heart,
   Loader2,
+  MessageSquarePlus,
   RotateCcw,
   Send,
   Trash2,
@@ -23,6 +24,7 @@ interface BulkBarProps {
   onDelete: () => void;
   onRestore: () => void;
   onPublish: () => void;
+  onEdit: () => void;
 }
 
 /**
@@ -40,6 +42,7 @@ export function BulkBar({
   onDelete,
   onRestore,
   onPublish,
+  onEdit,
 }: BulkBarProps) {
   const t = useTranslations("library.bulk");
   const [confirming, setConfirming] = useState(false);
@@ -101,6 +104,15 @@ export function BulkBar({
             >
               <Send size={14} aria-hidden />
               {t("publish")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-white hover:bg-white/10"
+              onClick={onEdit}
+            >
+              <MessageSquarePlus size={14} aria-hidden />
+              {t("edit")}
             </Button>
             <Button
               size="sm"

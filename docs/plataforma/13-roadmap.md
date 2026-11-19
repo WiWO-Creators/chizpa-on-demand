@@ -93,8 +93,10 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    `/api/brands/{id}/memories` (ver [06](06-agente.md)).
 4. **Library**: ~~Publicar individual y masivo~~ (hecho: modal redes o ads;
    redes crea un post en revisión por red con formato válido para la media y
-   ads abre un borrador del asistente con una variante por pieza), editar en
-   chat en lote, blog en DOCX y HTML real.
+   ads abre un borrador del asistente con una variante por pieza), ~~editar en
+   chat en lote, blog en DOCX y HTML real~~ (hecho: la selección viaja al chat
+   con sus imágenes y videos como adjuntos; el visor de blogs descarga
+   Markdown, HTML completo o Word).
 5. **Tools faltantes**: `update_social_post`, `get_integrations`,
    `disconnect_account`, analytics de redes, `search_documentation`, puerta de
    aprobación (`agent_action_requests`) antes de gastar créditos.

@@ -812,6 +812,8 @@
     },
     "editRequest": "Quero editar este conteúdo da Library ({id}). Que mudanças você sugere?",
     "translateRequest": "Quero traduzir este conteúdo da Library ({id}). Pergunte para qual idioma.",
+    "editManyRequest": "Quero editar estes conteúdos da Library ({ids}). Que mudanças você sugere?",
+    "download": { "md": "Markdown (.md)", "html": "HTML (.html)", "docx": "Word (.docx)" },
     "bulk": {
       "label": "Ações na seleção",
       "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
@@ -824,7 +826,8 @@
       "confirmDelete": "Mover {count, plural, one {# item} other {# itens}} para a lixeira?",
       "cancel": "Cancelar",
       "restore": "Restaurar",
-      "publish": "Publicar"
+      "publish": "Publicar",
+      "edit": "Editar no chat"
     },
     "trash": {
       "empty": "Esvaziar lixeira",

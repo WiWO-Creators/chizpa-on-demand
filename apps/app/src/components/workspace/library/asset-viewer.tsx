@@ -15,6 +15,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { apiFetch } from "@/lib/api-client";
 import type { AssetDetail } from "@/lib/library";
 import { type AssetAction, isPublishable, isTranslatable } from "./asset-card";
@@ -100,6 +101,38 @@ function ViewerBody({ asset }: { asset: AssetDetail }) {
       className="max-h-[65dvh] w-full rounded-xl object-contain"
     />
   ) : null;
+}
+
+/** Formatos de descarga de un blog (espejo de `BLOG_FORMATS` del servidor). */
+const BLOG_DOWNLOADS = ["md", "html", "docx"] as const;
+
+/** Descarga de un blog en Markdown, HTML o Word. */
+function BlogDownloadMenu({ assetId }: { assetId: string }) {
+  const t = useTranslations("library");
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button variant="outline" size="sm">
+          <Download size={14} aria-hidden />
+          {t("action.download")}
+        </Button>
+      </MenuTrigger>
+      <MenuContent align="start">
+        {BLOG_DOWNLOADS.map((format) => (
+          <MenuItem
+            key={format}
+            onSelect={() =>
+              window.location.assign(
+                `/api/assets/${assetId}/download?format=${format}`,
+              )
+            }
+          >
+            {t(`download.${format}`)}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
+  );
 }
 
 /**
@@ -193,14 +226,18 @@ export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
                             {t("action.translate")}
                           </Button>
                         ) : null}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onAction(asset, "download")}
-                        >
-                          <Download size={14} aria-hidden />
-                          {t("action.download")}
-                        </Button>
+                        {asset.type === "blog" ? (
+                          <BlogDownloadMenu assetId={asset.id} />
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onAction(asset, "download")}
+                          >
+                            <Download size={14} aria-hidden />
+                            {t("action.download")}
+                          </Button>
+                        )}
                         <ShareControl
                           assetId={asset.id}
                           shareUrl={asset.shareUrl}

@@ -61,7 +61,7 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `POST/DELETE /api/assets/{assetId}/share` | Activa (o reutiliza) el enlace público `{ url }` / lo revoca. Solo assets `ready` fuera de la papelera. El detalle del asset trae `shareUrl`. |
 | `POST /api/assets/bulk` | `{ ids[], action: delete|restore|favourite|unfavourite }` |
 | `POST /api/brands/{id}/trash/empty` | Vaciar papelera |
-| `POST /api/assets/{assetId}/download` | URL firmada; para blog, `?format=md|html|docx` |
+| `GET /api/assets/{assetId}/download` | Redirige a la URL firmada; emails en HTML; blogs con `?format=md|html|docx` (Markdown, documento HTML completo o Word) |
 | `POST /api/assets/download-zip` | Encola un ZIP en el VPS; responde con `jobId` |
 | `POST /api/uploads` · `POST /api/uploads/{id}/complete` | URL firmada de subida a R2 y confirmación |
 | `GET /api/brands/{id}/asset-counts` | Conteos por tipo [holo: RPC `get_team_asset_counts`] |
