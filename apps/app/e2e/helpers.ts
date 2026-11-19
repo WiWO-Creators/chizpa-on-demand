@@ -34,7 +34,7 @@ export async function createBrand(request: APIRequestContext, name: string): Pro
 }
 
 /** PNG de 1×1 píxel válido. */
-const PIXEL_PNG = Buffer.from(
+export const PIXEL_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );

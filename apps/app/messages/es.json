@@ -165,9 +165,18 @@
       "title": "Comparte Chizpa",
       "subtitle": "y gana créditos gratis",
       "steps": {
-        "share": { "title": "Comparte tu enlace", "body": "Envía tu enlace personal a un amigo o colega." },
-        "subscribe": { "title": "Se suscribe", "body": "Tu amigo se registra y empieza un plan pagado de Chizpa." },
-        "earn": { "title": "Ambos ganan créditos", "body": "Tú recibes {credits} créditos y tu amigo también." }
+        "share": {
+          "title": "Comparte tu enlace",
+          "body": "Envía tu enlace personal a un amigo o colega."
+        },
+        "subscribe": {
+          "title": "Se suscribe",
+          "body": "Tu amigo se registra y empieza un plan pagado de Chizpa."
+        },
+        "earn": {
+          "title": "Ambos ganan créditos",
+          "body": "Tú recibes {credits} créditos y tu amigo también."
+        }
       },
       "linkLabel": "Tu enlace de referido",
       "copy": "Copiar enlace",
@@ -434,43 +443,228 @@
     "bannerBody": "Contenido consistente y de calidad, cada vez.",
     "soon": "Pronto",
     "options": {
-      "image": {
+      "createImage": {
         "title": "Crear imagen",
         "body": "Visuales de marketing profesionales al instante."
       },
-      "video": {
+      "createVideo": {
         "title": "Crear video",
         "body": "Videos de tu marca que mantienen lo que funciona."
       },
-      "variations": {
-        "title": "Variaciones de imagen",
-        "body": "Varias versiones creativas a partir de una imagen."
+      "aiUgc": {
+        "title": "AI UGC",
+        "body": "Un actor habla a cámara con tu guion, estilo selfie."
       },
-      "blog": {
+      "createBlog": {
         "title": "Escribir blog",
         "body": "Artículos optimizados para SEO con la voz de tu marca."
       },
-      "email": {
+      "createEmail": {
         "title": "Escribir email",
         "body": "Campañas de email listas para enviar."
+      },
+      "urlToImage": {
+        "title": "Imagen desde URL",
+        "body": "Convierte una página de producto en visuales."
+      },
+      "carousel": {
+        "title": "Carrusel",
+        "body": "Varias slides para Instagram con un mismo hilo."
+      },
+      "imageVariations": {
+        "title": "Variaciones de imagen",
+        "body": "Varias versiones creativas a partir de una imagen."
+      },
+      "productShowcase": {
+        "title": "Vitrina de producto",
+        "body": "Tu producto en escenarios que venden."
+      },
+      "angles": {
+        "title": "Ángulos",
+        "body": "La misma escena desde otros puntos de vista."
+      },
+      "cloneImage": {
+        "title": "Clonar imagen",
+        "body": "Toma un estilo que funciona y hazlo tuyo."
+      },
+      "conceptImage": {
+        "title": "Imagen conceptual",
+        "body": "Ideas visuales audaces fuera de lo común."
+      },
+      "editImage": {
+        "title": "Editar imagen",
+        "body": "Cambia fondo, texto o detalles de una imagen."
+      },
+      "translateImage": {
+        "title": "Traducir imagen",
+        "body": "El mismo diseño con el texto en otro idioma."
+      },
+      "imageToVideo": {
+        "title": "Imagen a video",
+        "body": "Da movimiento a una imagen de tu Library."
+      },
+      "urlToVideo": {
+        "title": "Video desde URL",
+        "body": "Un video a partir de una página de producto."
+      },
+      "translateVideo": {
+        "title": "Traducir video",
+        "body": "Dobla tu video a otro idioma."
+      },
+      "urlToEmail": {
+        "title": "Email desde URL",
+        "body": "Un email basado en una página o producto."
+      },
+      "emailVariations": {
+        "title": "Variaciones de email",
+        "body": "Otra versión de un email que ya tienes."
+      },
+      "translateEmail": {
+        "title": "Traducir email",
+        "body": "Tu email listo en otro idioma."
+      },
+      "urlToBlog": {
+        "title": "Blog desde URL",
+        "body": "Un artículo a partir de una página."
+      },
+      "blogVariations": {
+        "title": "Variaciones de blog",
+        "body": "Reescribe un artículo con otro enfoque."
+      },
+      "translateBlog": {
+        "title": "Traducir blog",
+        "body": "Tu artículo listo en otro idioma."
+      },
+      "customVersions": {
+        "title": "Versiones a medida",
+        "body": "Adapta una imagen a cada audiencia."
+      },
+      "cloneVideo": {
+        "title": "Clonar video",
+        "body": "Replica la estructura de un video exitoso."
+      },
+      "videoVariations": {
+        "title": "Variaciones de video",
+        "body": "Nuevas versiones de un video que funciona."
+      },
+      "firstLastFrame": {
+        "title": "Primer y último frame",
+        "body": "Un video que une dos imágenes."
+      },
+      "videoStudio": {
+        "title": "Estudio de video",
+        "body": "Arma un video escena por escena."
+      },
+      "scriptsVideo": {
+        "title": "Video desde guion",
+        "body": "Convierte un guion en un video completo."
+      },
+      "conceptVideo": {
+        "title": "Video conceptual",
+        "body": "Ideas audaces convertidas en video."
+      },
+      "addCaptions": {
+        "title": "Agregar subtítulos",
+        "body": "Subtítulos automáticos para tus videos."
+      },
+      "talkingCharacters": {
+        "title": "Personajes que hablan",
+        "body": "Da voz a un personaje o mascota."
+      },
+      "animateActor": {
+        "title": "Animar actor",
+        "body": "Mueve a un actor con un video de referencia."
+      },
+      "createCharacter": {
+        "title": "Crear personaje",
+        "body": "Diseña un actor propio para tu marca."
+      },
+      "cloneEmail": {
+        "title": "Clonar email",
+        "body": "Toma un email que te gusta y hazlo tuyo."
+      },
+      "blogFromPost": {
+        "title": "Blog desde un post",
+        "body": "Convierte un post social en artículo."
       }
     },
     "stepOf": "Paso {current} de {total}",
     "steps": {
       "references": "Referencias",
+      "source": "Contenido de origen",
+      "url": "Enlace",
+      "actor": "Actor",
       "format": "Formato",
+      "videoFormat": "Formato y duración",
+      "language": "Idioma",
       "brief": "Idea"
     },
     "references": {
-      "hint": "Elige hasta {max} imágenes de tu Library ({count} elegidas).",
-      "empty": "Aún no tienes imágenes listas en tu Library.",
-      "error": "No pudimos cargar tu Library.",
-      "loading": "Cargando imágenes",
-      "image": "Imagen de la Library"
+      "hint": "{max, plural, one {Elige uno} other {Elige hasta #}} ({count} {count, plural, one {elegido} other {elegidos}}).",
+      "sourceLabel": "Origen de las imágenes",
+      "tabs": {
+        "products": "Productos",
+        "library": "Library"
+      },
+      "empty": "Aún no tienes contenido listo de este tipo en tu Library.",
+      "emptyProducts": "Aún no tienes productos con imágenes.",
+      "error": "No pudimos cargar el contenido.",
+      "productError": "No pudimos usar esa imagen de producto. Intenta con otra.",
+      "loading": "Cargando",
+      "item": {
+        "image": "Imagen de la Library",
+        "video": "Video de la Library",
+        "email": "Email de la Library",
+        "blog": "Artículo de la Library"
+      }
+    },
+    "url": {
+      "label": "Enlace de la página",
+      "placeholder": "https://tutienda.com/producto",
+      "hint": "Producto, artículo o landing pública. El agente la lee para crear el contenido.",
+      "invalid": "Ingresa un enlace que empiece con http:// o https://."
+    },
+    "languages": {
+      "label": "Idioma de destino",
+      "es": "Español",
+      "en": "Inglés",
+      "pt": "Portugués",
+      "fr": "Francés",
+      "de": "Alemán",
+      "it": "Italiano",
+      "ja": "Japonés",
+      "ko": "Coreano"
+    },
+    "actors": {
+      "label": "Elige quién habla",
+      "sofia": { "name": "Sofía", "body": "Cercana y cálida, veintitantos." },
+      "valentina": {
+        "name": "Valentina",
+        "body": "Enérgica y alegre, veinte años."
+      },
+      "carmen": {
+        "name": "Carmen",
+        "body": "Serena y confiable, cuarenta años."
+      },
+      "mateo": {
+        "name": "Mateo",
+        "body": "Relajado y carismático, veintitantos."
+      },
+      "diego": {
+        "name": "Diego",
+        "body": "Directo y entusiasta, treinta años."
+      },
+      "andres": {
+        "name": "Andrés",
+        "body": "Cálido y tranquilizador, cincuenta años."
+      }
     },
     "format": {
       "ratio": "Formato",
       "count": "Cantidad",
+      "slides": "Slides",
+      "duration": "Duración",
+      "seconds": "{value} s",
       "ratios": {
         "square": "Cuadrado",
         "feed": "Feed",
@@ -484,21 +678,38 @@
       "moreIdeas": "Generar nuevas ideas",
       "ideasError": "No pudimos generar ideas. Intenta de nuevo.",
       "own": "O escribe tu propia idea",
+      "script": "Guion que dice el actor",
+      "optional": "Opcional",
       "placeholder": {
         "image": "Ej.: un latte de avena sobre una mesa de madera con luz de mañana",
         "video": "Ej.: un video corto mostrando cómo se prepara nuestro café",
         "email": "Ej.: anuncia el nuevo menú de otoño con un 10 % de descuento",
-        "blog": "Ej.: guía para elegir el mejor grano de café en casa"
+        "blog": "Ej.: guía para elegir el mejor grano de café en casa",
+        "script": "Ej.: Probé este café de especialidad y no vuelvo atrás. ¡Pídelo hoy!"
       }
     },
     "submit": "Crear en el chat",
     "request": {
-      "image": "Crea {count} {count, plural, one {imagen} other {imágenes}} en formato {ratio}: {brief}",
-      "imageWithReferences": "Crea {count} {count, plural, one {imagen} other {imágenes}} en formato {ratio} usando estas imágenes de referencia ({references}): {brief}",
-      "video": "Crea un video: {brief}",
-      "variations": "Crea variaciones de imagen: {brief}",
-      "blog": "Escribe un artículo de blog: {brief}",
-      "email": "Escribe un email: {brief}"
+      "image": "Crea {count} {count, plural, one {imagen} other {imágenes}} en formato {ratio}{references, select, none {} other { usando estas imágenes de la Library como referencia ({references})}}{imageUrls, select, none {} other { y estas imágenes de producto, que debes guardar antes en la Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "urlToImage": "Lee {url} y crea {count} {count, plural, one {imagen} other {imágenes}} en formato {ratio} usando las imágenes del sitio como referencia{brief, select, none {.} other {: {brief}}}",
+      "carousel": "Crea un carrusel de {count} slides en formato {ratio}{references, select, none {} other { usando estas imágenes de la Library ({references})}}{imageUrls, select, none {} other { y estas imágenes de producto, que debes guardar antes en la Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "variations": "Crea {count} {count, plural, one {variación} other {variaciones}} en formato {ratio} a partir de {references, select, none {} other {estas imágenes de la Library ({references})}}{imageUrls, select, none {} other { estas imágenes de producto, que debes guardar antes en la Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "productShowcase": "Crea {count} {count, plural, one {imagen} other {imágenes}} en formato {ratio} que muestren el producto en un escenario atractivo, a partir de {references, select, none {} other {estas imágenes de la Library ({references})}}{imageUrls, select, none {} other { estas imágenes de producto, que debes guardar antes en la Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "angles": "Crea {count} {count, plural, one {imagen} other {imágenes}} en formato {ratio} con la misma escena o producto desde ángulos distintos, a partir de {references, select, none {} other {esta imagen de la Library ({references})}}{imageUrls, select, none {} other { esta imagen de producto, que debes guardar antes en la Library ({imageUrls})}}.",
+      "cloneImage": "Clona el estilo y la composición de {references, select, none {} other {esta imagen de la Library ({references})}}{imageUrls, select, none {} other { esta imagen, que debes guardar antes en la Library ({imageUrls})}} para mi marca{brief, select, none {.} other {: {brief}}}",
+      "conceptImage": "Crea {count} {count, plural, one {imagen conceptual} other {imágenes conceptuales}} en formato {ratio} con una idea creativa y audaz{brief, select, none {.} other {: {brief}}}",
+      "editImage": "Edita {references, select, none {} other {esta imagen de la Library ({references})}}{imageUrls, select, none {} other { esta imagen, que debes guardar antes en la Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "translate": "Traduce el contenido {source} al {language, select, es {español} en {inglés} pt {portugués} fr {francés} de {alemán} it {italiano} ja {japonés} ko {coreano} other {idioma}} ({language}).",
+      "video": "Crea un video de {duration} s en formato {ratio}{brief, select, none {.} other {: {brief}}}",
+      "imageToVideo": "Anima {references, select, none {} other {esta imagen de la Library ({references})}}{imageUrls, select, none {} other { esta imagen, que debes guardar antes en la Library ({imageUrls})}} en un video de {duration} s en formato {ratio}{brief, select, none {.} other {: {brief}}}",
+      "ugc": "Crea un video AI UGC con el actor {actor}, formato {ratio} y {duration} s{references, select, none {} other {, sosteniendo el producto de esta imagen de la Library ({references})}}{imageUrls, select, none {} other {, sosteniendo el producto de esta imagen, que debes guardar antes en la Library ({imageUrls})}}, con este guion: \"{brief}\"",
+      "urlToVideo": "Lee {url} y crea un video de {duration} s en formato {ratio} sobre lo que muestra{brief, select, none {.} other {: {brief}}}",
+      "email": "Escribe un email{brief, select, none {.} other {: {brief}}}",
+      "urlToEmail": "Lee {url} y escribe un email de marketing basado en esa página{brief, select, none {.} other {: {brief}}}",
+      "emailVariations": "Crea una variación del email {source}{brief, select, none {.} other {: {brief}}}",
+      "blog": "Escribe un artículo de blog{brief, select, none {.} other {: {brief}}}",
+      "urlToBlog": "Lee {url} y escribe un artículo de blog basado en esa página{brief, select, none {.} other {: {brief}}}",
+      "blogVariations": "Crea una variación del artículo de blog {source}{brief, select, none {.} other {: {brief}}}"
     }
   },
   "library": {
@@ -702,7 +913,13 @@
     "resumed": "Tarea reanudada",
     "deleted": "Tarea borrada",
     "status": { "active": "Activa", "paused": "Pausada" },
-    "actions": { "runNow": "Ejecutar ahora", "pause": "Pausar", "resume": "Reanudar", "edit": "Editar", "delete": "Borrar" },
+    "actions": {
+      "runNow": "Ejecutar ahora",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "edit": "Editar",
+      "delete": "Borrar"
+    },
     "empty": {
       "title": "Aún no hay tareas programadas",
       "body": "Pide en el chat una tarea recurrente para esta marca."

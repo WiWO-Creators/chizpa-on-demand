@@ -58,7 +58,9 @@ test("«Crear contenido» arma el pedido con formato, cantidad e idea", async ({
   await dialog.getByRole("button", { name: /Crear imagen/ }).click();
 
   const wizard = page.getByRole("dialog", { name: "Crear imagen" });
-  await expect(wizard.getByText("Aún no tienes imágenes listas en tu Library.")).toBeVisible();
+  await expect(wizard.getByText("Aún no tienes productos con imágenes.")).toBeVisible();
+  await wizard.getByRole("tab", { name: "Library" }).click();
+  await expect(wizard.getByText("Aún no tienes contenido listo de este tipo en tu Library.")).toBeVisible();
   await wizard.getByRole("button", { name: "Continuar" }).click();
   await wizard.getByRole("button", { name: /Historia/ }).click();
   await wizard.getByRole("button", { name: "2", exact: true }).click();

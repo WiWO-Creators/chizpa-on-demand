@@ -18,13 +18,26 @@ interface BriefStepProps {
   kind: IdeaKind;
   brief: string;
   onBrief: (brief: string) => void;
+  maxChars?: number;
+  /** Se puede dejar vacío. */
+  optional?: boolean;
+  /** Pide el guion literal (AI UGC) en vez de una idea. */
+  script?: boolean;
 }
 
 /**
  * Brief del contenido: ideas generadas para la marca o texto propio.
- * @param props Marca, tipo de contenido y brief actual.
+ * @param props Marca, tipo de contenido, brief actual y límites.
  */
-export function BriefStep({ brandId, kind, brief, onBrief }: BriefStepProps) {
+export function BriefStep({
+  brandId,
+  kind,
+  brief,
+  onBrief,
+  maxChars = MAX_BRIEF_CHARS,
+  optional = false,
+  script = false,
+}: BriefStepProps) {
   const t = useTranslations("createContent.brief");
   const [seed, setSeed] = useState(0);
   const ideas = useMutation({
@@ -93,13 +106,22 @@ export function BriefStep({ brandId, kind, brief, onBrief }: BriefStepProps) {
         </ul>
       )}
       <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("own")}</span>
+        <span className="flex items-baseline justify-between gap-2 text-sm font-medium">
+          {script ? t("script") : t("own")}
+          {optional && (
+            <span className="text-xs font-normal text-muted-foreground">
+              {t("optional")}
+            </span>
+          )}
+        </span>
         <textarea
           value={brief}
           onChange={(event) => onBrief(event.target.value)}
-          maxLength={MAX_BRIEF_CHARS}
+          maxLength={maxChars}
           rows={4}
-          placeholder={t(`placeholder.${kind}`)}
+          placeholder={
+            script ? t("placeholder.script") : t(`placeholder.${kind}`)
+          }
           className="resize-none rounded-card border border-border bg-card p-3 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
         />
       </label>

@@ -1,13 +1,15 @@
 import "server-only";
 import { refreshDnaScore } from "@chizpa/brand";
 import { schema } from "@chizpa/db";
-import { AppError, type ProductInput } from "@chizpa/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { AppError, type ProductInput, UPLOAD_TYPES, type UploadMime } from "@chizpa/shared";
+import { assetKey } from "@chizpa/storage";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { isUuid } from "./access";
 import { confirmBrandImage, imageUrl } from "./brand-dna";
 import { db } from "./db";
+import { storage } from "./storage";
 
-const { brandProducts } = schema;
+const { brandProducts, creativeAssets } = schema;
 type ProductRow = typeof brandProducts.$inferSelect;
 
 export interface ProductView {
@@ -78,6 +80,88 @@ async function requireProduct(brandId: string, productId: string): Promise<Produ
     .limit(1);
   if (!row) throw new AppError("NOT_FOUND", "Producto no encontrado.");
   return row;
+}
+
+export type ProductReference = { assetId: string } | { url: string };
+
+/**
+ * Convierte una imagen de producto en referencia para el asistente: las del
+ * bucket pasan a ser un asset de imagen de la marca (reutilizado si ya
+ * existe); las externas se devuelven como URL para que el agente las guarde.
+ * @param brand Marca y equipo ya autorizados.
+ * @param userId Usuario que la elige.
+ * @param productId Producto.
+ * @param ref Imagen del producto (clave del bucket o URL https).
+ * @returns Id del asset o URL externa.
+ * @throws AppError NOT_FOUND si el producto o la imagen no existen.
+ */
+export async function productImageReference(
+  brand: { id: string; teamId: string },
+  userId: string,
+  productId: string,
+  ref: string,
+): Promise<ProductReference> {
+  const product = await requireProduct(brand.id, productId);
+  if (!product.images.includes(ref)) throw new AppError("NOT_FOUND", "Imagen de producto no encontrada.");
+  if (ref.startsWith("https://")) return { url: ref };
+
+  const [existing] = await db
+    .select({ id: creativeAssets.id })
+    .from(creativeAssets)
+    .where(
+      and(
+        eq(creativeAssets.brandId, brand.id),
+        eq(creativeAssets.generationMethod, "product"),
+        sql`${creativeAssets.generationParams}->>'ref' = ${ref}`,
+        eq(creativeAssets.status, "ready"),
+        isNull(creativeAssets.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (existing) return { assetId: existing.id };
+  return { assetId: await copyProductImage(brand, userId, product, ref) };
+}
+
+/**
+ * Copia una imagen de producto del bucket a un asset propio, para que la
+ * papelera de la Library nunca borre el archivo del producto.
+ * @param brand Marca y equipo.
+ * @param userId Usuario.
+ * @param product Producto dueño de la imagen.
+ * @param ref Clave de la imagen en el bucket.
+ * @returns Id del asset nuevo.
+ * @throws AppError NOT_FOUND si el archivo ya no existe o no es una imagen admitida.
+ */
+async function copyProductImage(
+  brand: { id: string; teamId: string },
+  userId: string,
+  product: ProductRow,
+  ref: string,
+): Promise<string> {
+  const files = storage();
+  const object = await files.head(ref);
+  const type = object?.contentType ? UPLOAD_TYPES[object.contentType as UploadMime] : undefined;
+  if (!object || type?.assetType !== "image") throw new AppError("NOT_FOUND", "Imagen de producto no encontrada.");
+  const [asset] = await db
+    .insert(creativeAssets)
+    .values({
+      brandId: brand.id,
+      teamId: brand.teamId,
+      createdBy: userId,
+      assetType: "image",
+      status: "processing",
+      title: product.title,
+      generationMethod: "product",
+      generationParams: { productId: product.id, ref },
+    })
+    .returning({ id: creativeAssets.id });
+  const fileKey = assetKey(brand.id, asset!.id, `original.${type.extension}`);
+  await files.put(fileKey, await files.get(ref), object.contentType!);
+  await db
+    .update(creativeAssets)
+    .set({ status: "ready", fileKey, mime: object.contentType })
+    .where(eq(creativeAssets.id, asset!.id));
+  return asset!.id;
 }
 
 /**

@@ -79,9 +79,12 @@ WhatsApp y de proveedores de email marketing.
 
 Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 
-1. **Create content completo**: video (backend listo: `generate_video`), carrusel,
-   `read_url` (URL a imagen, video, blog o email), traducción, AI UGC y el
-   catálogo de 22 métodos con los pasos del wizard de Holo.
+1. ~~**Create content completo**~~ (hecho): video, carrusel, `read_url`,
+   traducción, AI UGC y el catálogo de 23 métodos con pasos guiados (ver
+   [10](10-ui-rutas.md)). Quedan como «Pronto» los 13 métodos
+   sin herramienta: versiones a medida, clonar y variar video, primer y último
+   frame, estudio, guion a video, video conceptual, subtítulos, personajes que
+   hablan, animar actor, crear personaje, clonar email y blog desde un post.
 2. **Adjuntos en el chat** y `ask_user_for_assets` (el schema existe; falta UI,
    subida y uso en el prompt).
 3. **Memoria de marca** (tabla y tools CRUD por scope).
@@ -95,8 +98,7 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 7. **Competidores**: galería de ads activos (Ad Library) y Clone al chat.
 8. **Conexiones con segundo paso** (página de FB, organización de LinkedIn,
    tablero de Pinterest) y OAuth de WordPress.com y Shopify.
-9. **Menores**: límites por plataforma en Socials, referencias desde Products
-   en el wizard, estadísticas de Workspace (nivel, racha, ahorro), primer hilo
+9. **Menores**: límites por plataforma en Socials, estadísticas de Workspace (nivel, racha, ahorro), primer hilo
    guiado por pilar, puntaje de calidad por producto, revisión de email por
    prompt.
 
