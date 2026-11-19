@@ -1,0 +1,105 @@
+/**
+ * Colas BullMQ compartidas por `apps/agent` (encola) y `apps/worker` (procesa),
+ * y canales de Redis para el progreso. Ver docs/plataforma/07-generacion-colas.md.
+ */
+import { Queue, type JobsOptions } from "bullmq";
+import { Redis } from "ioredis";
+
+export const QUEUES = {
+  image: "generate.image",
+  text: "generate.text",
+  video: "generate.video",
+  maintenance: "maintenance",
+} as const;
+export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
+
+/** Generación de una imagen ya reservada y registrada como asset `pending`. */
+export interface ImageJob {
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  /** Ítem `task` del hilo que muestra el avance. */
+  itemId: string | null;
+  prompt: string;
+  aspectRatio: string;
+  referenceAssetIds: string[];
+}
+
+/** Generación de un email o artículo de blog. */
+export interface TextJob {
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  itemId: string | null;
+  kind: "email" | "blog";
+  request: string;
+}
+
+export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" };
+
+export interface JobData {
+  "generate.image": ImageJob;
+  "generate.text": TextJob;
+  "generate.video": never;
+  maintenance: MaintenanceJob;
+}
+
+/** Opciones por cola: reintentos con backoff exponencial y limpieza de completados. */
+export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
+  "generate.image": { attempts: 2, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: 1_000, removeOnFail: 5_000 },
+  "generate.text": { attempts: 2, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: 1_000, removeOnFail: 5_000 },
+  "generate.video": { attempts: 1, removeOnComplete: 500, removeOnFail: 2_000 },
+  maintenance: { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
+};
+
+/** Concurrencia global por cola en un proceso del worker. */
+export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
+  "generate.image": 8,
+  "generate.text": 10,
+  "generate.video": 3,
+  maintenance: 1,
+};
+
+/**
+ * Conexión de Redis apta para BullMQ (sin límite de reintentos por comando).
+ * @param url `REDIS_URL`.
+ */
+export function redisConnection(url: string): Redis {
+  return new Redis(url, { maxRetriesPerRequest: null, enableReadyCheck: true });
+}
+
+/**
+ * Id idempotente de un job de generación (BullMQ no admite `:` en ids).
+ * @param assetId Asset generado.
+ */
+export function assetJobId(assetId: string): string {
+  return `asset-${assetId}`;
+}
+
+/**
+ * Crea las colas tipadas sobre una conexión.
+ * @param connection Conexión Redis.
+ */
+export function createQueues(connection: Redis) {
+  const make = <N extends QueueName>(name: N) => new Queue<JobData[N]>(name, { connection, defaultJobOptions: JOB_DEFAULTS[name] });
+  return {
+    image: make(QUEUES.image),
+    text: make(QUEUES.text),
+    maintenance: make(QUEUES.maintenance),
+  };
+}
+export type Queues = ReturnType<typeof createQueues>;
+
+/* ---------- Progreso por Redis pub/sub ---------- */
+
+export const progressChannel = (threadId: string) => `progress:${threadId}`;
+export const creditsChannel = (teamId: string) => `credits:${teamId}`;
+
+/** Mensaje publicado en `progress:{threadId}` cuando cambia un ítem del hilo. */
+export type ProgressMessage =
+  | { kind: "item"; itemId: string }
+  | { kind: "progress"; itemId: string; text: string; percent?: number };

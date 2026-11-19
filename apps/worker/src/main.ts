@@ -1,0 +1,104 @@
+/**
+ * Proceso del worker (VPS): consume las colas de generación y mantenimiento.
+ * Se apaga ordenadamente con SIGTERM/SIGINT esperando los jobs en curso.
+ */
+import { aiConfig } from "@chizpa/ai";
+import { createDb } from "@chizpa/db";
+import {
+  createQueues,
+  type ImageJob,
+  type MaintenanceJob,
+  QUEUE_CONCURRENCY,
+  QUEUES,
+  redisConnection,
+  type TextJob,
+} from "@chizpa/jobs";
+import { createStorage } from "@chizpa/storage";
+import { type Job, Worker } from "bullmq";
+import pino from "pino";
+import type { WorkerDeps } from "./deps";
+import { loadEnv } from "./env";
+import { failGeneration, type GenerationJob } from "./processors/generation";
+import { processImage } from "./processors/image";
+import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenance";
+import { processText } from "./processors/text";
+
+/**
+ * Envuelve un procesador de generación: en el último intento fallido marca el
+ * asset como `failed` y libera los créditos antes de propagar el error.
+ */
+function withFailure<T extends GenerationJob>(deps: WorkerDeps, run: (data: T, signal?: AbortSignal) => Promise<void>) {
+  return async (job: Job<T>, _token?: string, signal?: AbortSignal) => {
+    try {
+      await run(job.data, signal);
+    } catch (error) {
+      const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      deps.log.error({ err: error, jobId: job.id, lastAttempt }, "falló la generación");
+      if (lastAttempt) await failGeneration(deps, job.data, error);
+      throw error;
+    }
+  };
+}
+
+async function main(): Promise<void> {
+  const env = loadEnv();
+  const log = pino({ level: env.LOG_LEVEL });
+  const connection = redisConnection(env.REDIS_URL);
+  const deps: WorkerDeps = {
+    db: createDb(env.DATABASE_URL),
+    publisher: redisConnection(env.REDIS_URL),
+    storage: createStorage({
+      endpoint: env.S3_ENDPOINT,
+      region: env.S3_REGION,
+      bucket: env.S3_BUCKET,
+      accessKeyId: env.S3_ACCESS_KEY_ID,
+      secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      publicUrl: env.S3_PUBLIC_URL,
+    }),
+    ai: aiConfig(),
+    log,
+  };
+  await deps.storage.ensureBucket();
+
+  const workers = [
+    new Worker<ImageJob>(QUEUES.image, withFailure(deps, (data, signal) => processImage(deps, data, signal)), {
+      connection,
+      concurrency: QUEUE_CONCURRENCY[QUEUES.image],
+    }),
+    new Worker<TextJob>(QUEUES.text, withFailure(deps, (data, signal) => processText(deps, data, signal)), {
+      connection,
+      concurrency: QUEUE_CONCURRENCY[QUEUES.text],
+    }),
+    new Worker<MaintenanceJob>(
+      QUEUES.maintenance,
+      async (job) => {
+        const affected = await processMaintenance(deps, job.data);
+        log.info({ task: job.data.task, affected }, "mantenimiento");
+      },
+      { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.maintenance] },
+    ),
+  ];
+
+  const queues = createQueues(connection);
+  for (const [task, pattern] of Object.entries(MAINTENANCE_SCHEDULE)) {
+    await queues.maintenance.upsertJobScheduler(task, { pattern }, { name: task, data: { task: task as MaintenanceJob["task"] } });
+  }
+  log.info({ ai: deps.ai.fake ? "fake" : "real" }, "worker listo");
+
+  const shutdown = async (signal: string) => {
+    log.info({ signal }, "apagando worker");
+    await Promise.all(workers.map((worker) => worker.close()));
+    await Promise.all([queues.image.close(), queues.text.close(), queues.maintenance.close()]);
+    await deps.db.$client.end();
+    deps.publisher.disconnect();
+    connection.disconnect();
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

@@ -1,0 +1,79 @@
+/**
+ * Modelo de agente determinista para desarrollo local, e2e y evals sin costo.
+ * Reconoce pedidos de imagen, email y blog y llama a la tool correspondiente;
+ * tras un resultado de tool resume en texto. Si no reconoce el pedido, responde
+ * con un eco.
+ */
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+
+type Prompt = Parameters<MockLanguageModelV4["doStream"]>[0]["prompt"];
+type Chunk = Record<string, unknown> & { type: string };
+
+const USAGE = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 10, text: 10, reasoning: undefined },
+};
+const CHUNK_DELAY_MS = 15;
+
+/** Texto del último mensaje del usuario. */
+function lastUserText(prompt: Prompt): string {
+  const message = [...prompt].reverse().find((item) => item.role === "user");
+  if (!message || typeof message.content === "string") return "";
+  return message.content.map((part) => (part.type === "text" ? part.text : "")).join(" ");
+}
+
+/**
+ * Decide qué tool pediría un modelo real para el texto dado.
+ * @param text Pedido del usuario.
+ * @returns Nombre e input de la tool, o `null` para responder con texto.
+ */
+export function fakeToolChoice(text: string): { toolName: string; input: Record<string, unknown> } | null {
+  const lower = text.toLowerCase();
+  const count = Math.min(Number(/\b(\d{1,2})\b/.exec(lower)?.[1] ?? 1), 4);
+  if (/\b(imagen|imágenes|image|images|foto|photo)/.test(lower)) {
+    return { toolName: "generate_image", input: { prompt: text, aspectRatio: /historia|story|9:16/.test(lower) ? "9:16" : "1:1", count } };
+  }
+  if (/\b(email|correo|newsletter)/.test(lower)) return { toolName: "generate_email", input: { request: text } };
+  if (/\b(blog|artículo|article)/.test(lower)) return { toolName: "generate_blog", input: { request: text } };
+  if (/\b(pregúntame|ask me)/.test(lower)) {
+    return { toolName: "ask_user", input: { question: "¿Qué formato prefieres?", options: ["Post", "Historia", "Carrusel"], multiple: false } };
+  }
+  return null;
+}
+
+/** Fragmentos de texto en streaming. */
+function textChunks(text: string): Chunk[] {
+  const words = text.split(/(?<= )/);
+  return [
+    { type: "text-start", id: "t1" },
+    ...words.map((delta) => ({ type: "text-delta", id: "t1", delta })),
+    { type: "text-end", id: "t1" },
+    { type: "finish", finishReason: { unified: "stop", raw: undefined }, usage: USAGE },
+  ];
+}
+
+/**
+ * Respuesta del modelo falso para un prompt.
+ * @param prompt Prompt del AI SDK.
+ */
+export function fakeAgentChunks(prompt: Prompt): Chunk[] {
+  const last = prompt.at(-1);
+  if (last?.role === "tool") return textChunks("Listo. Te dejé el resultado arriba; dime si quieres ajustar algo.");
+  const text = lastUserText(prompt);
+  const choice = fakeToolChoice(text);
+  if (!choice) return textChunks(`Entendido: ${text}`);
+  return [
+    { type: "tool-call", toolCallId: `call_${crypto.randomUUID()}`, toolName: choice.toolName, input: JSON.stringify(choice.input) },
+    { type: "finish", finishReason: { unified: "tool-calls", raw: undefined }, usage: USAGE },
+  ];
+}
+
+/** Crea el modelo falso. */
+export function fakeAgentModel(): MockLanguageModelV4 {
+  return new MockLanguageModelV4({
+    doStream: async ({ prompt }) => ({
+      stream: simulateReadableStream({ chunks: fakeAgentChunks(prompt) as never[], chunkDelayInMs: CHUNK_DELAY_MS }),
+    }),
+  });
+}

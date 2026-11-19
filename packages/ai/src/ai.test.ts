@@ -1,0 +1,57 @@
+import { isStepCount, streamText, tool } from "ai";
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { aiConfig, parseRoute } from "./config";
+import { fakeAgentModel, fakeToolChoice } from "./fake-agent";
+import { dimensionsFor, fakeImage } from "./images";
+import { slugify } from "./text";
+
+describe("configuración", () => {
+  it("interpreta rutas y modo fake", () => {
+    expect(parseRoute("openai:gpt-image-1")).toEqual({ provider: "openai", model: "gpt-image-1" });
+    expect(() => parseRoute("acme:x")).toThrow();
+    expect(aiConfig({ AI_PROVIDER: "fake" }).fake).toBe(true);
+  });
+});
+
+describe("modelo falso", () => {
+  it("elige la tool según el pedido", () => {
+    expect(fakeToolChoice("Crea 3 imágenes para mi café")).toMatchObject({ toolName: "generate_image", input: { count: 3, aspectRatio: "1:1" } });
+    expect(fakeToolChoice("Escribe un email de bienvenida")?.toolName).toBe("generate_email");
+    expect(fakeToolChoice("hola")).toBeNull();
+  });
+
+  it("llama a la tool y luego responde con texto", async () => {
+    const calls: unknown[] = [];
+    const result = streamText({
+      model: fakeAgentModel(),
+      prompt: "Crea 1 imagen de un latte",
+      stopWhen: isStepCount(3),
+      tools: {
+        generate_image: tool({
+          inputSchema: z.object({ prompt: z.string(), aspectRatio: z.string(), count: z.number() }),
+          execute: async (input) => {
+            calls.push(input);
+            return { queued: 1 };
+          },
+        }),
+      },
+    });
+    expect(await result.text).toContain("Listo");
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("imágenes y texto", () => {
+  it("respeta el aspect ratio", async () => {
+    expect(dimensionsFor("9:16")).toEqual({ width: 576, height: 1024 });
+    const image = await fakeImage({ prompt: "Latte <art>", aspectRatio: "16:9" });
+    const meta = await sharp(image.bytes).metadata();
+    expect([meta.width, meta.height]).toEqual([1024, 576]);
+  });
+
+  it("genera slugs sin acentos", () => {
+    expect(slugify("Café de Especialidad: ¡Guía!")).toBe("cafe-de-especialidad-guia");
+  });
+});

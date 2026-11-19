@@ -1,0 +1,48 @@
+/** Dependencias compartidas por los procesadores y avisos al hilo. */
+import type { AiConfig } from "@chizpa/ai";
+import { balanceOf, fromHundredths } from "@chizpa/credits";
+import type { Database } from "@chizpa/db";
+import { creditsChannel, progressChannel, type ProgressMessage } from "@chizpa/jobs";
+import type { AssetSnapshot } from "@chizpa/shared";
+import type { Storage } from "@chizpa/storage";
+import { updateAssetInWidget } from "@chizpa/threads";
+import type { Redis } from "ioredis";
+import type { Logger } from "pino";
+
+export interface WorkerDeps {
+  db: Database;
+  /** Conexión para publicar (no la de BullMQ). */
+  publisher: Redis;
+  storage: Storage;
+  ai: AiConfig;
+  log: Logger;
+}
+
+/**
+ * Actualiza el asset en el widget del hilo y avisa al agente.
+ * @param deps Dependencias.
+ * @param target Hilo e ítem del widget (pueden faltar si no vino del chat).
+ * @param snapshot Estado del asset.
+ */
+export async function notifyAsset(
+  deps: WorkerDeps,
+  target: { threadId: string | null; itemId: string | null },
+  snapshot: AssetSnapshot,
+): Promise<void> {
+  if (!target.threadId || !target.itemId) return;
+  const item = await updateAssetInWidget(deps.db, target.itemId, snapshot);
+  if (!item) return;
+  const message: ProgressMessage = { kind: "item", itemId: item.id };
+  await deps.publisher.publish(progressChannel(target.threadId), JSON.stringify(message));
+}
+
+/**
+ * Publica el saldo actualizado del equipo.
+ * @param deps Dependencias.
+ * @param teamId Equipo.
+ */
+export async function notifyCredits(deps: WorkerDeps, teamId: string): Promise<void> {
+  const balance = await balanceOf(deps.db, teamId);
+  const payload = { available: fromHundredths(balance.availableHundredths), reserved: fromHundredths(balance.reservedHundredths) };
+  await deps.publisher.publish(creditsChannel(teamId), JSON.stringify(payload));
+}
