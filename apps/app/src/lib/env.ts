@@ -1,0 +1,48 @@
+import "server-only";
+import { z } from "zod";
+
+const optional = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const schema = z.object({
+  DATABASE_URL: z.string().url(),
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET debe tener al menos 32 caracteres"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
+  RESEND_API_KEY: optional,
+  EMAIL_FROM: z.string().default("Chizpa <hola@chizpa.com>"),
+  STRIPE_SECRET_KEY: optional,
+  STRIPE_WEBHOOK_SECRET: optional,
+  AGENT_URL: z.string().url().default("http://localhost:4000"),
+  AGENT_JWT_SECRET: optional,
+  S3_ENDPOINT: optional,
+  S3_REGION: z.string().default("auto"),
+  S3_BUCKET: z.string().default("chizpa"),
+  S3_ACCESS_KEY_ID: optional,
+  S3_SECRET_ACCESS_KEY: optional,
+  S3_PUBLIC_URL: optional,
+  CREDENTIALS_ENCRYPTION_KEY: optional,
+});
+
+export type Env = z.infer<typeof schema>;
+
+let cached: Env | undefined;
+
+/**
+ * Lee y valida las variables de entorno del servidor una sola vez.
+ * @returns Variables tipadas.
+ * @throws Error con la lista de variables inválidas.
+ */
+export function env(): Env {
+  if (cached) return cached;
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
+    throw new Error(`Variables de entorno inválidas:\n${issues.join("\n")}`);
+  }
+  cached = parsed.data;
+  return cached;
+}

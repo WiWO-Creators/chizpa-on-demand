@@ -1,0 +1,121 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { nextCookies } from "better-auth/next-js";
+import { magicLink, organization } from "better-auth/plugins";
+import { createTranslator } from "next-intl";
+import { schema } from "@chizpa/db";
+import { resolveLocale } from "@/i18n/config";
+import { loadMessages } from "@/i18n/messages";
+import { db } from "./db";
+import { actionEmailHtml, sendEmail } from "./email";
+import { env } from "./env";
+import { ensureTeam } from "./teams";
+
+const config = env();
+
+/** Duraciones de sesión e invitaciones (segundos). */
+const SESSION_TTL = 60 * 60 * 24 * 30;
+const SESSION_REFRESH = 60 * 60 * 24;
+const INVITATION_TTL = 60 * 60 * 24 * 7;
+const MAGIC_LINK_TTL = 60 * 15;
+
+/**
+ * Traductor de correos según el idioma del destinatario.
+ * @param locale Idioma guardado del usuario, si existe.
+ */
+async function emailTranslator(locale?: string | null) {
+  const resolved = resolveLocale(locale);
+  return createTranslator({ locale: resolved, messages: await loadMessages(resolved), namespace: "emails" });
+}
+
+/**
+ * Nombre del equipo personal ("Equipo de Ana").
+ * @param userName Nombre completo del usuario.
+ */
+async function defaultTeamName(userName: string): Promise<string> {
+  const t = await emailTranslator();
+  return t("defaultTeamName", { name: userName.split(" ")[0] || userName });
+}
+
+const socialProviders =
+  config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET
+    ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET, prompt: "select_account" as const } }
+    : {};
+
+export const auth = betterAuth({
+  baseURL: config.APP_URL,
+  secret: config.BETTER_AUTH_SECRET,
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+  advanced: { database: { generateId: () => crypto.randomUUID() } },
+  session: {
+    expiresIn: SESSION_TTL,
+    updateAge: SESSION_REFRESH,
+    cookieCache: { enabled: true, maxAge: 300 },
+  },
+  emailAndPassword: { enabled: true, minPasswordLength: 8, autoSignIn: true },
+  socialProviders,
+  account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
+  user: {
+    additionalFields: {
+      locale: { type: "string", required: false, defaultValue: "es" },
+      timezone: { type: "string", required: false, defaultValue: "America/Santiago" },
+      isStaff: { type: "boolean", required: false, defaultValue: false, input: false },
+    },
+  },
+  rateLimit: { enabled: true, window: 60, max: 30 },
+  databaseHooks: {
+    // El equipo personal se crea al abrir la primera sesión: los hooks `after`
+    // de usuario corren después de crear la sesión del registro.
+    session: {
+      create: {
+        before: async (session) => ({
+          data: { ...session, activeOrganizationId: await ensureTeam(session.userId, defaultTeamName) },
+        }),
+      },
+    },
+  },
+  plugins: [
+    organization({
+      allowUserToCreateOrganization: true,
+      creatorRole: "owner",
+      invitationExpiresIn: INVITATION_TTL,
+      cancelPendingInvitationsOnReInvite: true,
+      schema: {
+        organization: {
+          additionalFields: {
+            billingCurrency: { type: "string", required: false, input: false },
+            stripeCustomerId: { type: "string", required: false, input: false },
+            referralCode: { type: "string", required: false, input: false },
+          },
+        },
+      },
+      async sendInvitationEmail(data) {
+        const t = await emailTranslator();
+        const url = `${config.APP_URL}/invite/${data.id}`;
+        const values = { inviter: data.inviter.user.name, team: data.organization.name };
+        await sendEmail({
+          to: data.email,
+          subject: t("invitation.subject", values),
+          text: `${t("invitation.body", values)}\n${url}`,
+          html: actionEmailHtml(t("invitation.subject", values), t("invitation.body", values), t("invitation.cta"), url),
+        });
+      },
+    }),
+    magicLink({
+      expiresIn: MAGIC_LINK_TTL,
+      async sendMagicLink({ email, url }) {
+        const t = await emailTranslator();
+        await sendEmail({
+          to: email,
+          subject: t("magicLink.subject"),
+          text: `${t("magicLink.body")}\n${url}`,
+          html: actionEmailHtml(t("magicLink.subject"), t("magicLink.body"), t("magicLink.cta"), url),
+        });
+      },
+    }),
+    nextCookies(),
+  ],
+});
+
+export type Session = typeof auth.$Infer.Session;

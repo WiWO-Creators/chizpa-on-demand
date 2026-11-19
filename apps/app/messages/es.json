@@ -3,18 +3,177 @@
     "title": "Chizpa — tu equipo de marketing con IA",
     "description": "Chizpita crea, programa y mide el marketing de tu marca."
   },
+  "common": {
+    "signOut": "Cerrar sesión",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Cambios guardados",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "delete": "Borrar",
+    "confirm": "Confirmar",
+    "back": "Volver",
+    "continue": "Continuar",
+    "retry": "Reintentar",
+    "loading": "Cargando…",
+    "error": "Algo salió mal",
+    "errorBody": "No pudimos cargar esto. Intenta de nuevo en unos segundos.",
+    "notFound": "No encontramos lo que buscabas",
+    "upgrade": "Mejorar plan",
+    "copy": "Copiar",
+    "copied": "Copiado"
+  },
+  "auth": {
+    "heroTitle": "Tu equipo de marketing, en un chat.",
+    "heroBody": "Chizpita entiende tu marca, crea contenido, lo programa y mide qué funciona.",
+    "heroFooter": "Hecho en Chile con chispa.",
+    "login": {
+      "title": "Hola de nuevo",
+      "subtitle": "Entra para seguir con tus marcas.",
+      "submit": "Entrar",
+      "switchPrompt": "¿No tienes cuenta?",
+      "switchLink": "Crear cuenta"
+    },
+    "signup": {
+      "title": "Crea tu cuenta",
+      "subtitle": "Tu primer día va por nuestra cuenta.",
+      "submit": "Crear cuenta",
+      "switchPrompt": "¿Ya tienes cuenta?",
+      "switchLink": "Entrar"
+    },
+    "google": "Continuar con Google",
+    "or": "o",
+    "name": "Nombre",
+    "email": "Email",
+    "password": "Contraseña",
+    "passwordHint": "Mínimo 8 caracteres.",
+    "magicLink": "Enviarme un enlace de acceso",
+    "magicLinkSent": "Te enviamos un enlace a tu email. Vence en 15 minutos.",
+    "emailRequired": "Escribe tu email para enviarte el enlace.",
+    "loading": "Un momento…",
+    "genericError": "No pudimos completar el acceso. Revisa tus datos."
+  },
+  "invite": {
+    "invalidTitle": "Esta invitación no está disponible",
+    "invalidBody": "Puede que haya vencido, que ya se haya usado o que sea para otro email (entraste como {email}).",
+    "goToBrands": "Ir a mis marcas"
+  },
+  "brands": {
+    "metaTitle": "Tus marcas",
+    "title": "Tus marcas",
+    "subtitle": "Elige una marca para empezar.",
+    "newBrand": "Nueva marca",
+    "quotaReached": "Tu plan {plan} permite {limit}. Mejora para agregar más."
+  },
   "shell": {
     "chatTitle": "Chizpita",
     "chatEmpty": "Cuéntame qué quieres lograr con tu marca y lo armamos juntos.",
     "chatPlaceholder": "Escríbele a Chizpita…",
+    "send": "Enviar",
+    "attach": "Adjuntar",
     "createContent": "Crear contenido",
+    "hideChat": "Ocultar chat",
+    "showChat": "Mostrar chat",
+    "hideWorkspace": "Ocultar workspace",
+    "showWorkspace": "Mostrar workspace",
+    "chats": "Chats",
+    "newChat": "Nuevo chat",
+    "switchBrand": "Cambiar de marca",
+    "allBrands": "Todas las marcas",
     "nav": {
       "socials": "Socials",
       "ads": "Ads",
       "seo": "SEO",
       "library": "Library",
-      "more": "Más"
+      "more": "Más",
+      "scheduled-tasks": "Tareas programadas",
+      "competitors": "Competidores",
+      "integrations": "Integraciones",
+      "products-and-services": "Productos y servicios",
+      "brand-dna": "Brand DNA"
     },
-    "workspaceEmpty": "El workspace se está construyendo."
+    "mobileNotice": "Chizpa se ve mejor en una pantalla más grande. Puedes seguir usando el chat y revisar tus posts desde aquí.",
+    "credits": "{count} créditos",
+    "workspaceSoon": "Esta sección está en camino."
+  },
+  "account": {
+    "menu": "Menú de cuenta",
+    "buyCredits": "Comprar créditos",
+    "settings": "Configuración",
+    "earnCredits": "Ganar créditos gratis",
+    "help": "Centro de ayuda",
+    "support": "Contactar soporte"
+  },
+  "settings": {
+    "title": "Configuración",
+    "sections": {
+      "workspace": "Workspace",
+      "brands": "Marcas",
+      "team": "Equipo",
+      "credits": "Créditos",
+      "referrals": "Referidos",
+      "account": "Cuenta"
+    },
+    "account": {
+      "name": "Nombre",
+      "email": "Email",
+      "language": "Idioma",
+      "timezone": "Zona horaria",
+      "timezoneSearch": "Buscar zona horaria"
+    },
+    "workspace": {
+      "teamName": "Nombre del equipo",
+      "teamNameHint": "Lo ven tus compañeros y aparece en tus facturas.",
+      "switchTeam": "Equipo activo"
+    },
+    "brands": {
+      "empty": "Todavía no tienes marcas.",
+      "archive": "Archivar",
+      "archiveConfirm": "¿Archivar {name}? Dejará de aparecer para todo el equipo.",
+      "usage": "{used} de {limit} marcas",
+      "usageUnlimited": "{used} marcas · ilimitadas"
+    },
+    "team": {
+      "members": "Miembros",
+      "invite": "Invitar",
+      "inviteEmail": "Email de la persona",
+      "role": "Rol",
+      "roles": { "owner": "Dueño", "admin": "Admin", "member": "Miembro" },
+      "pending": "Invitaciones pendientes",
+      "revoke": "Revocar",
+      "remove": "Quitar",
+      "removeConfirm": "¿Quitar a {name} del equipo?",
+      "you": "Tú",
+      "inviteSent": "Invitación enviada a {email}",
+      "usage": "{used} de {limit} asientos",
+      "usageUnlimited": "{used} asientos · ilimitados",
+      "noPermission": "Solo dueños y admins pueden gestionar el equipo."
+    },
+    "languages": { "es": "Español", "en": "English", "pt-BR": "Português (Brasil)" }
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Tu sesión venció. Vuelve a entrar.",
+    "FORBIDDEN": "No tienes permisos para esto.",
+    "NOT_FOUND": "No encontramos lo que buscabas.",
+    "VALIDATION": "Revisa los datos ingresados.",
+    "QUOTA_EXCEEDED": "Alcanzaste el límite de tu plan.",
+    "CREDITS_INSUFFICIENT": "No te alcanzan los créditos.",
+    "RATE_LIMITED": "Vas muy rápido. Espera un momento.",
+    "CONFLICT": "Alguien más cambió esto. Recarga e intenta otra vez.",
+    "PROVIDER_FAILED": "Un servicio externo falló. Intenta de nuevo.",
+    "INTERNAL": "Algo salió mal de nuestro lado."
+  },
+  "emails": {
+    "defaultTeamName": "Equipo de {name}",
+    "magicLink": {
+      "subject": "Tu enlace para entrar a Chizpa",
+      "body": "Haz clic en el botón para entrar. El enlace vence en 15 minutos y solo sirve una vez.",
+      "cta": "Entrar a Chizpa"
+    },
+    "invitation": {
+      "subject": "{inviter} te invitó a {team} en Chizpa",
+      "body": "{inviter} quiere que te sumes a {team} para crear y programar marketing con Chizpita.",
+      "cta": "Aceptar invitación"
+    }
   }
 }

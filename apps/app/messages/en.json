@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "title": "Chizpa — your AI marketing team",
+    "description": "Chizpita creates, schedules and measures your brand's marketing."
+  },
+  "common": {
+    "signOut": "Sign out",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Changes saved",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "back": "Back",
+    "continue": "Continue",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "errorBody": "We couldn't load this. Try again in a few seconds.",
+    "notFound": "We couldn't find what you were looking for",
+    "upgrade": "Upgrade plan",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "auth": {
+    "heroTitle": "Your marketing team, in a chat.",
+    "heroBody": "Chizpita understands your brand, creates content, schedules it and measures what works.",
+    "heroFooter": "Made in Chile with a spark.",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to keep working on your brands.",
+      "submit": "Sign in",
+      "switchPrompt": "Don't have an account?",
+      "switchLink": "Create account"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Your first day is on us.",
+      "submit": "Create account",
+      "switchPrompt": "Already have an account?",
+      "switchLink": "Sign in"
+    },
+    "google": "Continue with Google",
+    "or": "or",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "magicLink": "Email me a sign-in link",
+    "magicLinkSent": "We sent a link to your email. It expires in 15 minutes.",
+    "emailRequired": "Enter your email so we can send you the link.",
+    "loading": "One moment…",
+    "genericError": "We couldn't sign you in. Check your details."
+  },
+  "invite": {
+    "invalidTitle": "This invitation isn't available",
+    "invalidBody": "It may have expired, been used already or be for another email (you're signed in as {email}).",
+    "goToBrands": "Go to my brands"
+  },
+  "brands": {
+    "metaTitle": "Your brands",
+    "title": "Your brands",
+    "subtitle": "Select a brand to get started.",
+    "newBrand": "New brand",
+    "quotaReached": "Your {plan} plan allows {limit}. Upgrade to add more."
+  },
+  "shell": {
+    "chatTitle": "Chizpita",
+    "chatEmpty": "Tell me what you want to achieve with your brand and we'll build it together.",
+    "chatPlaceholder": "Message Chizpita…",
+    "send": "Send",
+    "attach": "Attach",
+    "createContent": "Create content",
+    "hideChat": "Hide chat",
+    "showChat": "Show chat",
+    "hideWorkspace": "Hide workspace",
+    "showWorkspace": "Show workspace",
+    "chats": "Chats",
+    "newChat": "New chat",
+    "switchBrand": "Switch brand",
+    "allBrands": "All brands",
+    "nav": {
+      "socials": "Socials",
+      "ads": "Ads",
+      "seo": "SEO",
+      "library": "Library",
+      "more": "More",
+      "scheduled-tasks": "Scheduled tasks",
+      "competitors": "Competitors",
+      "integrations": "Integrations",
+      "products-and-services": "Products & services",
+      "brand-dna": "Brand DNA"
+    },
+    "mobileNotice": "Chizpa works best on a larger screen. You can still chat and review your posts from here.",
+    "credits": "{count} credits",
+    "workspaceSoon": "This section is on its way."
+  },
+  "account": {
+    "menu": "Account menu",
+    "buyCredits": "Buy credits",
+    "settings": "Settings",
+    "earnCredits": "Earn free credits",
+    "help": "Help center",
+    "support": "Contact support"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "workspace": "Workspace",
+      "brands": "Brands",
+      "team": "Team",
+      "credits": "Credits",
+      "referrals": "Referrals",
+      "account": "Account"
+    },
+    "account": {
+      "name": "Name",
+      "email": "Email",
+      "language": "Language",
+      "timezone": "Time zone",
+      "timezoneSearch": "Search time zone"
+    },
+    "workspace": {
+      "teamName": "Team name",
+      "teamNameHint": "Your teammates see it and it appears on your invoices.",
+      "switchTeam": "Active team"
+    },
+    "brands": {
+      "empty": "You don't have brands yet.",
+      "archive": "Archive",
+      "archiveConfirm": "Archive {name}? It will disappear for the whole team.",
+      "usage": "{used} of {limit} brands",
+      "usageUnlimited": "{used} brands · unlimited"
+    },
+    "team": {
+      "members": "Members",
+      "invite": "Invite",
+      "inviteEmail": "Their email",
+      "role": "Role",
+      "roles": { "owner": "Owner", "admin": "Admin", "member": "Member" },
+      "pending": "Pending invitations",
+      "revoke": "Revoke",
+      "remove": "Remove",
+      "removeConfirm": "Remove {name} from the team?",
+      "you": "You",
+      "inviteSent": "Invitation sent to {email}",
+      "usage": "{used} of {limit} seats",
+      "usageUnlimited": "{used} seats · unlimited",
+      "noPermission": "Only owners and admins can manage the team."
+    },
+    "languages": { "es": "Español", "en": "English", "pt-BR": "Português (Brasil)" }
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Your session expired. Sign in again.",
+    "FORBIDDEN": "You don't have permission for this.",
+    "NOT_FOUND": "We couldn't find what you were looking for.",
+    "VALIDATION": "Check the details you entered.",
+    "QUOTA_EXCEEDED": "You reached your plan's limit.",
+    "CREDITS_INSUFFICIENT": "You don't have enough credits.",
+    "RATE_LIMITED": "You're going too fast. Wait a moment.",
+    "CONFLICT": "Someone else changed this. Reload and try again.",
+    "PROVIDER_FAILED": "An external service failed. Try again.",
+    "INTERNAL": "Something went wrong on our side."
+  },
+  "emails": {
+    "defaultTeamName": "{name}'s team",
+    "magicLink": {
+      "subject": "Your Chizpa sign-in link",
+      "body": "Click the button to sign in. The link expires in 15 minutes and works only once.",
+      "cta": "Sign in to Chizpa"
+    },
+    "invitation": {
+      "subject": "{inviter} invited you to {team} on Chizpa",
+      "body": "{inviter} wants you to join {team} to create and schedule marketing with Chizpita.",
+      "cta": "Accept invitation"
+    }
+  }
+}

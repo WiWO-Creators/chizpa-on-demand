@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "generate": "drizzle-kit generate",
-    "migrate": "drizzle-kit migrate"
+    "migrate": "drizzle-kit migrate",
+    "seed": "tsx src/seed.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
     "typescript": "5.9.3"
   }
 }
