@@ -1,5 +1,13 @@
 "use client";
-import { Download, Heart, Loader2, RotateCcw, Trash2, X } from "lucide-react";
+import {
+  Download,
+  Heart,
+  Loader2,
+  RotateCcw,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +22,7 @@ interface BulkBarProps {
   onFavourite: () => void;
   onDelete: () => void;
   onRestore: () => void;
+  onPublish: () => void;
 }
 
 /**
@@ -30,6 +39,7 @@ export function BulkBar({
   onFavourite,
   onDelete,
   onRestore,
+  onPublish,
 }: BulkBarProps) {
   const t = useTranslations("library.bulk");
   const [confirming, setConfirming] = useState(false);
@@ -83,6 +93,15 @@ export function BulkBar({
           </>
         ) : (
           <>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-white hover:bg-white/10"
+              onClick={onPublish}
+            >
+              <Send size={14} aria-hidden />
+              {t("publish")}
+            </Button>
             <Button
               size="sm"
               variant="ghost"

@@ -767,7 +767,45 @@
       "favourite": "Agregar a favoritos",
       "unfavourite": "Quitar de favoritos",
       "delete": "Mover a la papelera",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "publish": "Publicar"
+    },
+    "publish": {
+      "title": "Elige cómo publicar",
+      "subtitle": "Redes para alcance orgánico, ads para campañas pagadas",
+      "unavailable": "Los emails, blogs y piezas sin media no se publican. Elige una imagen o un video.",
+      "social": {
+        "title": "Publicar en redes",
+        "description": "Comparte tu pieza en tus cuentas sociales",
+        "multiDescription": "Publica {count} piezas como un carrusel"
+      },
+      "ads": {
+        "title": "Lanzar ads",
+        "description": "Convierte tu pieza en una campaña pagada",
+        "multiDescription": "Lanza {count} variantes de anuncio por separado (una pieza por anuncio, no un carrusel de Meta)",
+        "selectionLimit": "Los ads admiten hasta {max} creativos. Quita algunos para lanzarlos.",
+        "unsupported": "Los ads solo usan imágenes o videos."
+      },
+      "channels": {
+        "title": "Canales y formato",
+        "subtitle": "Elige en qué redes y con qué formato publicar",
+        "subtitleCarousel": "Publicas {count} piezas como un carrusel",
+        "platforms": "Redes",
+        "connected": "Conectada",
+        "notConnected": "Sin conectar",
+        "connect": "Conectar cuentas",
+        "postType": "Formato",
+        "noFormat": "{name} no admite este contenido",
+        "noCommonFormat": "Ningún formato sirve para todas las redes elegidas. Quita alguna."
+      },
+      "carousel": {
+        "noneEligible": "Ninguna de las {count} piezas elegidas puede ir en un carrusel",
+        "someSkipped": "Se omitirán {skipped} de {total} piezas"
+      },
+      "back": "Volver",
+      "create": "Crear para revisar",
+      "created": "{count, plural, one {Post listo para revisar} other {# posts listos para revisar}}",
+      "review": "Revisa el texto y la fecha antes de aprobar."
     },
     "editRequest": "Quiero editar este contenido de la Library ({id}). ¿Qué cambios me sugieres?",
     "translateRequest": "Quiero traducir este contenido de la Library ({id}). Pregúntame a qué idioma.",
@@ -782,7 +820,8 @@
       "delete": "Borrar",
       "confirmDelete": "¿Mover {count, plural, one {# elemento} other {# elementos}} a la papelera?",
       "cancel": "Cancelar",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "publish": "Publicar"
     },
     "trash": {
       "empty": "Vaciar papelera",

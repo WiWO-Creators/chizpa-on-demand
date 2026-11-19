@@ -13,6 +13,9 @@ import {
   type CreateSocialPostInput,
   EDITABLE_POST_STATUSES,
   isSchedulable,
+  mediaKindOf,
+  postTypesFor,
+  type PublishFromLibraryInput,
   type SocialPlatform,
   type UpdateSocialPostInput,
 } from "@chizpa/shared";
@@ -99,6 +102,46 @@ export async function createSocialPost(db: Database, brandId: string, input: Cre
     await tx.insert(socialPostAssets).values(input.assetIds.map((assetId, position) => ({ postId: post!.id, assetId, position })));
     return post!;
   });
+}
+
+/**
+ * Primera hora en punto con al menos una hora de margen; el usuario la ajusta
+ * en la revisión antes de aprobar.
+ * @param now Momento de referencia.
+ */
+export function defaultPublishSlot(now: Date): Date {
+  const slot = new Date(now.getTime() + 60 * 60_000);
+  slot.setUTCMinutes(0, 0, 0);
+  return slot.getTime() - now.getTime() < 60 * 60_000 ? new Date(slot.getTime() + 60 * 60_000) : slot;
+}
+
+/**
+ * Publicar desde la Library: un post en revisión por red con los mismos
+ * assets. No publica ni programa; el usuario revisa y aprueba cada uno.
+ * @param db Conexión.
+ * @param brandId Marca (acceso validado).
+ * @param input Redes, formato y assets validados.
+ * @param now Momento de referencia para la fecha propuesta.
+ * @returns Posts creados, en el orden de las redes.
+ * @throws AppError VALIDATION si los assets no forman una media publicable o alguna red no admite el formato.
+ */
+export async function createPostsFromLibrary(db: Database, brandId: string, input: PublishFromLibraryInput, now: Date = new Date()): Promise<SocialPostRow[]> {
+  const rows = await db
+    .select({ id: creativeAssets.id, type: creativeAssets.assetType })
+    .from(creativeAssets)
+    .where(and(eq(creativeAssets.brandId, brandId), inArray(creativeAssets.id, input.assetIds), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  const types = input.assetIds.map((id) => rows.find((row) => row.id === id)?.type);
+  if (types.some((type) => type === undefined)) throw new AppError("VALIDATION", "Algún asset no existe o no está listo.");
+  const kind = mediaKindOf(types as string[]);
+  if (!kind) throw new AppError("VALIDATION", "Esta selección no se puede publicar. Elige imágenes o videos.");
+  const unsupported = input.platforms.filter((platform) => !postTypesFor(platform, kind).includes(input.postType));
+  if (unsupported.length) throw new AppError("VALIDATION", `El formato no está disponible en: ${unsupported.join(", ")}.`);
+  const scheduledAt = defaultPublishSlot(now).toISOString();
+  const posts: SocialPostRow[] = [];
+  for (const platform of input.platforms) {
+    posts.push(await createSocialPost(db, brandId, { platform, postType: input.postType, caption: input.caption, scheduledAt, assetIds: input.assetIds }));
+  }
+  return posts;
 }
 
 /**

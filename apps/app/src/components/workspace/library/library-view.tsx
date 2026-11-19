@@ -18,6 +18,8 @@ import { useWorkspace } from "../context";
 import { type AssetAction, AssetCard } from "./asset-card";
 import { AssetViewer } from "./asset-viewer";
 import { BulkBar } from "./bulk-bar";
+import { PublishDialog } from "./publish-dialog";
+import type { PublishAsset } from "./publish-plan";
 import { UploadTile } from "./upload-tile";
 import { useLibraryActions, useLibraryAssets } from "./use-library";
 
@@ -121,6 +123,7 @@ export function LibraryView() {
   }>({ tab, ids: [] });
   const selected = selection.tab === tab ? selection.ids : [];
   const assets = query.data?.pages.flatMap((page) => page.assets) ?? [];
+  const [publishing, setPublishing] = useState<PublishAsset[] | null>(null);
 
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
@@ -194,12 +197,17 @@ export function LibraryView() {
   }
 
   /** Acción sobre un asset desde su tarjeta o el visor. */
-  function act(asset: { id: string }, action: AssetAction) {
+  function act(asset: PublishAsset, action: AssetAction) {
     if (action === "open") return setParams({ asset: asset.id });
+    if (action === "publish") return setPublishing([asset]);
     if (action === "download")
       return window.location.assign(`/api/assets/${asset.id}/download`);
     if (action === "edit" || action === "translate") {
-      chat.send(t(action === "edit" ? "editRequest" : "translateRequest", { id: asset.id }));
+      chat.send(
+        t(action === "edit" ? "editRequest" : "translateRequest", {
+          id: asset.id,
+        }),
+      );
       return setParams({ asset: null });
     }
     if (action === "delete" || action === "restore") setParams({ asset: null });
@@ -280,6 +288,11 @@ export function LibraryView() {
             onFavourite={() => runBulk(selected, "favourite")}
             onDelete={() => runBulk(selected, "delete")}
             onRestore={() => runBulk(selected, "restore")}
+            onPublish={() =>
+              setPublishing(
+                assets.filter((asset) => selected.includes(asset.id)),
+              )
+            }
           />
         ) : null}
 
@@ -331,6 +344,7 @@ export function LibraryView() {
         onClose={() => setParams({ asset: null })}
         onAction={act}
       />
+      <PublishDialog assets={publishing} onClose={() => setPublishing(null)} />
     </div>
   );
 }

@@ -770,7 +770,45 @@
       "favourite": "Adicionar aos favoritos",
       "unfavourite": "Remover dos favoritos",
       "delete": "Mover para a lixeira",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "publish": "Publicar"
+    },
+    "publish": {
+      "title": "Escolha como publicar",
+      "subtitle": "Redes sociais para alcance orgânico, anúncios para campanhas pagas",
+      "unavailable": "E-mails, blogs e peças sem mídia não podem ser publicados. Escolha uma imagem ou um vídeo.",
+      "social": {
+        "title": "Publicar nas redes",
+        "description": "Compartilhe sua peça nas suas contas sociais",
+        "multiDescription": "Publique {count} peças como um carrossel"
+      },
+      "ads": {
+        "title": "Lançar anúncios",
+        "description": "Transforme sua peça em uma campanha paga",
+        "multiDescription": "Lance {count} variações de anúncio separadas (uma peça por anúncio, não um carrossel da Meta)",
+        "selectionLimit": "Os anúncios aceitam até {max} criativos. Remova alguns para lançar.",
+        "unsupported": "Os anúncios só usam imagens ou vídeos."
+      },
+      "channels": {
+        "title": "Canais e formato",
+        "subtitle": "Escolha em quais redes e com qual formato publicar",
+        "subtitleCarousel": "Publicando {count} peças como um carrossel",
+        "platforms": "Redes",
+        "connected": "Conectada",
+        "notConnected": "Não conectada",
+        "connect": "Conectar contas",
+        "postType": "Formato",
+        "noFormat": "{name} não aceita este conteúdo",
+        "noCommonFormat": "Nenhum formato serve para todas as redes escolhidas. Remova alguma."
+      },
+      "carousel": {
+        "noneEligible": "Nenhuma das {count} peças escolhidas pode entrar em um carrossel",
+        "someSkipped": "{skipped} de {total} peças serão ignoradas"
+      },
+      "back": "Voltar",
+      "create": "Criar para revisar",
+      "created": "{count, plural, one {Post pronto para revisar} other {# posts prontos para revisar}}",
+      "review": "Revise o texto e a data antes de aprovar."
     },
     "editRequest": "Quero editar este conteúdo da Library ({id}). Que mudanças você sugere?",
     "translateRequest": "Quero traduzir este conteúdo da Library ({id}). Pergunte para qual idioma.",
@@ -785,7 +823,8 @@
       "delete": "Excluir",
       "confirmDelete": "Mover {count, plural, one {# item} other {# itens}} para a lixeira?",
       "cancel": "Cancelar",
-      "restore": "Restaurar"
+      "restore": "Restaurar",
+      "publish": "Publicar"
     },
     "trash": {
       "empty": "Esvaziar lixeira",

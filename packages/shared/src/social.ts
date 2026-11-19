@@ -62,3 +62,75 @@ export function isSchedulable(iso: string | Date, now: Date = new Date()): boole
   const at = typeof iso === "string" ? Date.parse(iso) : iso.getTime();
   return Number.isFinite(at) && at - now.getTime() >= MIN_SCHEDULE_LEAD_MS;
 }
+
+/** Tipo de media de un post: una imagen, un video o varias piezas (carrusel). */
+export type PublishMediaKind = "image" | "video" | "carousel";
+
+/** Tipos de asset que se pueden publicar en redes. */
+export const PUBLISHABLE_ASSET_TYPES = ["image", "video", "carousel"] as const;
+
+/** Tipos de asset que pueden ser una slide de un carrusel armado desde la Library. */
+export const CAROUSEL_SLIDE_TYPES = ["image", "video"] as const;
+
+/** Formatos que acepta cada red según la media. */
+const POST_TYPES_BY_PLATFORM: Record<SocialPlatform, Record<PublishMediaKind, readonly SocialPostType[]>> = {
+  instagram: { image: ["feed", "story"], video: ["reel", "story"], carousel: ["carousel"] },
+  facebook: { image: ["feed", "story"], video: ["feed", "reel", "story"], carousel: ["carousel"] },
+  tiktok: { image: [], video: ["feed"], carousel: ["carousel"] },
+  linkedin: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  x: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  youtube: { image: [], video: ["feed", "reel"], carousel: [] },
+  threads: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  pinterest: { image: ["feed"], video: ["feed"], carousel: [] },
+};
+
+/**
+ * Formatos de post que una red acepta para cierta media.
+ * @param platform Red.
+ * @param kind Media del post.
+ * @returns Formatos posibles, vacío si la red no la admite.
+ */
+export function postTypesFor(platform: SocialPlatform, kind: PublishMediaKind): readonly SocialPostType[] {
+  return POST_TYPES_BY_PLATFORM[platform][kind];
+}
+
+/**
+ * Formatos que aceptan todas las redes elegidas a la vez.
+ * @param platforms Redes elegidas.
+ * @param kind Media del post.
+ */
+export function commonPostTypes(platforms: readonly SocialPlatform[], kind: PublishMediaKind): SocialPostType[] {
+  if (platforms.length === 0) return [];
+  return SOCIAL_POST_TYPES.filter((type) => platforms.every((platform) => postTypesFor(platform, kind).includes(type)));
+}
+
+/**
+ * Media de un post según los tipos de sus assets, en orden.
+ * @param types Tipos de asset.
+ * @returns La media, o `null` si la combinación no se puede publicar.
+ */
+export function mediaKindOf(types: readonly string[]): PublishMediaKind | null {
+  if (types.length === 1) {
+    const [only] = types;
+    return (PUBLISHABLE_ASSET_TYPES as readonly string[]).includes(only!) ? (only as PublishMediaKind) : null;
+  }
+  if (types.length < 2 || types.length > MAX_POST_ASSETS) return null;
+  return types.every((type) => (CAROUSEL_SLIDE_TYPES as readonly string[]).includes(type)) ? "carousel" : null;
+}
+
+/** Publicar desde la Library: un post en revisión por red con los mismos assets. */
+export const publishFromLibrarySchema = z.object({
+  platforms: z
+    .array(z.enum(SOCIAL_PLATFORMS))
+    .min(1)
+    .max(SOCIAL_PLATFORMS.length)
+    .refine((list) => new Set(list).size === list.length, { message: "Redes repetidas" }),
+  postType: z.enum(SOCIAL_POST_TYPES),
+  assetIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_POST_ASSETS)
+    .refine((list) => new Set(list).size === list.length, { message: "Assets repetidos" }),
+  caption: z.string().trim().max(CAPTION_MAX_CHARS).default(""),
+});
+export type PublishFromLibraryInput = z.infer<typeof publishFromLibrarySchema>;

@@ -25,13 +25,23 @@ async function copyLink(text: string, messages: { ok: string; error: string }) {
  * permite revocarlo si ya existe.
  * @param props Asset y su enlace activo.
  */
-export function ShareControl({ assetId, shareUrl }: { assetId: string; shareUrl: string | null }) {
+export function ShareControl({
+  assetId,
+  shareUrl,
+}: {
+  assetId: string;
+  shareUrl: string | null;
+}) {
   const t = useTranslations("library.share");
   const queryClient = useQueryClient();
   const messages = { ok: t("copied"), error: t("copyError") };
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["asset-detail", assetId] });
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["asset-detail", assetId] });
   const share = useMutation({
-    mutationFn: () => apiFetch<{ url: string }>(`/api/assets/${assetId}/share`, { method: "POST" }),
+    mutationFn: () =>
+      apiFetch<{ url: string }>(`/api/assets/${assetId}/share`, {
+        method: "POST",
+      }),
     onSuccess: async ({ url }) => {
       await copyLink(url, messages);
       await refresh();
@@ -39,7 +49,8 @@ export function ShareControl({ assetId, shareUrl }: { assetId: string; shareUrl:
     onError: () => toast.error(t("error")),
   });
   const revoke = useMutation({
-    mutationFn: () => apiFetch(`/api/assets/${assetId}/share`, { method: "DELETE" }),
+    mutationFn: () =>
+      apiFetch(`/api/assets/${assetId}/share`, { method: "DELETE" }),
     onSuccess: async () => {
       toast.success(t("revoked"));
       await refresh();
@@ -49,7 +60,12 @@ export function ShareControl({ assetId, shareUrl }: { assetId: string; shareUrl:
 
   if (!shareUrl) {
     return (
-      <Button variant="outline" size="sm" disabled={share.isPending} onClick={() => share.mutate()}>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={share.isPending}
+        onClick={() => share.mutate()}
+      >
         <Link2 size={14} aria-hidden />
         {t("create")}
       </Button>
@@ -57,11 +73,20 @@ export function ShareControl({ assetId, shareUrl }: { assetId: string; shareUrl:
   }
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => void copyLink(shareUrl, messages)}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => void copyLink(shareUrl, messages)}
+      >
         <Link2 size={14} aria-hidden />
         {t("copy")}
       </Button>
-      <Button variant="ghost" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate()}>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={revoke.isPending}
+        onClick={() => revoke.mutate()}
+      >
         <Link2Off size={14} aria-hidden />
         {t("revoke")}
       </Button>

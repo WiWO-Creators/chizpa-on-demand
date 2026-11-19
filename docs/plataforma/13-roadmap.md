@@ -91,8 +91,10 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 3. ~~**Memoria de marca**~~ (hecho): tools CRUD por ámbito, memorias en el
    prompt como datos de referencia y sección Memoria en Brand DNA con API
    `/api/brands/{id}/memories` (ver [06](06-agente.md)).
-4. **Library**: Publicar individual y masivo, editar en chat en lote, blog en
-   DOCX y HTML real.
+4. **Library**: ~~Publicar individual y masivo~~ (hecho: modal redes o ads;
+   redes crea un post en revisión por red con formato válido para la media y
+   ads abre un borrador del asistente con una variante por pieza), editar en
+   chat en lote, blog en DOCX y HTML real.
 5. **Tools faltantes**: `update_social_post`, `get_integrations`,
    `disconnect_account`, analytics de redes, `search_documentation`, puerta de
    aprobación (`agent_action_requests`) antes de gastar créditos.

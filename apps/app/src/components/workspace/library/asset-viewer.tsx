@@ -7,6 +7,7 @@ import {
   Loader2,
   MessageSquarePlus,
   RotateCcw,
+  Send,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -16,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/api-client";
 import type { AssetDetail } from "@/lib/library";
-import { type AssetAction, isTranslatable } from "./asset-card";
+import { type AssetAction, isPublishable, isTranslatable } from "./asset-card";
 import { ShareControl } from "./share-control";
 
 interface AssetViewerProps {
@@ -66,10 +67,16 @@ function ViewerBody({ asset }: { asset: AssetDetail }) {
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2"
       >
         {asset.slides.map((slide, index) => (
-          <li key={slide.id} className="w-[min(80%,28rem)] shrink-0 snap-center">
+          <li
+            key={slide.id}
+            className="w-[min(80%,28rem)] shrink-0 snap-center"
+          >
             <img
               src={slide.url}
-              alt={t("viewer.slide", { index: index + 1, count: asset.slides!.length })}
+              alt={t("viewer.slide", {
+                index: index + 1,
+                count: asset.slides!.length,
+              })}
               className="max-h-[60dvh] w-full rounded-xl bg-muted object-contain"
             />
           </li>
@@ -159,6 +166,16 @@ export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
                   <>
                     {asset.status === "ready" ? (
                       <>
+                        {isPublishable(asset.type) ? (
+                          <Button
+                            variant="dark"
+                            size="sm"
+                            onClick={() => onAction(asset, "publish")}
+                          >
+                            <Send size={14} aria-hidden />
+                            {t("action.publish")}
+                          </Button>
+                        ) : null}
                         <Button
                           size="sm"
                           onClick={() => onAction(asset, "edit")}
@@ -184,7 +201,10 @@ export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
                           <Download size={14} aria-hidden />
                           {t("action.download")}
                         </Button>
-                        <ShareControl assetId={asset.id} shareUrl={asset.shareUrl} />
+                        <ShareControl
+                          assetId={asset.id}
+                          shareUrl={asset.shareUrl}
+                        />
                       </>
                     ) : null}
                     <Button

@@ -10,6 +10,7 @@ import {
   approvePost,
   cancelPost,
   claimDuePosts,
+  createPostsFromLibrary,
   createSocialPost,
   deletePost,
   failStuckPosts,
@@ -71,6 +72,31 @@ describe.skipIf(!dbUrl)("posts sociales", () => {
     const post = await createSocialPost(db, brandId, { platform: "instagram", postType: "feed", caption: "", scheduledAt: inHours(1), assetIds: [assetId] });
     await expect(updatePost(db, brandId, post.id, { scheduledAt: inHours(-1) })).rejects.toMatchObject({ code: "SCHEDULE_IN_PAST" });
     await deletePost(db, brandId, post.id);
+  });
+
+  it("publica desde la Library: un post en revisión por red con fecha propuesta", async () => {
+    const [email, video] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "email", status: "ready" },
+        { brandId, teamId, assetType: "video", status: "ready", fileKey: "v.mp4" },
+      ])
+      .returning({ id: schema.creativeAssets.id });
+    const now = new Date("2030-01-01T10:20:00Z");
+    const posts = await createPostsFromLibrary(db, brandId, { platforms: ["instagram", "linkedin"], postType: "carousel", assetIds: [assetId, video!.id], caption: "" }, now);
+    expect(posts.map((post) => [post.platform, post.postType, post.status])).toEqual([
+      ["instagram", "carousel", "needs_review"],
+      ["linkedin", "carousel", "needs_review"],
+    ]);
+    expect(posts[0]!.scheduledAt?.toISOString()).toBe("2030-01-01T12:00:00.000Z");
+
+    await expect(createPostsFromLibrary(db, brandId, { platforms: ["instagram"], postType: "feed", assetIds: [email!.id], caption: "" })).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
+    await expect(createPostsFromLibrary(db, brandId, { platforms: ["tiktok"], postType: "feed", assetIds: [assetId], caption: "" })).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
+    for (const post of posts) await deletePost(db, brandId, post.id);
   });
 
   it("el worker toma una sola vez los vencidos y aplica el webhook", async () => {

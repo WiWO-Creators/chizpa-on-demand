@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Play,
 } from "lucide-react";
+import { PUBLISHABLE_ASSET_TYPES } from "@chizpa/shared";
 import { useTranslations } from "next-intl";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import type { AssetView } from "@/lib/assets";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/cn";
 
 export type AssetAction =
   | "open"
+  | "publish"
   | "edit"
   | "translate"
   | "download"
@@ -24,6 +26,11 @@ export type AssetAction =
   | "restore";
 
 const TRANSLATABLE_TYPES = new Set(["image", "video", "email", "blog"]);
+
+/** Tipos con media que se publican en redes o ads. */
+export function isPublishable(type: string): boolean {
+  return (PUBLISHABLE_ASSET_TYPES as readonly string[]).includes(type);
+}
 
 /** Tipos que el agente sabe traducir (los carruseles se traducen slide a slide). */
 export function isTranslatable(type: string): boolean {
@@ -172,6 +179,11 @@ export function AssetCard({
             </MenuItem>
           ) : (
             <>
+              {ready && isPublishable(asset.type) ? (
+                <MenuItem onSelect={() => onAction("publish")}>
+                  {t("action.publish")}
+                </MenuItem>
+              ) : null}
               {ready ? (
                 <MenuItem onSelect={() => onAction("edit")}>
                   {t("action.edit")}

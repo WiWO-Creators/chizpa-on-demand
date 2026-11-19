@@ -70,6 +70,7 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | Método y ruta | Uso |
 |---|---|
 | `GET /api/brands/{id}/social/posts?from=&to=` | `{ brandTimeZone, posts[] }` [holo] |
+| `POST /api/brands/{id}/social/posts` | Publicar desde la Library: `{platforms[], postType, assetIds[], caption?}` crea un post `needs_review` por red con fecha propuesta (primera hora en punto con 1 h de margen); valida formato por red y media → `201 { postIds }` |
 | `PATCH /api/social/posts/{postId}` | Caption, fecha |
 | `POST /api/social/posts/{postId}/approve` | `needs_review` → `scheduled` + job |
 | `POST /api/social/posts/{postId}/reschedule` · `…/cancel` | Mover o cancelar el job |

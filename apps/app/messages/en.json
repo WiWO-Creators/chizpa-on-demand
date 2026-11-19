@@ -761,7 +761,45 @@
       "favourite": "Add to favorites",
       "unfavourite": "Remove from favorites",
       "delete": "Move to trash",
-      "restore": "Restore"
+      "restore": "Restore",
+      "publish": "Publish"
+    },
+    "publish": {
+      "title": "Choose how to publish",
+      "subtitle": "Social media for organic reach, ads for paid campaigns",
+      "unavailable": "Emails, blogs and visuals without media can't be published. Select an image or video.",
+      "social": {
+        "title": "Post on social media",
+        "description": "Share your visual to your social accounts",
+        "multiDescription": "Publish {count} visuals as one carousel"
+      },
+      "ads": {
+        "title": "Launch ads",
+        "description": "Turn your visual into a paid campaign",
+        "multiDescription": "Launch {count} separate ad variants (one visual per ad, not a Meta carousel)",
+        "selectionLimit": "Ads support up to {max} creatives. Deselect a few to launch ads.",
+        "unsupported": "Ads only use images or videos."
+      },
+      "channels": {
+        "title": "Channels and formats",
+        "subtitle": "Select which social media channels and formats you would like to post",
+        "subtitleCarousel": "Publishing {count} visuals as one carousel",
+        "platforms": "Platforms",
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "connect": "Connect accounts",
+        "postType": "Post type",
+        "noFormat": "No supported format for this media on {name}",
+        "noCommonFormat": "No format works for every selected platform. Remove one."
+      },
+      "carousel": {
+        "noneEligible": "None of the {count} selected visuals can go in a carousel",
+        "someSkipped": "{skipped} of {total} visuals will be skipped"
+      },
+      "back": "Back",
+      "create": "Create for review",
+      "created": "{count, plural, one {Post ready for review} other {# posts ready for review}}",
+      "review": "Check the caption and date before approving."
     },
     "editRequest": "I want to edit this Library item ({id}). What changes do you suggest?",
     "translateRequest": "I want to translate this Library item ({id}). Ask me which language.",
@@ -776,7 +814,8 @@
       "delete": "Delete",
       "confirmDelete": "Move {count, plural, one {# item} other {# items}} to trash?",
       "cancel": "Cancel",
-      "restore": "Restore"
+      "restore": "Restore",
+      "publish": "Publish"
     },
     "trash": {
       "empty": "Empty trash",
