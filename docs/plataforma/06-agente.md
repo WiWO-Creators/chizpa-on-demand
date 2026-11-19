@@ -98,6 +98,7 @@ Directas en el prompt (siempre disponibles):
 | `edit_video` · `add_video_captions` | Encola | por segundo |
 | `generate_email {request, html?}` · `generate_blog` | Genera y guarda el asset | 1 |
 | `connect_account {platform}` | Emite el widget `connect` | 0 |
+| `save_brand_memory {memory ≤1000, scope}` · `search_brand_memories {query?, scope?, limit}` · `list_brand_memories` · `update_brand_memory` · `delete_brand_memory` | Implementado: memoria de marca por ámbito (general, image, video, email, newsletter, social, ads, seo), máximo 200 por marca. La búsqueda acepta palabras y alternativas con `OR`. Las 20 más recientes van al prompt como datos de referencia; el usuario las edita en Brand DNA → Memoria | 0 |
 | `search_documentation` · `get_doc_page` | Docs de ayuda de Chizpa | 0 |
 | `search_tools` · `call_tool` | Descubrimiento perezoso del resto | — |
 
@@ -107,7 +108,7 @@ crear y editar posts, Meta Ads (`list_ad_campaigns`, `get_ads_stats`,
 revisar en el wizard y nunca lanza), SEO
 (`generate/get/schedule/cancel_seo_article`, `get_seo_context`), tareas
 (`create/update/list_scheduled_tasks`, `list_scheduled_task_executions`),
-memoria de marca (CRUD por scope), `get_integrations`, `disconnect_account`,
+`get_integrations`, `disconnect_account`,
 competidores.
 
 **Mejora sobre Holo**: Holo no tiene tools de creación de posts aunque su prompt

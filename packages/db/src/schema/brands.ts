@@ -142,7 +142,7 @@ export const brandMemories = pgTable(
       .notNull()
       .references(() => brands.id, { onDelete: "cascade" }),
     scope: text("scope")
-      .$type<"images" | "video" | "email" | "newsletter" | "social" | "ads" | "seo" | "general">()
+      .$type<"image" | "video" | "email" | "newsletter" | "social" | "ads" | "seo" | "general">()
       .notNull()
       .default("general"),
     content: text("content").notNull(),

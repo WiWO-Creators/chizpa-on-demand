@@ -1547,7 +1547,32 @@
       "visual": "Visual identity",
       "voice": "Voice & audience",
       "strategy": "Strategy",
-      "products": "Products"
+      "products": "Products",
+      "memory": "Memory"
+    },
+    "memory": {
+      "hint": "Lasting preferences Chizpita keeps in mind when creating. It also saves them from the chat when you ask it to remember something.",
+      "label": "Memory",
+      "placeholder": "E.g. in newsletters, we call subscribers “members”.",
+      "scope": "Scope",
+      "add": "Add",
+      "save": "Save",
+      "edit": "Edit memory",
+      "delete": "Delete memory",
+      "list": "Saved memories",
+      "loading": "Loading memories",
+      "error": "We couldn't load the memories.",
+      "empty": "No memories saved yet.",
+      "scopes": {
+        "general": "General",
+        "image": "Images",
+        "video": "Video",
+        "email": "Email",
+        "newsletter": "Newsletter",
+        "social": "Social",
+        "ads": "Ads",
+        "seo": "SEO"
+      }
     },
     "contentLanguages": {
       "es": "Spanish",

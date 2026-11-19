@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { IdentitySection } from "@/components/brand-dna/identity-section";
+import { MemorySection } from "@/components/brand-dna/memory-section";
 import { ScoreCard } from "@/components/brand-dna/score-card";
 import { SectionCard } from "@/components/brand-dna/section-card";
 import { TextSection } from "@/components/brand-dna/text-sections";
@@ -62,6 +63,9 @@ export function BrandDnaPage({ initial }: { initial: BrandDnaView }) {
           ) : null}
         </SectionCard>
       ))}
+      <SectionCard title={t("sections.memory")}>
+        <MemorySection brandId={view.brand.id} />
+      </SectionCard>
     </div>
   );
 }

@@ -295,6 +295,15 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(job?.data.referenceAssetIds).toEqual([photo!.id]);
   });
 
+  it("guarda una memoria de marca con su ámbito", async () => {
+    const auth = await token(brandId, teamId);
+    await post(`/v1/brands/${brandId}/threads`, { text: "Recuerda que en newsletters llamamos miembros a los suscriptores", attachments: [] }, auth);
+    const rows = await db.select().from(schema.brandMemories).where(eq(schema.brandMemories.brandId, brandId));
+    expect(rows).toEqual([expect.objectContaining({ scope: "newsletter", content: "en newsletters llamamos miembros a los suscriptores" })]);
+    const { events } = await post(`/v1/brands/${brandId}/threads`, { text: "Hola", attachments: [] }, auth);
+    expect(events.at(-1)).toMatchObject({ data: { status: "idle" } });
+  });
+
   it("rechaza un segundo turno simultáneo, tokens inválidos y otras marcas", async () => {
     const auth = await token(brandId, teamId);
     const created = await post(`/v1/brands/${brandId}/threads`, { text: "Hola", attachments: [] }, auth);

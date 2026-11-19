@@ -42,6 +42,11 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const assetIds = lower.match(UUID_PATTERN) ?? [];
   const task = TASK_PATTERN.exec(text);
   if (task) return { toolName: "create_scheduled_task", input: { name: task[1], cronExpression: task[2], prompt: task[3]!.trim() } };
+  const remember = /^(?:recuerda que|remember that)\s+(.+)/i.exec(text.trim());
+  if (remember) {
+    const scope = /\bnewsletter/.test(lower) ? "newsletter" : "general";
+    return { toolName: "save_brand_memory", input: { memory: remember[1], scope } };
+  }
   if (/(pídeme|ask me for)\b/.test(lower)) {
     const assetType = /\b(video|vídeo)/.test(lower) ? "video" : "image";
     return { toolName: "ask_user_for_assets", input: { message: "Adjunta lo que quieres que use como referencia.", assetType, max: 3 } };

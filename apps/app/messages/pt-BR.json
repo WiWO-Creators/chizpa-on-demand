@@ -1556,7 +1556,32 @@
       "visual": "Identidade visual",
       "voice": "Voz e público",
       "strategy": "Estratégia",
-      "products": "Produtos"
+      "products": "Produtos",
+      "memory": "Memória"
+    },
+    "memory": {
+      "hint": "Preferências duradouras que a Chizpita considera ao criar. Ela também as salva pelo chat quando você pede para lembrar algo.",
+      "label": "Memória",
+      "placeholder": "Ex.: nas newsletters, chamamos os assinantes de «membros».",
+      "scope": "Escopo",
+      "add": "Adicionar",
+      "save": "Salvar",
+      "edit": "Editar memória",
+      "delete": "Apagar memória",
+      "list": "Memórias salvas",
+      "loading": "Carregando memórias",
+      "error": "Não foi possível carregar as memórias.",
+      "empty": "Ainda não há memórias salvas.",
+      "scopes": {
+        "general": "Geral",
+        "image": "Imagens",
+        "video": "Vídeo",
+        "email": "Email",
+        "newsletter": "Newsletter",
+        "social": "Redes",
+        "ads": "Ads",
+        "seo": "SEO"
+      }
     },
     "contentLanguages": {
       "es": "Espanhol",

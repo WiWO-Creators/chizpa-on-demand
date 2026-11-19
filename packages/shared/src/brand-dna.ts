@@ -260,3 +260,34 @@ export const competitorSchema = z.object({
 });
 export type CompetitorInput = z.infer<typeof competitorSchema>;
 export const competitorUpdateSchema = competitorSchema.partial();
+
+/* ---------- Memoria de marca ---------- */
+
+/** Ámbitos de una memoria: a qué tipo de contenido aplica. */
+export const MEMORY_SCOPES = ["general", "image", "video", "email", "newsletter", "social", "ads", "seo"] as const;
+export type MemoryScope = (typeof MEMORY_SCOPES)[number];
+export const MEMORY_MAX_CHARS = 1_000;
+/** Tope de memorias por marca, para que el prompt no crezca sin límite. */
+export const MEMORY_MAX_PER_BRAND = 200;
+
+export const memoryInputSchema = z.object({
+  memory: z.string().trim().min(1).max(MEMORY_MAX_CHARS),
+  scope: z.enum(MEMORY_SCOPES).default("general"),
+});
+export type MemoryInput = z.infer<typeof memoryInputSchema>;
+
+export const memorySearchSchema = z.object({
+  query: z.string().trim().min(1).max(200).optional(),
+  scope: z.enum(MEMORY_SCOPES).optional(),
+  limit: z.number().int().min(1).max(10).default(5),
+});
+export type MemorySearch = z.infer<typeof memorySearchSchema>;
+
+/** Memoria tal como la ven la UI y el agente. */
+export interface MemoryView {
+  id: string;
+  scope: MemoryScope;
+  memory: string;
+  createdAt: string;
+  updatedAt: string;
+}

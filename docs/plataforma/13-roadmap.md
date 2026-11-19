@@ -88,7 +88,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 2. ~~**Adjuntos en el chat** y `ask_user_for_assets`~~ (hecho): clip del
    composer con subida o selección de la Library, validación por marca en el
    agente y widget `assets.request` (ver [06](06-agente.md)).
-3. **Memoria de marca** (tabla y tools CRUD por scope).
+3. ~~**Memoria de marca**~~ (hecho): tools CRUD por ámbito, memorias en el
+   prompt como datos de referencia y sección Memoria en Brand DNA con API
+   `/api/brands/{id}/memories` (ver [06](06-agente.md)).
 4. **Library**: Publicar individual y masivo, editar en chat en lote, blog en
    DOCX y HTML real.
 5. **Tools faltantes**: `update_social_post`, `get_integrations`,

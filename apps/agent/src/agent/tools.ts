@@ -41,6 +41,7 @@ import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { AgentDeps } from "../deps";
 import { adsTools } from "./ads-tools";
+import { memoryTools } from "./memory-tools";
 import type { BrandContext } from "./prompt";
 import { urlTools } from "./url-tools";
 
@@ -298,7 +299,7 @@ const dnaUpdateSchema = z
  * resultado de la tool, para que el modelo pueda explicarlos o corregirlos.
  * @param run Operación.
  */
-async function domainResult<T>(run: () => Promise<T>): Promise<T | { status: "error"; code: string; message: string }> {
+export async function domainResult<T>(run: () => Promise<T>): Promise<T | { status: "error"; code: string; message: string }> {
   try {
     return await run();
   } catch (error) {
@@ -567,6 +568,7 @@ export function createTools(ctx: TurnContext): ToolSet {
     ...scheduledTaskTools(ctx),
     ...adsTools(ctx),
     ...urlTools(ctx),
+    ...memoryTools(ctx),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
       inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),
