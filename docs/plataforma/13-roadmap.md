@@ -116,7 +116,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    de destino tras el OAuth social, OAuth de WordPress.com con token por sitio y
    app de Shopify con verificación HMAC y selector de blog; el formulario manual
    sigue como alternativa).
-9. **Menores**: límites por plataforma en Socials, estadísticas de Workspace (nivel, racha, ahorro), primer hilo
+9. **Menores**: ~~límites por plataforma en Socials~~ (hecho: caption y piezas por
+   red en `SOCIAL_PLATFORM_LIMITS`, validados en esquemas, edición y diálogo de
+   publicar), estadísticas de Workspace (nivel, racha, ahorro), primer hilo
    guiado por pilar, puntaje de calidad por producto, revisión de email por
    prompt.
 

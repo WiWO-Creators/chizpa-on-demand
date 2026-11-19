@@ -812,7 +812,8 @@
         "connect": "Conectar contas",
         "postType": "Formato",
         "noFormat": "{name} não aceita este conteúdo",
-        "noCommonFormat": "Nenhum formato serve para todas as redes escolhidas. Remova alguma."
+        "noCommonFormat": "Nenhum formato serve para todas as redes escolhidas. Remova alguma.",
+        "tooManyMedia": "{name} aceita até {max} peças por post"
       },
       "carousel": {
         "noneEligible": "Nenhuma das {count} peças escolhidas pode entrar em um carrossel",
@@ -1103,6 +1104,8 @@
   },
   "socials": {
     "title": "Calendário",
+    "charactersCount": "{count}/{max} caracteres",
+    "captionTooLong": "{count}/{max}: passa do limite do {name}",
     "loading": "Carregando posts",
     "create": "Criar posts sociais",
     "createRequest": "Me ajude a planejar e criar posts para minhas redes sociais.",

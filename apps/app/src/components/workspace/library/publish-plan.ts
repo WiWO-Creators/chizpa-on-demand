@@ -5,6 +5,7 @@ import {
   mediaKindOf,
   type PublishMediaKind,
   postTypesFor,
+  SOCIAL_PLATFORM_LIMITS,
   SOCIAL_PLATFORMS,
   type SocialPlatform,
 } from "@chizpa/shared";
@@ -76,19 +77,36 @@ export function publishPlan(assets: readonly PublishAsset[]): PublishPlan {
 }
 
 /**
+ * Indica si la red acepta la media y la cantidad de piezas.
+ * @param platform Red.
+ * @param kind Media del post.
+ * @param mediaCount Piezas del post.
+ */
+export const platformAccepts = (
+  platform: SocialPlatform,
+  kind: PublishMediaKind,
+  mediaCount: number,
+) =>
+  postTypesFor(platform, kind).length > 0 &&
+  mediaCount <= SOCIAL_PLATFORM_LIMITS[platform].maxMedia;
+
+/**
  * Redes preseleccionadas: las conectadas que aceptan la media o, si no hay,
  * Instagram cuando la admite.
  * @param kind Media del post.
  * @param connected Redes con cuenta conectada.
+ * @param mediaCount Piezas del post.
  */
 export function defaultPlatforms(
   kind: PublishMediaKind,
   connected: readonly SocialPlatform[],
+  mediaCount = 1,
 ): SocialPlatform[] {
   const usable = SOCIAL_PLATFORMS.filter(
     (platform) =>
-      connected.includes(platform) && postTypesFor(platform, kind).length > 0,
+      connected.includes(platform) &&
+      platformAccepts(platform, kind, mediaCount),
   );
   if (usable.length) return usable;
-  return postTypesFor("instagram", kind).length ? ["instagram"] : [];
+  return platformAccepts("instagram", kind, mediaCount) ? ["instagram"] : [];
 }

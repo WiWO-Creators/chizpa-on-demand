@@ -15,6 +15,7 @@ import { ConfirmDelete } from "../calendar/confirm-delete";
 import { useChat } from "../chat/chat-context";
 import { useWorkspace } from "../context";
 import { useErrorMessage } from "../settings/use-error-message";
+import { CaptionCounter, captionFits } from "./caption-counter";
 import { PlatformIcon } from "./platform-icon";
 import { RescheduleForm } from "./reschedule-form";
 import { type SocialPostView, usePostActions } from "./use-socials";
@@ -108,15 +109,17 @@ function CaptionCard({
         className="w-full resize-y rounded-lg border border-border bg-card p-2 text-sm outline-none focus-visible:border-primary"
       />
       <div className="flex items-center justify-end gap-2">
-        <span className="mr-auto text-xs text-muted-foreground">
-          {draft.length}/{CAPTION_MAX_CHARS}
-        </span>
+        <CaptionCounter
+          caption={draft}
+          platforms={[post.platform]}
+          className="mr-auto"
+        />
         <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
           {t("cancel")}
         </Button>
         <Button
           size="sm"
-          disabled={pending}
+          disabled={pending || !captionFits(draft, [post.platform])}
           onClick={() => onSave(draft, () => setDraft(null))}
         >
           {t("save")}

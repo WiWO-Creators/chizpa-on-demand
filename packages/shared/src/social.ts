@@ -43,10 +43,86 @@ export type SocialPostStatusValue = (typeof SOCIAL_POST_STATUSES)[number];
 /** Estados en los que el post todavía se puede editar. */
 export const EDITABLE_POST_STATUSES: readonly SocialPostStatusValue[] = ["draft", "needs_review", "failed"];
 
-/** Largo máximo del caption (límite de Instagram). */
-export const CAPTION_MAX_CHARS = 2_200;
+/** Tope absoluto del caption (el de Facebook); cada red tiene el suyo en `SOCIAL_PLATFORM_LIMITS`. */
+export const CAPTION_MAX_CHARS = 63_206;
 /** Imágenes o videos por post. */
 export const MAX_POST_ASSETS = 10;
+
+/** Cómo cuenta cada red el largo del caption. */
+export type CaptionMeasure = "characters" | "x_weighted" | "utf8_bytes";
+
+/** Límites de cada red: largo del caption, piezas por post y forma de contar. */
+export const SOCIAL_PLATFORM_LIMITS: Record<SocialPlatform, { captionLimit: number; maxMedia: number; measure: CaptionMeasure }> = {
+  instagram: { captionLimit: 2_200, maxMedia: 10, measure: "characters" },
+  facebook: { captionLimit: 63_206, maxMedia: 10, measure: "characters" },
+  tiktok: { captionLimit: 2_200, maxMedia: 35, measure: "characters" },
+  linkedin: { captionLimit: 3_000, maxMedia: 20, measure: "characters" },
+  x: { captionLimit: 280, maxMedia: 4, measure: "x_weighted" },
+  youtube: { captionLimit: 5_000, maxMedia: 1, measure: "utf8_bytes" },
+  threads: { captionLimit: 500, maxMedia: 20, measure: "characters" },
+  pinterest: { captionLimit: 500, maxMedia: 5, measure: "characters" },
+};
+
+/** En X cada enlace cuenta como 23 caracteres, sin importar su largo. */
+const X_URL_WEIGHT = 23;
+const X_URL = /https?:\/\/\S+/g;
+
+/**
+ * Peso de un carácter en X: 1 para alfabetos latinos y puntuación común,
+ * 2 para el resto (CJK, emoji).
+ * @param codePoint Punto de código.
+ */
+function xCharWeight(codePoint: number): number {
+  const light =
+    codePoint <= 0x10ff ||
+    (codePoint >= 0x2000 && codePoint <= 0x200d) ||
+    (codePoint >= 0x2010 && codePoint <= 0x201f) ||
+    (codePoint >= 0x2032 && codePoint <= 0x2037);
+  return light ? 1 : 2;
+}
+
+/**
+ * Largo del caption como lo cuenta la red.
+ * @param text Caption.
+ * @param platform Red.
+ */
+export function captionLength(text: string, platform: SocialPlatform): number {
+  const { measure } = SOCIAL_PLATFORM_LIMITS[platform];
+  if (measure === "utf8_bytes") return new TextEncoder().encode(text).length;
+  if (measure === "characters") return [...text].length;
+  let urls = 0;
+  const rest = text.replace(X_URL, () => {
+    urls += 1;
+    return "";
+  });
+  return urls * X_URL_WEIGHT + [...rest].reduce((sum, char) => sum + xCharWeight(char.codePointAt(0)!), 0);
+}
+
+/**
+ * Primera red cuyo límite no cumple el post (caption o cantidad de piezas).
+ * @param platforms Redes destino.
+ * @param caption Caption.
+ * @param mediaCount Piezas del post.
+ * @returns La red y el motivo, o `null` si cabe en todas.
+ */
+export function platformLimitIssue(
+  platforms: readonly SocialPlatform[],
+  caption: string,
+  mediaCount: number,
+): { platform: SocialPlatform; reason: "caption" | "media" } | null {
+  for (const platform of platforms) {
+    const limits = SOCIAL_PLATFORM_LIMITS[platform];
+    if (captionLength(caption, platform) > limits.captionLimit) return { platform, reason: "caption" };
+    if (mediaCount > limits.maxMedia) return { platform, reason: "media" };
+  }
+  return null;
+}
+
+/** Mensaje de un límite incumplido, para errores de validación. */
+const limitMessage = (issue: NonNullable<ReturnType<typeof platformLimitIssue>>) =>
+  issue.reason === "caption"
+    ? `El caption supera el límite de ${issue.platform} (${SOCIAL_PLATFORM_LIMITS[issue.platform].captionLimit}).`
+    : `${issue.platform} admite hasta ${SOCIAL_PLATFORM_LIMITS[issue.platform].maxMedia} piezas por post.`;
 /** Anticipación mínima para programar un post. */
 export const MIN_SCHEDULE_LEAD_MS = 60_000;
 /** Rango máximo que devuelve el calendario (6 semanas + margen). */
@@ -67,6 +143,9 @@ export const createSocialPostSchema = z.object({
   caption: z.string().trim().max(CAPTION_MAX_CHARS).default(""),
   scheduledAt: z.iso.datetime({ offset: true }),
   assetIds: z.array(z.uuid()).min(1).max(MAX_POST_ASSETS),
+}).superRefine((value, ctx) => {
+  const issue = platformLimitIssue([value.platform], value.caption, value.assetIds.length);
+  if (issue) ctx.addIssue({ code: "custom", message: limitMessage(issue), path: [issue.reason === "caption" ? "caption" : "assetIds"] });
 });
 export type CreateSocialPostInput = z.infer<typeof createSocialPostSchema>;
 
@@ -162,5 +241,8 @@ export const publishFromLibrarySchema = z.object({
     .max(MAX_POST_ASSETS)
     .refine((list) => new Set(list).size === list.length, { message: "Assets repetidos" }),
   caption: z.string().trim().max(CAPTION_MAX_CHARS).default(""),
+}).superRefine((value, ctx) => {
+  const issue = platformLimitIssue(value.platforms, value.caption, value.assetIds.length);
+  if (issue) ctx.addIssue({ code: "custom", message: limitMessage(issue), path: [issue.reason === "caption" ? "caption" : "assetIds"] });
 });
 export type PublishFromLibraryInput = z.infer<typeof publishFromLibrarySchema>;

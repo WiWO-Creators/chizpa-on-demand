@@ -10,12 +10,14 @@ import { type Database, schema } from "@chizpa/db";
 import type { PublishResult } from "@chizpa/integrations";
 import {
   AppError,
+  captionLength,
   type CreateSocialPostInput,
   EDITABLE_POST_STATUSES,
   isSchedulable,
   mediaKindOf,
   postTypesFor,
   type PublishFromLibraryInput,
+  SOCIAL_PLATFORM_LIMITS,
   type SocialPlatform,
   type UpdateSocialPostInput,
 } from "@chizpa/shared";
@@ -211,11 +213,18 @@ export async function getPost(db: Database, brandId: string, postId: string): Pr
  * @param brandId Marca.
  * @param postId Post.
  * @param input Cambios.
- * @throws AppError SCHEDULE_IN_PAST si la fecha ya pasó; CONFLICT si ya no es editable.
+ * @throws AppError SCHEDULE_IN_PAST si la fecha ya pasó; VALIDATION si el caption supera el límite de la red; CONFLICT si ya no es editable.
  */
 export async function updatePost(db: Database, brandId: string, postId: string, input: UpdateSocialPostInput): Promise<PostWithRelations> {
   const current = await getPost(db, brandId, postId);
   if (input.scheduledAt && !isSchedulable(input.scheduledAt)) throw new AppError("SCHEDULE_IN_PAST", "Elige una fecha futura.");
+  const platform = current.post.platform as SocialPlatform;
+  const { captionLimit } = SOCIAL_PLATFORM_LIMITS[platform];
+  if (input.caption !== undefined && captionLength(input.caption, platform) > captionLimit) {
+    throw new AppError("VALIDATION", `El caption supera el límite de ${platform} (${captionLimit}).`, {
+      reason: "captionLimit",
+    });
+  }
   const editable = [...EDITABLE_POST_STATUSES, ...(input.caption === undefined ? (["scheduled"] as const) : [])];
   const [updated] = await db
     .update(socialPosts)

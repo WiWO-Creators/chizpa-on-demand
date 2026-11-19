@@ -4,6 +4,7 @@ import {
   commonPostTypes,
   type PublishMediaKind,
   postTypesFor,
+  SOCIAL_PLATFORM_LIMITS,
   SOCIAL_PLATFORMS,
   type SocialPlatform,
   type SocialPostType,
@@ -254,7 +255,8 @@ function ChannelsStep({
     .filter((account) => account.status === "connected")
     .map((account) => account.platform);
   const [picked, setPicked] = useState<SocialPlatform[] | null>(null);
-  const platforms = picked ?? defaultPlatforms(kind, connected);
+  const mediaCount = plan.socialIds.length;
+  const platforms = picked ?? defaultPlatforms(kind, connected, mediaCount);
   const options = commonPostTypes(platforms, kind);
   const [postType, setPostType] = useState<SocialPostType | null>(null);
   const effectiveType =
@@ -285,6 +287,9 @@ function ChannelsStep({
               key={platform}
               platform={platform}
               supported={postTypesFor(platform, kind).length > 0}
+              tooManyMedia={
+                mediaCount > SOCIAL_PLATFORM_LIMITS[platform].maxMedia
+              }
               connected={connected.includes(platform)}
               checked={platforms.includes(platform)}
               onToggle={() => toggle(platform)}
@@ -354,12 +359,14 @@ function ChannelsStep({
 function PlatformOption({
   platform,
   supported,
+  tooManyMedia,
   connected,
   checked,
   onToggle,
 }: {
   platform: SocialPlatform;
   supported: boolean;
+  tooManyMedia: boolean;
   connected: boolean;
   checked: boolean;
   onToggle: () => void;
@@ -367,12 +374,20 @@ function PlatformOption({
   const t = useTranslations("library.publish.channels");
   const tSocials = useTranslations("socials");
   const name = tSocials(`platforms.${platform}`);
+  const hint = !supported
+    ? t("noFormat", { name })
+    : tooManyMedia
+      ? t("tooManyMedia", {
+          name,
+          max: SOCIAL_PLATFORM_LIMITS[platform].maxMedia,
+        })
+      : t(connected ? "connected" : "notConnected");
   return (
     <li>
       <button
         type="button"
         aria-pressed={checked}
-        disabled={!supported}
+        disabled={!supported || tooManyMedia}
         onClick={onToggle}
         className={cn(
           "flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border p-2 text-left text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
@@ -382,11 +397,7 @@ function PlatformOption({
         <PlatformIcon platform={platform} size={24} />
         <span className="flex flex-col">
           <span className="font-semibold">{name}</span>
-          <span className="text-xs text-muted-foreground">
-            {supported
-              ? t(connected ? "connected" : "notConnected")
-              : t("noFormat", { name })}
-          </span>
+          <span className="text-xs text-muted-foreground">{hint}</span>
         </span>
       </button>
     </li>

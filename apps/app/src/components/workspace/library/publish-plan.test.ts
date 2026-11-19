@@ -59,4 +59,10 @@ describe("defaultPlatforms", () => {
   it("sin conexiones propone Instagram", () => {
     expect(defaultPlatforms("video", [])).toEqual(["instagram"]);
   });
+
+  it("descarta las redes que no admiten tantas piezas", () => {
+    expect(defaultPlatforms("carousel", ["x", "linkedin"], 6)).toEqual([
+      "linkedin",
+    ]);
+  });
 });

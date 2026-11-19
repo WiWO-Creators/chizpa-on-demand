@@ -803,7 +803,8 @@
         "connect": "Connect accounts",
         "postType": "Post type",
         "noFormat": "No supported format for this media on {name}",
-        "noCommonFormat": "No format works for every selected platform. Remove one."
+        "noCommonFormat": "No format works for every selected platform. Remove one.",
+        "tooManyMedia": "{name} allows up to {max} items per post"
       },
       "carousel": {
         "noneEligible": "None of the {count} selected visuals can go in a carousel",
@@ -1094,6 +1095,8 @@
   },
   "socials": {
     "title": "Calendar",
+    "charactersCount": "{count}/{max} characters",
+    "captionTooLong": "{count}/{max}: over the {name} limit",
     "loading": "Loading posts",
     "create": "Create social posts",
     "createRequest": "Help me plan and create posts for my social media.",
