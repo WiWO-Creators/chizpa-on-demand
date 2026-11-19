@@ -208,6 +208,21 @@ describe.skipIf(!url)("generación en el worker", () => {
     expect(held).toMatchObject({ status: "captured", amountHundredths: 835 });
   });
 
+  it("subtítulos: crea el video con el formato del original y rechaza orígenes ajenos", async () => {
+    const original = await generateVideo(deps.ai, { prompt: "Origen", aspectRatio: "9:16", durationSeconds: 5 });
+    files.set("cap/source.mp4", original.bytes);
+    const [source] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video", status: "ready", aspectRatio: "9:16", fileKey: "cap/source.mp4", durationMs: 5_000 }).returning();
+    const [asset, other] = await db.insert(schema.creativeAssets).values([0, 1].map(() => ({ brandId, teamId, assetType: "video" as const }))).returning();
+    await grant(db, { teamId, source: "topup", amountHundredths: 1_000, ref: `cap-${asset!.id}` });
+    const reservation = await reserve(db, { teamId, operation: "video_add_subtitles", ref: `asset:${asset!.id}` });
+    const job = { kind: "captions" as const, assetId: asset!.id, reservationId: reservation.id, teamId, brandId, threadId: null, itemId: null, sourceAssetId: source!.id, language: "es" };
+
+    await processVideo(deps, job);
+    const [ready] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, asset!.id));
+    expect(ready).toMatchObject({ status: "ready", mime: "video/mp4", aspectRatio: "9:16" });
+    await expect(processVideo(deps, { ...job, assetId: other!.id, sourceAssetId: crypto.randomUUID() })).rejects.toThrow("origen");
+  });
+
   it("AI UGC: genera el video del actor y rechaza productos de otra marca", async () => {
     const [asset] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video" }).returning();
     await grant(db, { teamId, source: "topup", amountHundredths: 1_200, ref: `ugc-${asset!.id}` });

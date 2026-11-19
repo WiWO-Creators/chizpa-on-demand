@@ -51,7 +51,16 @@ export type RequestKey =
   | "emailVariations"
   | "blog"
   | "urlToBlog"
-  | "blogVariations";
+  | "blogVariations"
+  | "customVersions"
+  | "firstLastFrame"
+  | "conceptVideo"
+  | "scriptsVideo"
+  | "videoVariations"
+  | "cloneVideo"
+  | "addCaptions"
+  | "cloneEmail"
+  | "blogFromPost";
 
 export const ASPECT_RATIO_OPTIONS = [
   { id: "square", ratio: "1:1" },
@@ -80,8 +89,6 @@ export interface ContentOption {
   /** El brief puede quedar vacío. */
   briefOptional?: boolean;
   briefMax?: number;
-  /** Aún no disponible: se muestra deshabilitada. */
-  soon?: boolean;
 }
 
 export const MAX_IMAGES = 4;
@@ -106,10 +113,28 @@ const videoFormat = {
   durations: VIDEO_DURATIONS,
 } as const;
 
-/** Métodos de Holo que todavía no tienen herramienta en el agente. */
-function soon(id: string, tab: ContentOption["tab"]): ContentOption {
-  return { id, tab, kind: tab, steps: [], request: tab, soon: true };
-}
+/** AI UGC: actor, formato, producto opcional y guion. */
+const ugcFlow = {
+  tab: "video",
+  kind: "video",
+  steps: ["actor", "videoFormat", "references", "brief"],
+  request: "ugc",
+  references: { min: 0, max: 1 },
+  ratios: ["story", "landscape"],
+  durations: UGC_DURATIONS,
+  briefMax: UGC_SCRIPT_MAX_CHARS,
+} as const satisfies Omit<ContentOption, "id">;
+
+/** Imagen a video: una imagen, formato y brief opcional. */
+const imageToVideoFlow = {
+  tab: "video",
+  kind: "video",
+  steps: ["references", "videoFormat", "brief"],
+  request: "imageToVideo",
+  references: ONE_IMAGE,
+  briefOptional: true,
+  ...videoFormat,
+} as const satisfies Omit<ContentOption, "id">;
 
 export const CONTENT_OPTIONS: readonly ContentOption[] = [
   {
@@ -129,17 +154,7 @@ export const CONTENT_OPTIONS: readonly ContentOption[] = [
     request: "video",
     ...videoFormat,
   },
-  {
-    id: "aiUgc",
-    tab: "video",
-    kind: "video",
-    steps: ["actor", "videoFormat", "references", "brief"],
-    request: "ugc",
-    references: { min: 0, max: 1 },
-    ratios: ["story", "landscape"],
-    durations: UGC_DURATIONS,
-    briefMax: UGC_SCRIPT_MAX_CHARS,
-  },
+  { id: "aiUgc", ...ugcFlow },
   {
     id: "createBlog",
     tab: "blog",
@@ -234,16 +249,7 @@ export const CONTENT_OPTIONS: readonly ContentOption[] = [
     request: "translate",
     source: "image",
   },
-  {
-    id: "imageToVideo",
-    tab: "video",
-    kind: "video",
-    steps: ["references", "videoFormat", "brief"],
-    request: "imageToVideo",
-    references: ONE_IMAGE,
-    briefOptional: true,
-    ...videoFormat,
-  },
+  { id: "imageToVideo", ...imageToVideoFlow },
   {
     id: "urlToVideo",
     tab: "video",
@@ -311,19 +317,89 @@ export const CONTENT_OPTIONS: readonly ContentOption[] = [
     request: "translate",
     source: "blog",
   },
-  soon("customVersions", "image"),
-  soon("cloneVideo", "video"),
-  soon("videoVariations", "video"),
-  soon("firstLastFrame", "video"),
-  soon("videoStudio", "video"),
-  soon("scriptsVideo", "video"),
-  soon("conceptVideo", "video"),
-  soon("addCaptions", "video"),
-  soon("talkingCharacters", "video"),
-  soon("animateActor", "video"),
-  soon("createCharacter", "video"),
-  soon("cloneEmail", "email"),
-  soon("blogFromPost", "blog"),
+  {
+    id: "customVersions",
+    tab: "image",
+    kind: "image",
+    steps: ["references", "format", "brief"],
+    request: "customVersions",
+    references: ONE_IMAGE,
+    ...imageFormat,
+  },
+  {
+    id: "cloneVideo",
+    tab: "video",
+    kind: "video",
+    steps: ["source", "videoFormat", "brief"],
+    request: "cloneVideo",
+    source: "video",
+    briefOptional: true,
+    ...videoFormat,
+  },
+  {
+    id: "videoVariations",
+    tab: "video",
+    kind: "video",
+    steps: ["source", "videoFormat", "brief"],
+    request: "videoVariations",
+    source: "video",
+    briefOptional: true,
+    ...videoFormat,
+  },
+  {
+    id: "firstLastFrame",
+    tab: "video",
+    kind: "video",
+    steps: ["references", "videoFormat", "brief"],
+    request: "firstLastFrame",
+    references: { min: 2, max: 2 },
+    briefOptional: true,
+    ...videoFormat,
+  },
+  { id: "videoStudio", ...imageToVideoFlow },
+  {
+    id: "scriptsVideo",
+    tab: "video",
+    kind: "video",
+    steps: ["videoFormat", "brief"],
+    request: "scriptsVideo",
+    ...videoFormat,
+  },
+  {
+    id: "conceptVideo",
+    tab: "video",
+    kind: "video",
+    steps: ["videoFormat", "brief"],
+    request: "conceptVideo",
+    ...videoFormat,
+  },
+  {
+    id: "addCaptions",
+    tab: "video",
+    kind: "video",
+    steps: ["source", "language"],
+    request: "addCaptions",
+    source: "video",
+  },
+  { id: "talkingCharacters", ...ugcFlow },
+  { id: "animateActor", ...ugcFlow },
+  { id: "createCharacter", ...ugcFlow },
+  {
+    id: "cloneEmail",
+    tab: "email",
+    kind: "email",
+    steps: ["url", "brief"],
+    request: "cloneEmail",
+    briefOptional: true,
+  },
+  {
+    id: "blogFromPost",
+    tab: "blog",
+    kind: "blog",
+    steps: ["url", "brief"],
+    request: "blogFromPost",
+    briefOptional: true,
+  },
 ];
 
 export const TRANSLATE_LANGUAGES = [
@@ -443,7 +519,6 @@ export function createRequest(
   option: ContentOption,
   state: WizardState,
 ): { key: RequestKey; values: Record<string, string | number> } {
-  if (option.soon) throw new Error("Método no disponible.");
   const missing = option.steps.find(
     (step) => !stepComplete(option, step, state),
   );

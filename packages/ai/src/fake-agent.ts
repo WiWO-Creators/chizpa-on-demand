@@ -77,6 +77,10 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
     const platform = /\b(facebook|tiktok|linkedin|threads|pinterest|youtube)\b/.exec(lower)?.[1] ?? "instagram";
     return { toolName: "create_social_post", input: { platform, postType: "feed", caption: text.replace(UUID_PATTERN, "").trim(), scheduledAt, assetIds } };
   }
+  if (/(subt[ií]tulos|captions)/.test(lower) && assetIds[0]) {
+    const language = Object.entries(FAKE_LANGUAGE_WORDS).find(([, pattern]) => pattern.test(lower))?.[0] ?? "es";
+    return { toolName: "add_captions", input: { assetId: assetIds[0], language } };
+  }
   if (/\b(traduce|translate)/.test(lower) && assetIds[0]) {
     const language = Object.entries(FAKE_LANGUAGE_WORDS).find(([, pattern]) => pattern.test(lower))?.[0] ?? "en";
     return { toolName: "translate_asset", input: { assetId: assetIds[0], language } };
@@ -95,7 +99,8 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   if (/\b(video|vídeo|reel)/.test(lower)) {
     const aspectRatio = /\b(1:1|9:16|16:9)\b/.exec(lower)?.[1] ?? "9:16";
     const durationSeconds = /\b10\s*(s|seg|segundos|seconds)\b/.test(lower) ? 10 : 5;
-    return { toolName: "generate_video", input: { prompt: text, aspectRatio, durationSeconds, ...(assetIds[0] ? { imageAssetId: assetIds[0] } : {}) } };
+    const frames = { ...(assetIds[0] ? { imageAssetId: assetIds[0] } : {}), ...(assetIds[1] ? { lastImageAssetId: assetIds[1] } : {}) };
+    return { toolName: "generate_video", input: { prompt: text, aspectRatio, durationSeconds, ...frames } };
   }
   if (/\b(imagen|imágenes|image|images|foto|photo)/.test(lower)) {
     const ratio = /\b(1:1|4:5|9:16|16:9)\b/.exec(lower)?.[1] ?? (/historia|story/.test(lower) ? "9:16" : "1:1");

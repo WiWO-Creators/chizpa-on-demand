@@ -1,5 +1,6 @@
-/** Generación, AI UGC y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
+/** Generación, AI UGC, subtítulos y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
 import {
+  captionVideo,
   type GeneratedVideo,
   generateUgcVideo,
   generateVideo,
@@ -11,7 +12,7 @@ import {
   type VideoDuration,
 } from "@chizpa/ai";
 import { schema } from "@chizpa/db";
-import type { VideoGenerateJob, VideoJob, VideoTranslateJob, VideoUgcJob } from "@chizpa/jobs";
+import type { VideoCaptionsJob, VideoGenerateJob, VideoJob, VideoTranslateJob, VideoUgcJob } from "@chizpa/jobs";
 import { UGC_ASPECT_RATIOS, UGC_DURATIONS, type UgcAspectRatio, ugcActor } from "@chizpa/shared";
 import { assetKey } from "@chizpa/storage";
 import { and, eq } from "drizzle-orm";
@@ -102,14 +103,40 @@ async function storeVideo(deps: WorkerDeps, job: VideoJob, video: GeneratedVideo
  */
 async function dubVideo(deps: WorkerDeps, job: VideoTranslateJob, signal?: AbortSignal) {
   if (!isTranslationLanguage(job.language)) throw new Error(`Idioma no soportado: ${job.language}`);
+  const source = await loadBrandVideo(deps, job.brandId, job.sourceAssetId);
+  const video = await translateVideo(deps.ai, { ...source, language: job.language }, signal);
+  return storeVideo(deps, job, video, source.aspectRatio);
+}
+
+/**
+ * Agrega subtítulos a un video listo de la misma marca.
+ * @param deps Dependencias.
+ * @param job Job de subtítulos.
+ * @param signal Cancelación.
+ * @throws Error si el video de origen no está disponible.
+ */
+async function captionBrandVideo(deps: WorkerDeps, job: VideoCaptionsJob, signal?: AbortSignal) {
+  const source = await loadBrandVideo(deps, job.brandId, job.sourceAssetId);
+  const video = await captionVideo(deps.ai, { ...source, language: job.language }, signal);
+  return storeVideo(deps, job, video, source.aspectRatio);
+}
+
+/**
+ * Ubica un video de origen de la misma marca para el proveedor.
+ * @param deps Dependencias.
+ * @param brandId Marca del job.
+ * @param assetId Video de origen.
+ * @returns URL firmada, descarga diferida y formato.
+ * @throws Error si el video no existe, es de otra marca o no tiene archivo.
+ */
+async function loadBrandVideo(deps: WorkerDeps, brandId: string, assetId: string) {
   const [source] = await deps.db
     .select({ fileKey: creativeAssets.fileKey, aspectRatio: creativeAssets.aspectRatio })
     .from(creativeAssets)
-    .where(and(eq(creativeAssets.id, job.sourceAssetId), eq(creativeAssets.brandId, job.brandId), eq(creativeAssets.assetType, "video")));
+    .where(and(eq(creativeAssets.id, assetId), eq(creativeAssets.brandId, brandId), eq(creativeAssets.assetType, "video")));
   const fileKey = source?.fileKey;
   if (!fileKey) throw new Error("El video de origen no está disponible.");
-  const video = await translateVideo(deps.ai, { videoUrl: await deps.storage.url(fileKey), loadSource: () => deps.storage.get(fileKey), language: job.language }, signal);
-  return storeVideo(deps, job, video, source.aspectRatio);
+  return { videoUrl: await deps.storage.url(fileKey), loadSource: () => deps.storage.get(fileKey), aspectRatio: source.aspectRatio };
 }
 
 /**
@@ -127,10 +154,15 @@ export async function processVideo(deps: WorkerDeps, job: VideoJob, signal?: Abo
     await runGeneration(deps, job, () => ugcVideo(deps, job, signal));
     return;
   }
+  if (job.kind === "captions") {
+    await runGeneration(deps, job, () => captionBrandVideo(deps, job, signal));
+    return;
+  }
   const { aspectRatio, durationSeconds } = videoFormat(job);
   await runGeneration(deps, job, async () => {
     const image = await loadBrandImage(deps, job.brandId, job.imageAssetId, "La imagen inicial no está disponible.");
-    const video = await generateVideo(deps.ai, { prompt: job.prompt, aspectRatio, durationSeconds, image }, signal);
+    const lastImage = image ? await loadBrandImage(deps, job.brandId, job.lastImageAssetId ?? null, "La imagen final no está disponible.") : undefined;
+    const video = await generateVideo(deps.ai, { prompt: job.prompt, aspectRatio, durationSeconds, image, lastImage }, signal);
     return storeVideo(deps, job, video, aspectRatio);
   });
 }

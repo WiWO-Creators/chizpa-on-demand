@@ -18,6 +18,10 @@ export interface VideoConfig {
   falKey: string | null;
   textModel: string;
   imageModel: string;
+  /** Imagen inicial y final (transición entre dos escenas). */
+  framesModel: string;
+  /** Subtítulos automáticos sobre un video existente. */
+  captionsModel: string;
   /** Traducción con doblaje y lip sync de un video existente. */
   translateModel: string;
   /** AI UGC: persona hablando a cámara con audio (texto, o con la imagen del producto). */
@@ -57,6 +61,8 @@ const DEFAULTS = {
   image: "openai:gpt-image-1",
   videoText: "fal-ai/kling-video/v2.1/master/text-to-video",
   videoImage: "fal-ai/kling-video/v2.1/standard/image-to-video",
+  videoFrames: "fal-ai/kling-video/v2.1/pro/image-to-video",
+  videoCaptions: "fal-ai/workflow-utilities/auto-subtitle",
   videoTranslate: "fal-ai/heygen/v2/translate/precision",
   videoUgc: "fal-ai/veo3/fast",
   videoUgcImage: "fal-ai/veo3/fast/image-to-video",
@@ -89,6 +95,8 @@ export function aiConfig(env: Record<string, string | undefined> = process.env):
       falKey: env.FAL_KEY || null,
       textModel: env.VIDEO_MODEL ?? DEFAULTS.videoText,
       imageModel: env.VIDEO_IMAGE_MODEL ?? DEFAULTS.videoImage,
+      framesModel: env.VIDEO_FRAMES_MODEL ?? DEFAULTS.videoFrames,
+      captionsModel: env.VIDEO_CAPTIONS_MODEL ?? DEFAULTS.videoCaptions,
       translateModel: env.VIDEO_TRANSLATE_MODEL ?? DEFAULTS.videoTranslate,
       ugcModel: env.VIDEO_UGC_MODEL ?? DEFAULTS.videoUgc,
       ugcImageModel: env.VIDEO_UGC_IMAGE_MODEL ?? DEFAULTS.videoUgcImage,

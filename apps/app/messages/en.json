@@ -502,7 +502,6 @@
     },
     "bannerTitle": "Stay on brand",
     "bannerBody": "Consistent, high-quality content, every time.",
-    "soon": "Soon",
     "options": {
       "createImage": {
         "title": "Create image",
@@ -687,6 +686,7 @@
     },
     "languages": {
       "label": "Target language",
+      "spokenLabel": "Language spoken in the video",
       "es": "Spanish",
       "en": "English",
       "pt": "Portuguese",
@@ -764,7 +764,16 @@
       "emailVariations": "Create a variation of the email {source}{brief, select, none {.} other {: {brief}}}",
       "blog": "Write a blog article{brief, select, none {.} other {: {brief}}}",
       "urlToBlog": "Read {url} and write a blog article based on that page{brief, select, none {.} other {: {brief}}}",
-      "blogVariations": "Create a variation of the blog article {source}{brief, select, none {.} other {: {brief}}}"
+      "blogVariations": "Create a variation of the blog article {source}{brief, select, none {.} other {: {brief}}}",
+      "customVersions": "Create {count} custom {count, plural, one {version} other {versions}} in {ratio} format of {references, select, none {} other {this Library image ({references})}}{imageUrls, select, none {} other { this product image, which you must save to the Library first ({imageUrls})}}, each tailored to a different audience{brief, select, none {.} other {: {brief}}}",
+      "firstLastFrame": "Create a {duration}s video in {ratio} format with a smooth transition between two scenes: the first image is the first frame and the second is the last frame{references, select, none {} other { (Library images: {references})}}{imageUrls, select, none {} other { (product images, which you must save to the Library first: {imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "conceptVideo": "Create a {duration}s concept video in {ratio} format with a bold, creative idea{brief, select, none {.} other {: {brief}}}",
+      "scriptsVideo": "Create a ready-to-publish {duration}s marketing video in {ratio} format from this script: \"{brief}\"",
+      "videoVariations": "Create a {duration}s variation of the video {source} in {ratio} format: use its prompt as a base and change the creative angle{brief, select, none {.} other {: {brief}}}",
+      "cloneVideo": "Clone the video {source} for my brand, {duration}s in {ratio} format: keep its structure and pacing with my products and style{brief, select, none {.} other {: {brief}}}",
+      "addCaptions": "Add captions to the video {source}; the spoken language is {language, select, es {Spanish} en {English} pt {Portuguese} fr {French} de {German} it {Italian} ja {Japanese} ko {Korean} other {other}} ({language}).",
+      "cloneEmail": "Read {url}, a reference email, and recreate its structure and style for my brand{brief, select, none {.} other {: {brief}}}",
+      "blogFromPost": "Read {url} and write an original blog article inspired by that post, in my brand's voice and without copying the text{brief, select, none {.} other {: {brief}}}"
     }
   },
   "library": {

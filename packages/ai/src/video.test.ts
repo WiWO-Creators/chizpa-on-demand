@@ -25,6 +25,13 @@ describe("fal", () => {
     const body = falVideoBody({ prompt: "x", aspectRatio: "1:1", durationSeconds: 5, image: new Uint8Array([1, 2]) });
     expect(body.image_url).toBe("data:image/png;base64,AQI=");
     expect(body).not.toHaveProperty("aspect_ratio");
+    expect(body).not.toHaveProperty("tail_image_url");
+  });
+
+  it("agrega el frame final solo cuando hay imagen inicial", () => {
+    const last = new Uint8Array([3]);
+    expect(falVideoBody({ prompt: "x", aspectRatio: "9:16", durationSeconds: 5, image: new Uint8Array([1]), lastImage: last }).tail_image_url).toBe("data:image/png;base64,Aw==");
+    expect(falVideoBody({ prompt: "x", aspectRatio: "9:16", durationSeconds: 5, lastImage: last })).not.toHaveProperty("tail_image_url");
   });
 
   it("encola, consulta el estado y descarga el resultado", async () => {

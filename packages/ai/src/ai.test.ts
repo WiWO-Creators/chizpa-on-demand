@@ -37,6 +37,12 @@ describe("modelo falso", () => {
       toolName: "create_scheduled_task",
       input: { name: "Posts semanales", cronExpression: "0 9 * * 1", prompt: "Crea una imagen del latte" },
     });
+    expect(fakeToolChoice(`Agrega subtítulos en inglés al video ${assetId}.`)).toEqual({ toolName: "add_captions", input: { assetId, language: "en" } });
+    const lastId = "0190f3a2-1111-7000-8000-000000000002";
+    expect(fakeToolChoice(`Crea un video de transición entre ${assetId} y ${lastId}`)).toMatchObject({
+      toolName: "generate_video",
+      input: { imageAssetId: assetId, lastImageAssetId: lastId },
+    });
     expect(fakeToolChoice(`Arma un anuncio con ${assetId}`)).toMatchObject({ toolName: "create_ad_draft", input: { assetIds: [assetId] } });
     expect(fakeToolChoice("¿Cómo van mis campañas?")).toMatchObject({ toolName: "list_ad_campaigns", input: { days: 7 } });
     expect(fakeToolChoice("hola")).toBeNull();

@@ -24,13 +24,12 @@ function state(id: string, patch: Partial<WizardState>): WizardState {
 }
 
 describe("catálogo", () => {
-  it("tiene ids únicos y pasos solo en los métodos disponibles", () => {
+  it("tiene los 36 métodos de Holo con ids únicos y pasos", () => {
     const all = CONTENT_OPTIONS.map((item) => item.id);
     expect(new Set(all).size).toBe(all.length);
+    expect(all).toHaveLength(36);
     for (const item of CONTENT_OPTIONS)
-      expect(item.soon ? item.steps.length === 0 : item.steps.length > 0).toBe(
-        true,
-      );
+      expect(item.steps.length).toBeGreaterThan(0);
   });
 
   it("los pasos de formato y origen traen su configuración", () => {
@@ -105,7 +104,7 @@ describe("stepComplete", () => {
 
 describe("mensajes del asistente", () => {
   const filled: Partial<WizardState> = {
-    references: [ids[0]!],
+    references: ids,
     source: ids[1]!,
     url: "https://cafe.cl/menu",
     language: "en",
@@ -128,7 +127,6 @@ describe("mensajes del asistente", () => {
         expect(t(`options.${item.id}.title`)).not.toContain("options.");
         for (const step of item.steps)
           expect(t(`steps.${step}`)).not.toContain("steps.");
-        if (item.soon) continue;
         const { key, values } = createRequest(item, state(item.id, filled));
         const text = t(`request.${key}`, values);
         expect(text).not.toMatch(/[{}]|none/);
@@ -212,7 +210,33 @@ describe("createRequest", () => {
     expect(String(request.values.brief)).toHaveLength(300);
   });
 
-  it("rechaza pasos incompletos y métodos no disponibles", () => {
+  it("pide dos frames en primer y último frame, y el idioma en subtítulos", () => {
+    const frames = option("firstLastFrame");
+    expect(
+      stepComplete(
+        frames,
+        "references",
+        state("firstLastFrame", { references: [ids[0]!] }),
+      ),
+    ).toBe(false);
+    expect(
+      createRequest(frames, state("firstLastFrame", { references: ids })),
+    ).toMatchObject({
+      key: "firstLastFrame",
+      values: { references: ids.join(", "), brief: "none" },
+    });
+    expect(
+      createRequest(
+        option("addCaptions"),
+        state("addCaptions", { source: ids[0]!, language: "es" }),
+      ),
+    ).toMatchObject({
+      key: "addCaptions",
+      values: { source: ids[0], language: "es" },
+    });
+  });
+
+  it("rechaza pasos incompletos", () => {
     expect(() =>
       createRequest(
         option("createBlog"),

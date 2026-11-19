@@ -17,15 +17,38 @@ async function openMethod(page: Page, tab: string, method: string) {
   return page.getByRole("dialog", { name: method });
 }
 
-test("el catálogo muestra los métodos pendientes deshabilitados", async ({ page }) => {
+test("el catálogo filtra por tipo y todos los métodos están disponibles", async ({ page }) => {
   const { brandId } = await userWithBrand(page);
   await page.goto(`/workspace/${brandId}/socials`);
   await page.getByRole("button", { name: "Crear contenido" }).click();
   const menu = page.getByRole("dialog", { name: "Crear contenido" });
   await menu.getByRole("tab", { name: "Video" }).click();
   await expect(menu.getByRole("button", { name: /AI UGC/ })).toBeEnabled();
-  await expect(menu.getByRole("button", { name: /Clonar video/ })).toBeDisabled();
+  await expect(menu.getByRole("button", { name: /Clonar video/ })).toBeEnabled();
   await expect(menu.getByRole("button", { name: /Crear imagen/ })).toHaveCount(0);
+  await expect(menu.getByText("Pronto")).toHaveCount(0);
+});
+
+test("primer y último frame: dos imágenes de la Library llegan como transición", async ({ page }) => {
+  const { brandId } = await userWithBrand(page);
+  const first = await uploadAsset(page.request, brandId);
+  const last = await uploadAsset(page.request, brandId);
+  await page.goto(`/workspace/${brandId}/socials`);
+  const wizard = await openMethod(page, "Video", "Primer y último frame");
+
+  await wizard.getByRole("tab", { name: "Library" }).click();
+  const images = wizard.getByRole("button", { name: "latte.png" });
+  await images.nth(0).click();
+  await expect(wizard.getByRole("button", { name: "Continuar" })).toBeDisabled();
+  await images.nth(1).click();
+  await wizard.getByRole("button", { name: "Continuar" }).click();
+  await wizard.getByRole("button", { name: "Continuar" }).click();
+  await wizard.getByRole("button", { name: "Crear en el chat" }).click();
+
+  await expect(wizard).toBeHidden();
+  const pair = new RegExp(`imágenes de la Library: (${first}, ${last}|${last}, ${first})`);
+  await expect(page.getByText(pair)).toBeVisible();
+  await expect(page.getByText(/en camino/)).toBeVisible({ timeout: 30_000 });
 });
 
 test("AI UGC: actor, duración y guion llegan al agente", async ({ page }) => {

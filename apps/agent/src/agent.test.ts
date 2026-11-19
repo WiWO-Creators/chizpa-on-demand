@@ -279,6 +279,35 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(items(refused.events).some((item) => item.type === "widget")).toBe(false);
   });
 
+  it("subtitula videos de la marca y anima la transición entre dos frames", async () => {
+    const auth = await token(brandId, teamId);
+    const [video, first, last] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "video" as const, status: "ready" as const, aspectRatio: "9:16", fileKey: "c.mp4", durationMs: 5_000, title: "Latte" },
+        { brandId, teamId, assetType: "image" as const, status: "ready" as const, fileKey: "f.png" },
+        { brandId, teamId, assetType: "image" as const, status: "ready" as const, fileKey: "l.png" },
+      ])
+      .returning();
+
+    await post(`/v1/brands/${brandId}/threads`, { text: `Agrega subtítulos en inglés al video ${video!.id}`, attachments: [] }, auth);
+    const captionsJob = jobs.find((entry) => entry.data.kind === "captions" && entry.data.sourceAssetId === video!.id);
+    expect(captionsJob?.data).toMatchObject({ language: "en" });
+    const [captioned] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, captionsJob!.data.assetId as string));
+    expect(captioned).toMatchObject({ generationMethod: "captions", title: "Latte (subtítulos)", aspectRatio: "9:16" });
+    const [reservation] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.ref, `asset:${captioned!.id}`));
+    expect(reservation).toMatchObject({ operation: "video_add_subtitles", amountHundredths: 100 });
+
+    await post(`/v1/brands/${brandId}/threads`, { text: `Crea un video de transición entre ${first!.id} y ${last!.id}`, attachments: [] }, auth);
+    const framesJob = jobs.find((entry) => entry.data.lastImageAssetId === last!.id);
+    expect(framesJob?.data).toMatchObject({ kind: "generate", imageAssetId: first!.id });
+    const [frames] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, framesJob!.data.assetId as string));
+    expect(frames).toMatchObject({ generationMethod: "first_last_frame" });
+
+    const refused = await post(`/v1/brands/${brandId}/threads`, { text: `Agrega subtítulos al video ${first!.id}`, attachments: [] }, auth);
+    expect(items(refused.events).some((item) => item.type === "widget")).toBe(false);
+  });
+
   it("revisa un email de la marca por prompt y solo acepta emails", async () => {
     const auth = await token(brandId, teamId);
     const [email, image] = await db
@@ -482,10 +511,12 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     // Lunes lejano: el plan del test anterior no cubre su semana siguiente.
     const monday = new Date("2027-01-04T15:00:00Z");
     const count = async () => (await db.select().from(schema.seoArticles).where(eq(schema.seoArticles.brandId, brandId))).length;
+    // La base es compartida: se cuentan solo las ideas de la marca del test.
     const before = await count();
-    expect(await runSeoAutomations(agentDeps, monday)).toEqual({ ideas: 2, writing: 0 });
+    expect((await runSeoAutomations(agentDeps, monday)).ideas).toBeGreaterThanOrEqual(2);
     expect(await count()).toBe(before + 2);
-    expect(await runSeoAutomations(agentDeps, new Date(monday.getTime() + 300_000))).toEqual({ ideas: 0, writing: 0 });
+    await runSeoAutomations(agentDeps, new Date(monday.getTime() + 300_000));
+    expect(await count()).toBe(before + 2);
 
     await saveSeoAutomations(db, brandId, userId, { postsPerWeek: 2, autoIdeas: true, autoWrite: true, autoApprove: false });
     // Fechas de 2027: fuera del horizonte de un agente local que comparta la base con el reloj real.

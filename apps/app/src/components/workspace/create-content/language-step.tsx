@@ -7,20 +7,24 @@ import {
 } from "@/lib/create-content";
 
 /**
- * Idioma al que se traduce el contenido.
- * @param props Idioma elegido y receptor.
+ * Idioma al que se traduce el contenido, o el hablado en el video.
+ * @param props Idioma elegido, receptor y si se pide el idioma hablado.
  */
 export function LanguageStep({
   language,
   onLanguage,
+  spoken = false,
 }: {
   language: TranslateLanguage | null;
   onLanguage: (language: TranslateLanguage) => void;
+  spoken?: boolean;
 }) {
   const t = useTranslations("createContent.languages");
   return (
     <fieldset>
-      <legend className="mb-3 text-sm font-medium">{t("label")}</legend>
+      <legend className="mb-3 text-sm font-medium">
+        {t(spoken ? "spokenLabel" : "label")}
+      </legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {TRANSLATE_LANGUAGES.map((code) => (
           <button

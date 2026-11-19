@@ -89,6 +89,10 @@ interface GenerationSpec {
   /** Video: duración pedida e imagen inicial opcional. */
   durationSeconds?: number;
   imageAssetId?: string | null;
+  /** Video: frame final de la transición (requiere `imageAssetId`). */
+  lastImageAssetId?: string | null;
+  /** Subtítulos sobre un video existente (`generation_method = captions`). */
+  captions?: { sourceAssetId: string; language: string };
   /** Traducción de un asset existente (`generation_method = translate`). */
   translation?: { sourceAssetId: string; language: string };
   /** Revisión por prompt de un email existente (`generation_method = revision`). */
@@ -157,11 +161,13 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
       await ctx.deps.queues.image.add("generate", { ...base, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "1:1", referenceAssetIds: references }, options);
     } else if (spec.assetType === "video" && spec.translation) {
       await ctx.deps.queues.video.add("generate", { ...base, kind: "translate", ...spec.translation }, options);
+    } else if (spec.assetType === "video" && spec.captions) {
+      await ctx.deps.queues.video.add("generate", { ...base, kind: "captions", ...spec.captions }, options);
     } else if (spec.assetType === "video" && spec.ugc) {
       const ugc = { kind: "ugc" as const, ...spec.ugc, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 8 };
       await ctx.deps.queues.video.add("generate", { ...base, ...ugc }, options);
     } else if (spec.assetType === "video") {
-      const video = { kind: "generate" as const, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 5, imageAssetId: spec.imageAssetId ?? null };
+      const video = { kind: "generate" as const, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 5, imageAssetId: spec.imageAssetId ?? null, lastImageAssetId: spec.lastImageAssetId ?? null };
       await ctx.deps.queues.video.add("generate", { ...base, ...video }, options);
     } else {
       const text = { kind: spec.assetType, request: spec.prompt, translation: spec.translation ?? null, revision: spec.revision ?? null };
@@ -179,8 +185,9 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
 function generationParams(spec: GenerationSpec, references: string[]): Record<string, unknown> {
   if (spec.translation) return { ...spec.translation };
   if (spec.revision) return { ...spec.revision };
+  if (spec.captions) return { ...spec.captions };
   if (spec.ugc) return { ...spec.ugc, durationSeconds: spec.durationSeconds };
-  if (spec.assetType === "video") return { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null };
+  if (spec.assetType === "video") return { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null, lastImageAssetId: spec.lastImageAssetId ?? null };
   return { referenceAssetIds: references };
 }
 
@@ -188,6 +195,8 @@ function generationParams(spec: GenerationSpec, references: string[]): Record<st
 function generationMethod(spec: GenerationSpec): string | undefined {
   if (spec.translation) return "translate";
   if (spec.revision) return "revision";
+  if (spec.captions) return "captions";
+  if (spec.lastImageAssetId) return "first_last_frame";
   return spec.ugc ? "ugc" : undefined;
 }
 
@@ -329,6 +338,25 @@ async function startTranslation(ctx: TurnContext, gate: SpendRequest, assetId: s
   if (assetType !== "video") return startGeneration(ctx, gate, [{ ...base, operation: "asset_translation" }]);
   if (!source.durationMs) return { status: "error", code: "UNSUPPORTED", message: "El video no tiene duración registrada." };
   return startGeneration(ctx, gate, [{ ...base, operation: "video_translate", units: Math.ceil(source.durationMs / 1000) }]);
+}
+
+/**
+ * Agrega subtítulos a un video listo de la marca y crea uno nuevo.
+ * @param ctx Contexto del turno.
+ * @param gate Llamada original, para la puerta de aprobación.
+ * @param assetId Video de origen.
+ * @param language Idioma hablado en el video.
+ * @returns Resumen para el modelo o error si el origen no es un video listo.
+ */
+async function startCaptions(ctx: TurnContext, gate: SpendRequest, assetId: string, language: string) {
+  const [source] = await ctx.deps.db
+    .select()
+    .from(creativeAssets)
+    .where(and(eq(creativeAssets.id, assetId), eq(creativeAssets.brandId, ctx.brand.id), eq(creativeAssets.assetType, "video"), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  if (!source) return { status: "error", code: "INVALID_VIDEO", message: "El video no existe en la Library de la marca o no está listo." };
+  const title = source.title ? `${source.title} (subtítulos)`.slice(0, 120) : undefined;
+  const spec: GenerationSpec = { assetType: "video", operation: "video_add_subtitles", prompt: source.prompt ?? "Subtítulos automáticos", aspectRatio: source.aspectRatio ?? undefined, title, captions: { sourceAssetId: source.id, language } };
+  return startGeneration(ctx, gate, [spec]);
 }
 
 /** Filtra referencias a imágenes listas de la misma marca. */
@@ -524,20 +552,24 @@ export function createTools(ctx: TurnContext): ToolSet {
     }),
     generate_video: tool({
       description:
-        "Genera un video corto para la marca. Sin imagen es texto a video (cobra por segundo); con `imageAssetId` anima esa imagen de la Library. Describe acción, cámara y ambiente.",
+        "Genera un video corto para la marca. Sin imagen es texto a video (cobra por segundo); con `imageAssetId` anima esa imagen de la Library y, si además das `lastImageAssetId`, hace una transición fluida de la primera a la última. Describe acción, cámara y ambiente.",
       inputSchema: z.object({
         prompt: z.string().min(3).max(2_500),
         aspectRatio: z.enum(VIDEO_ASPECT_RATIOS).default("9:16"),
         durationSeconds: z.union([z.literal(5), z.literal(10)]).default(5),
         imageAssetId: z.uuid().optional(),
+        lastImageAssetId: z.uuid().optional(),
         ...approvalField,
       }),
       execute: async (input) => {
-        const { prompt, aspectRatio, durationSeconds, imageAssetId } = input;
+        const { prompt, aspectRatio, durationSeconds, imageAssetId, lastImageAssetId } = input;
+        if (lastImageAssetId && !imageAssetId) return { status: "error", code: "MISSING_FIRST_FRAME", message: "El frame final requiere también imageAssetId (frame inicial)." };
         const [image] = imageAssetId ? await validReferences(ctx, [imageAssetId]) : [];
         if (imageAssetId && !image) return { status: "error", code: "INVALID_IMAGE", message: "La imagen no existe en la Library de la marca o no está lista." };
+        const [lastImage] = lastImageAssetId ? await validReferences(ctx, [lastImageAssetId]) : [];
+        if (lastImageAssetId && !lastImage) return { status: "error", code: "INVALID_IMAGE", message: "La imagen final no existe en la Library de la marca o no está lista." };
         const spec: GenerationSpec = image
-          ? { assetType: "video", operation: "video_image_to_video", prompt, aspectRatio, durationSeconds, imageAssetId: image }
+          ? { assetType: "video", operation: "video_image_to_video", prompt, aspectRatio, durationSeconds, imageAssetId: image, lastImageAssetId: lastImage ?? null }
           : { assetType: "video", operation: "video_broll", units: durationSeconds, prompt, aspectRatio, durationSeconds };
         return startGeneration(ctx, spendRequest("generate_video", input, `Generar un video de ${durationSeconds} segundos`), [spec]);
       },
@@ -580,6 +612,12 @@ export function createTools(ctx: TurnContext): ToolSet {
         "Revisa un email listo de la Library según las instrucciones del usuario y crea una versión nueva; el original se conserva. Aplica solo los cambios pedidos.",
       inputSchema: z.object({ assetId: z.uuid(), instructions: z.string().trim().min(3).max(REVISION_PROMPT_MAX_CHARS), ...approvalField }),
       execute: async (input) => startEmailRevision(ctx, spendRequest("revise_email", input, "Revisar un email"), input.assetId, input.instructions),
+    }),
+    add_captions: tool({
+      description:
+        "Agrega subtítulos automáticos a un video listo de la Library (transcribe el audio y los quema en el video) y crea un video nuevo; el original se conserva. `language` es el idioma hablado.",
+      inputSchema: z.object({ assetId: z.uuid(), language: z.enum(TRANSLATION_LANGUAGE_CODES).default("es"), ...approvalField }),
+      execute: async (input) => startCaptions(ctx, spendRequest("add_captions", input, "Agregar subtítulos a un video"), input.assetId, input.language),
     }),
     translate_asset: tool({
       description:

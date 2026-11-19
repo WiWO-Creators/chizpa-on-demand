@@ -199,6 +199,7 @@ function StepBody({ option, step, state, onChange }: StepBodyProps) {
         <LanguageStep
           language={state.language}
           onLanguage={(language) => onChange({ language })}
+          spoken={option.request === "addCaptions"}
         />
       );
     case "format":

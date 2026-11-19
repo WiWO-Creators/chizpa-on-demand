@@ -1,5 +1,6 @@
 "use client";
 import {
+  ArrowRightLeft,
   Clapperboard,
   Copy,
   Drama,
@@ -12,12 +13,17 @@ import {
   Lightbulb,
   Link2,
   Mail,
+  MailPlus,
+  Newspaper,
   PackageOpen,
   Pencil,
+  PersonStanding,
   Rotate3d,
+  ScrollText,
   Sparkles,
   Subtitles,
   UserRound,
+  Users,
   Video,
   WandSparkles,
   type LucideIcon,
@@ -56,10 +62,19 @@ const ICONS: Record<string, LucideIcon> = {
   urlToBlog: Globe2,
   blogVariations: Copy,
   translateBlog: Languages,
+  customVersions: Users,
+  cloneVideo: Copy,
+  videoVariations: Copy,
+  firstLastFrame: ArrowRightLeft,
   videoStudio: Clapperboard,
+  scriptsVideo: ScrollText,
+  conceptVideo: Lightbulb,
   addCaptions: Subtitles,
   talkingCharacters: Drama,
+  animateActor: PersonStanding,
   createCharacter: WandSparkles,
+  cloneEmail: MailPlus,
+  blogFromPost: Newspaper,
 };
 
 const TILE_TONES: Record<ContentOption["tab"], string> = {
@@ -69,15 +84,11 @@ const TILE_TONES: Record<ContentOption["tab"], string> = {
   email: "from-emerald-50 to-sky-50 text-ink",
 };
 
-/** Disponibles primero; los «Pronto» al final, en el orden del catálogo. */
+/** Métodos de la pestaña, en el orden del catálogo. */
 function sortedOptions(tab: ContentTab): ContentOption[] {
-  const visible = CONTENT_OPTIONS.filter(
+  return CONTENT_OPTIONS.filter(
     (option) => tab === "all" || option.tab === tab,
   );
-  return [
-    ...visible.filter((option) => !option.soon),
-    ...visible.filter((option) => option.soon),
-  ];
 }
 
 /**
@@ -151,13 +162,12 @@ function OptionCard({
   return (
     <button
       type="button"
-      disabled={option.soon}
       onClick={() => onPick(option)}
-      className="group flex w-full cursor-pointer flex-col gap-2 rounded-card text-left disabled:cursor-not-allowed disabled:opacity-60"
+      className="group flex w-full cursor-pointer flex-col gap-2 rounded-card text-left"
     >
       <span
         className={cn(
-          "relative grid aspect-[4/3] w-full place-items-center rounded-card bg-gradient-to-br transition-transform group-enabled:group-hover:scale-[1.02]",
+          "relative grid aspect-[4/3] w-full place-items-center rounded-card bg-gradient-to-br transition-transform group-hover:scale-[1.02]",
           TILE_TONES[option.tab],
         )}
       >
@@ -165,11 +175,6 @@ function OptionCard({
         <span className="absolute bottom-2 left-2 rounded-pill bg-card/90 px-2 py-0.5 text-xs text-foreground">
           {t(`tabs.${option.tab}`)}
         </span>
-        {option.soon && (
-          <span className="absolute top-2 right-2 rounded-pill bg-ink/80 px-2 py-0.5 text-xs text-white">
-            {t("soon")}
-          </span>
-        )}
       </span>
       <span className="font-medium">{t(`options.${option.id}.title`)}</span>
       <span className="text-sm text-muted-foreground">

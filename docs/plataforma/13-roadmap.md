@@ -80,11 +80,11 @@ WhatsApp y de proveedores de email marketing.
 Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 
 1. ~~**Create content completo**~~ (hecho): video, carrusel, `read_url`,
-   traducción, AI UGC y el catálogo de 23 métodos con pasos guiados (ver
-   [10](10-ui-rutas.md)). Quedan como «Pronto» los 13 métodos
-   sin herramienta: versiones a medida, clonar y variar video, primer y último
-   frame, estudio, guion a video, video conceptual, subtítulos, personajes que
-   hablan, animar actor, crear personaje, clonar email y blog desde un post.
+   traducción, AI UGC y el catálogo completo de 36 métodos con pasos guiados
+   (ver [10](10-ui-rutas.md)). Los 13 que estaban como «Pronto» ya funcionan:
+   siguen el flujo que Holo les asigna (estudio de video como imagen a video;
+   personajes que hablan, animar actor y crear personaje como AI UGC) o usan
+   tools nuevas: `generate_video` con frame final y `add_captions`.
 2. ~~**Adjuntos en el chat** y `ask_user_for_assets`~~ (hecho): clip del
    composer con subida o selección de la Library, validación por marca en el
    agente y widget `assets.request` (ver [06](06-agente.md)).

@@ -26,6 +26,8 @@ export interface VideoInput {
   durationSeconds: VideoDuration;
   /** Imagen inicial (image-to-video). */
   image?: Uint8Array;
+  /** Imagen final: el video transiciona de `image` a esta. Requiere `image`. */
+  lastImage?: Uint8Array;
 }
 
 export interface GeneratedVideo {
@@ -92,9 +94,21 @@ export async function fakeVideo(
  */
 export function falVideoBody(input: VideoInput): Record<string, unknown> {
   const body: Record<string, unknown> = { prompt: input.prompt, duration: String(input.durationSeconds) };
-  if (input.image) body.image_url = `data:image/png;base64,${Buffer.from(input.image).toString("base64")}`;
+  if (input.image) body.image_url = dataUri(input.image);
   else body.aspect_ratio = input.aspectRatio;
+  if (input.image && input.lastImage) body.tail_image_url = dataUri(input.lastImage);
   return body;
+}
+
+/** Imagen como data URI PNG para fal. */
+function dataUri(bytes: Uint8Array): string {
+  return `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
+}
+
+/** Modelo de fal según las imágenes de entrada. */
+function videoModel(config: VideoConfig, input: VideoInput): string {
+  if (input.image && input.lastImage) return config.framesModel;
+  return input.image ? config.imageModel : config.textModel;
 }
 
 /**
@@ -185,7 +199,29 @@ export async function describeVideo(config: VideoConfig, bytes: Uint8Array, sign
  */
 export async function generateVideo(config: AiConfig, input: VideoInput, signal?: AbortSignal): Promise<GeneratedVideo> {
   if (config.fake) return fakeVideo(config.video, input, signal);
-  const model = input.image ? config.video.imageModel : config.video.textModel;
-  const bytes = await runFalVideo(config.video, model, falVideoBody(input), signal);
+  const bytes = await runFalVideo(config.video, videoModel(config.video, input), falVideoBody(input), signal);
+  return describeVideo(config.video, bytes, signal);
+}
+
+export interface CaptionsInput {
+  /** URL firmada del video de origen, accesible para el proveedor. */
+  videoUrl: string;
+  /** Descarga el original; solo se usa en el modo `fake`. */
+  loadSource: () => Promise<Uint8Array>;
+  /** Idioma hablado (ISO 639-1). */
+  language: string;
+}
+
+/**
+ * Agrega subtítulos automáticos (transcripción quemada en el video).
+ * @param config Configuración de IA.
+ * @param input Video de origen e idioma.
+ * @param signal Cancelación.
+ * @throws Error del proveedor o de ffmpeg.
+ */
+export async function captionVideo(config: AiConfig, input: CaptionsInput, signal?: AbortSignal): Promise<GeneratedVideo> {
+  if (config.fake) return describeVideo(config.video, await input.loadSource(), signal);
+  const body = { video_url: input.videoUrl, language: input.language };
+  const bytes = await runFalVideo(config.video, config.video.captionsModel, body, signal);
   return describeVideo(config.video, bytes, signal);
 }

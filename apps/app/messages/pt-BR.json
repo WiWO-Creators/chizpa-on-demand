@@ -502,7 +502,6 @@
     },
     "bannerTitle": "Sempre com a sua marca",
     "bannerBody": "Conteúdo consistente e de qualidade, sempre.",
-    "soon": "Em breve",
     "options": {
       "createImage": {
         "title": "Criar imagem",
@@ -687,6 +686,7 @@
     },
     "languages": {
       "label": "Idioma de destino",
+      "spokenLabel": "Idioma falado no vídeo",
       "es": "Espanhol",
       "en": "Inglês",
       "pt": "Português",
@@ -773,7 +773,16 @@
       "emailVariations": "Crie uma variação do email {source}{brief, select, none {.} other {: {brief}}}",
       "blog": "Escreva um artigo de blog{brief, select, none {.} other {: {brief}}}",
       "urlToBlog": "Leia {url} e escreva um artigo de blog baseado nessa página{brief, select, none {.} other {: {brief}}}",
-      "blogVariations": "Crie uma variação do artigo de blog {source}{brief, select, none {.} other {: {brief}}}"
+      "blogVariations": "Crie uma variação do artigo de blog {source}{brief, select, none {.} other {: {brief}}}",
+      "customVersions": "Crie {count} {count, plural, one {versão sob medida} other {versões sob medida}} no formato {ratio} de {references, select, none {} other {esta imagem da Library ({references})}}{imageUrls, select, none {} other { esta imagem de produto, que você deve salvar antes na Library ({imageUrls})}}, cada uma adaptada a um público diferente{brief, select, none {.} other {: {brief}}}",
+      "firstLastFrame": "Crie um vídeo de {duration} s no formato {ratio} com uma transição suave entre duas cenas: a primeira imagem é o frame inicial e a segunda o frame final{references, select, none {} other { (imagens da Library: {references})}}{imageUrls, select, none {} other { (imagens de produto, que você deve salvar antes na Library: {imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "conceptVideo": "Crie um vídeo conceitual de {duration} s no formato {ratio} com uma ideia criativa e ousada{brief, select, none {.} other {: {brief}}}",
+      "scriptsVideo": "Crie um vídeo de marketing de {duration} s no formato {ratio}, pronto para publicar, a partir deste roteiro: \"{brief}\"",
+      "videoVariations": "Crie uma variação do vídeo {source} de {duration} s no formato {ratio}: use o prompt dele como base e mude o enfoque criativo{brief, select, none {.} other {: {brief}}}",
+      "cloneVideo": "Clone o vídeo {source} para a minha marca, em {duration} s e formato {ratio}: mantenha a estrutura e o ritmo com os meus produtos e o meu estilo{brief, select, none {.} other {: {brief}}}",
+      "addCaptions": "Adicione legendas ao vídeo {source}; o idioma falado é {language, select, es {espanhol} en {inglês} pt {português} fr {francês} de {alemão} it {italiano} ja {japonês} ko {coreano} other {outro}} ({language}).",
+      "cloneEmail": "Leia {url}, um email de referência, e recrie a estrutura e o estilo dele para a minha marca{brief, select, none {.} other {: {brief}}}",
+      "blogFromPost": "Leia {url} e escreva um artigo de blog próprio inspirado nesse post, com a voz da minha marca e sem copiar o texto{brief, select, none {.} other {: {brief}}}"
     }
   },
   "library": {

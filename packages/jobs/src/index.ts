@@ -71,6 +71,22 @@ export interface VideoGenerateJob {
   aspectRatio: string;
   durationSeconds: number;
   imageAssetId: string | null;
+  /** Frame final de la transición; solo junto a `imageAssetId`. */
+  lastImageAssetId?: string | null;
+}
+
+/** Subtítulos automáticos sobre un video de la marca; tarifa fija por video. */
+export interface VideoCaptionsJob {
+  kind: "captions";
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  itemId: string | null;
+  sourceAssetId: string;
+  /** Idioma hablado (ISO 639-1). */
+  language: string;
 }
 
 /** Doblaje de un video de la marca a otro idioma; la reserva va por segundos del original. */
@@ -102,7 +118,7 @@ export interface VideoUgcJob {
   productAssetId: string | null;
 }
 
-export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob;
+export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob | VideoCaptionsJob;
 
 export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" };
 
