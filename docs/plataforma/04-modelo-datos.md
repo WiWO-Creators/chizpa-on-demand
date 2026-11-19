@@ -43,7 +43,9 @@ Tablas de Better Auth (`user`, `session`, `account`, `verification`,
 
 **Brand DNA Score**: se calcula en `packages/shared` (peso por campo completo) y
 se guarda en `brands.dna_score` al escribir. Nunca se calcula en la UI por su
-cuenta.
+cuenta. Una de sus señales es tener un producto de calidad perfecta
+(`productQuality`: sin nombre o imagen es mala, con 1–4 imágenes buena y con 5
+o más perfecta; máximo 20 imágenes por producto).
 
 ## Agente
 

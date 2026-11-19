@@ -123,8 +123,10 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    y tarifas de agencia en `@chizpa/shared`), ~~primer hilo guiado por pilar~~
    (hecho: al terminar el onboarding se abre la vista del primer pilar elegido y
    arranca un hilo con `origin = onboarding:<pilar>`, cuyo brief se suma al
-   prompt de sistema en todos sus turnos), puntaje de calidad por producto,
-   revisión de email por prompt.
+   prompt de sistema en todos sus turnos), ~~puntaje de calidad por producto~~
+   (hecho: mala, buena o perfecta según nombre e imágenes, con aviso en el
+   editor, píldora en catálogo y onboarding, y la señal `perfectProduct` en el
+   Brand DNA Score), revisión de email por prompt.
 
 ## Fase 8. Endurecimiento y salida
 

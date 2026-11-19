@@ -83,6 +83,8 @@ export interface DnaScoreInput {
   colorCount: number;
   fontCount: number;
   productCount: number;
+  /** Algún producto con calidad perfecta (ver `productQuality`). */
+  hasPerfectProduct: boolean;
   toneOfVoice: string | null;
   targetAudience: string | null;
   idealCustomer: string | null;
@@ -94,7 +96,8 @@ export interface DnaScoreInput {
 
 /**
  * Peso de cada señal; suman 100. Identidad, visual y voz valen 15 cada una y
- * productos 11, de modo que una web analizada y confirmada supera el 50 %.
+ * productos 11 (6 por tener uno y 5 por llevar uno a calidad perfecta), de
+ * modo que una web analizada y confirmada supera el 50 %.
  */
 export const DNA_SCORE_WEIGHTS = {
   description: 10,
@@ -104,7 +107,8 @@ export const DNA_SCORE_WEIGHTS = {
   fonts: 5,
   toneOfVoice: 8,
   audience: 7,
-  products: 11,
+  products: 6,
+  perfectProduct: 5,
   whatYouSell: 12,
   uniqueSellingPoints: 12,
   painPoints: 10,
@@ -117,7 +121,7 @@ export const DNA_SECTIONS = {
   identity: ["description", "websiteUrl"],
   visual: ["logo", "colors", "fonts"],
   voice: ["toneOfVoice", "audience"],
-  products: ["products"],
+  products: ["products", "perfectProduct"],
   strategy: ["whatYouSell", "uniqueSellingPoints", "painPoints", "keywords"],
 } as const satisfies Record<string, readonly DnaSignal[]>;
 export type DnaSection = keyof typeof DNA_SECTIONS;
@@ -139,6 +143,7 @@ export function dnaSignals(input: DnaScoreInput): Record<DnaSignal, boolean> {
     toneOfVoice: filled(input.toneOfVoice),
     audience: filled(input.targetAudience) || filled(input.idealCustomer),
     products: input.productCount > 0,
+    perfectProduct: input.hasPerfectProduct,
     whatYouSell: filled(input.whatYouSell),
     uniqueSellingPoints: input.uniqueSellingPoints.length > 0,
     painPoints: input.painPoints.length > 0,
@@ -214,7 +219,30 @@ export type BrandImageUpload = z.infer<typeof brandImageUploadSchema>;
 
 export const brandLogoSchema = z.object({ uploadId: z.uuid() });
 
-export const MAX_PRODUCT_IMAGES = 8;
+/** Límite de imágenes por producto (Holo: 20). */
+export const MAX_PRODUCT_IMAGES = 20;
+/** Imágenes desde las que un producto tiene calidad perfecta (Holo: 5). */
+export const PERFECT_PRODUCT_IMAGES = 5;
+export const PRODUCT_QUALITIES = ["bad", "good", "perfect"] as const;
+export type ProductQuality = (typeof PRODUCT_QUALITIES)[number];
+
+/**
+ * Calidad de un producto: sin nombre o sin imágenes es «bad»; con menos de
+ * `PERFECT_PRODUCT_IMAGES` imágenes, «good»; desde ahí, «perfect».
+ * @param product Nombre y cantidad de imágenes.
+ */
+export function productQuality(product: { title: string; imageCount: number }): ProductQuality {
+  if (!filled(product.title) || product.imageCount <= 0) return "bad";
+  return product.imageCount < PERFECT_PRODUCT_IMAGES ? "good" : "perfect";
+}
+
+/**
+ * Imágenes que faltan para la calidad perfecta (0 si ya la tiene).
+ * @param imageCount Imágenes actuales.
+ */
+export function missingProductImages(imageCount: number): number {
+  return Math.max(PERFECT_PRODUCT_IMAGES - imageCount, 0);
+}
 const optionalUrl = z
   .string()
   .trim()

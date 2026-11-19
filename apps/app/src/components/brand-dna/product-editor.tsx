@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { useErrorMessage } from "@/components/workspace/settings/use-error-message";
+import { ProductQualityHint } from "./product-quality";
 import { uploadBrandImage } from "./use-brand-dna";
 import {
   type ImportedProduct,
@@ -292,7 +293,12 @@ export function ProductEditor({
         >
           {t(`gap.${gap}`)}
         </p>
-      ) : null}
+      ) : (
+        <ProductQualityHint
+          title={draft.title}
+          imageCount={draft.images.length}
+        />
+      )}
       <ImportFromUrl
         brandId={brandId}
         onImported={(imported) =>

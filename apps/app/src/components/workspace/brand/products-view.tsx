@@ -3,6 +3,7 @@ import { Loader2, Package, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { ProductEditor } from "@/components/brand-dna/product-editor";
+import { ProductQualityBadge } from "@/components/brand-dna/product-quality";
 import {
   type ProductView,
   useProducts,
@@ -47,6 +48,11 @@ function ProductCard({
               {product.description}
             </span>
           ) : null}
+          <ProductQualityBadge
+            title={product.title}
+            imageCount={product.images.length}
+            className="mt-1.5 self-start"
+          />
         </span>
       </button>
     </li>

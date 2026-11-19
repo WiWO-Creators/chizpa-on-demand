@@ -7,6 +7,10 @@ import {
   DNA_SCORE_WEIGHTS,
   DNA_SECTIONS,
   dnaSignals,
+  MAX_PRODUCT_IMAGES,
+  missingProductImages,
+  PERFECT_PRODUCT_IMAGES,
+  productQuality,
   productSchema,
   sectionGap,
   type DnaScoreInput,
@@ -19,6 +23,7 @@ const empty: DnaScoreInput = {
   colorCount: 0,
   fontCount: 0,
   productCount: 0,
+  hasPerfectProduct: false,
   toneOfVoice: null,
   targetAudience: null,
   idealCustomer: null,
@@ -43,6 +48,7 @@ describe("Brand DNA Score", () => {
         colorCount: 2,
         fontCount: 1,
         productCount: 1,
+        hasPerfectProduct: true,
         toneOfVoice: "Cercano",
         targetAudience: null,
         idealCustomer: "Oficinistas",
@@ -84,7 +90,25 @@ describe("secciones", () => {
   it("calcula lo que falta por sección", () => {
     const signals = dnaSignals({ ...empty, description: "Café" });
     expect(sectionGap(signals, "identity")).toBe(DNA_SCORE_WEIGHTS.websiteUrl);
-    expect(sectionGap(signals, "products")).toBe(DNA_SCORE_WEIGHTS.products);
+    expect(sectionGap(signals, "products")).toBe(DNA_SCORE_WEIGHTS.products + DNA_SCORE_WEIGHTS.perfectProduct);
+    const withProduct = dnaSignals({ ...empty, productCount: 1 });
+    expect(sectionGap(withProduct, "products")).toBe(DNA_SCORE_WEIGHTS.perfectProduct);
+  });
+});
+
+describe("calidad de producto", () => {
+  it("es mala sin nombre o sin imágenes, buena con pocas y perfecta desde el umbral", () => {
+    expect(productQuality({ title: "  ", imageCount: 6 })).toBe("bad");
+    expect(productQuality({ title: "Latte", imageCount: 0 })).toBe("bad");
+    expect(productQuality({ title: "Latte", imageCount: 1 })).toBe("good");
+    expect(productQuality({ title: "Latte", imageCount: PERFECT_PRODUCT_IMAGES - 1 })).toBe("good");
+    expect(productQuality({ title: "Latte", imageCount: PERFECT_PRODUCT_IMAGES })).toBe("perfect");
+  });
+
+  it("cuenta las imágenes que faltan sin bajar de cero", () => {
+    expect(missingProductImages(0)).toBe(PERFECT_PRODUCT_IMAGES);
+    expect(missingProductImages(PERFECT_PRODUCT_IMAGES - 1)).toBe(1);
+    expect(missingProductImages(MAX_PRODUCT_IMAGES)).toBe(0);
   });
 });
 

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { ProductEditor } from "./product-editor";
+import { ProductQualityBadge } from "./product-quality";
 import { SectionAction, type SectionActionProps } from "./section-action";
 import { type ProductView, useProducts } from "./use-products";
 
@@ -54,7 +55,12 @@ function ProductRow({
             {product?.description || t("noDescription")}
           </span>
         </span>
-        {product ? null : (
+        {product ? (
+          <ProductQualityBadge
+            title={product.title}
+            imageCount={product.images.length}
+          />
+        ) : (
           <span className="rounded-pill bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive">
             {t("incomplete")}
           </span>

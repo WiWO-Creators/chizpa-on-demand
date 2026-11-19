@@ -41,17 +41,42 @@ test("productos: crear desde el panel, buscar y quitar", async ({ page }) => {
     mimeType: "image/png",
     buffer: PIXEL_PNG,
   });
+  await expect(
+    panel.getByText(
+      "Agrega 4 imágenes más para lograr contenido mejor y más variado.",
+    ),
+  ).toBeVisible();
   await panel.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Producto guardado")).toBeVisible();
   await expect(panel).toBeHidden();
   await expect(page.getByText("Latte")).toBeVisible();
+  await expect(page.getByText("Calidad buena")).toBeVisible();
 
   await page.getByLabel("Buscar productos").fill("mocha");
   await expect(page.getByText("Sin resultados para «mocha».")).toBeVisible();
   await page.getByLabel("Buscar productos").fill("lat");
   await page.getByText("Latte").click();
 
+  // Con cinco imágenes el producto llega a calidad perfecta y suma al score.
   const editor = page.getByRole("dialog", { name: "Editar producto" });
+  await editor.getByTestId("product-image-input").setInputFiles(
+    [2, 3, 4, 5].map((n) => ({
+      name: `latte-${n}.png`,
+      mimeType: "image/png",
+      buffer: PIXEL_PNG,
+    })),
+  );
+  await expect(
+    editor.getByText("Todo se ve bien. Ya está listo."),
+  ).toBeVisible();
+  await editor.getByRole("button", { name: "Guardar" }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText("Calidad perfecta")).toBeVisible();
+  const dna = await page.request.get(`/api/brands/${brandId}/dna`);
+  const body = (await dna.json()) as { signals: { perfectProduct: boolean } };
+  expect(body.signals.perfectProduct).toBe(true);
+
+  await page.getByText("Latte").click();
   await editor.getByRole("button", { name: "Quitar producto" }).click();
   await editor.getByRole("button", { name: "Sí, quitar" }).click();
   await page.getByLabel("Buscar productos").fill("");

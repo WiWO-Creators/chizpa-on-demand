@@ -1904,6 +1904,15 @@
     "noDescription": "Sin descripción",
     "incomplete": "Incompleto",
     "reassurance": "Tranquilo: puedes agregar, quitar o editar productos cuando quieras.",
+    "quality": {
+      "label": {
+        "bad": "Incompleto",
+        "good": "Calidad buena",
+        "perfect": "Calidad perfecta"
+      },
+      "addImages": "Agrega {count, plural, one {# imagen más} other {# imágenes más}} para lograr contenido mejor y más variado.",
+      "perfect": "Todo se ve bien. Ya está listo."
+    },
     "editor": {
       "imported": "Producto importado. Revísalo y guárdalo.",
       "importLabel": "Importar desde URL",

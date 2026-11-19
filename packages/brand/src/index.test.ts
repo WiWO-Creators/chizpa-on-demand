@@ -3,7 +3,7 @@
  * Se omite sin `TEST_DATABASE_URL`.
  */
 import { createDb, schema, type Database } from "@chizpa/db";
-import { DNA_SCORE_WEIGHTS } from "@chizpa/shared";
+import { DNA_SCORE_WEIGHTS, PERFECT_PRODUCT_IMAGES } from "@chizpa/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBrandProfile, refreshDnaScore } from "./index";
@@ -41,6 +41,26 @@ describe.skipIf(!dbUrl)("brand", () => {
     expect(await refreshDnaScore(db, brandId)).toBe(expected);
     const [row] = await db.select({ score: schema.brands.dnaScore }).from(schema.brands).where(eq(schema.brands.id, brandId));
     expect(row?.score).toBe(expected);
+  });
+
+  it("suma el producto perfecto solo desde el umbral de imágenes", async () => {
+    const base = DNA_SCORE_WEIGHTS.colors + DNA_SCORE_WEIGHTS.fonts + DNA_SCORE_WEIGHTS.toneOfVoice;
+    const images = (count: number) => Array.from({ length: count }, (_, i) => `p/${i}.png`);
+    const [product] = await db
+      .insert(schema.brandProducts)
+      .values({ brandId, title: "Latte", images: images(PERFECT_PRODUCT_IMAGES - 1) })
+      .returning({ id: schema.brandProducts.id });
+    expect((await loadBrandProfile(db, brandId)).hasPerfectProduct).toBe(false);
+    expect(await refreshDnaScore(db, brandId)).toBe(base + DNA_SCORE_WEIGHTS.products);
+
+    await db
+      .update(schema.brandProducts)
+      .set({ images: images(PERFECT_PRODUCT_IMAGES) })
+      .where(eq(schema.brandProducts.id, product!.id));
+    expect((await loadBrandProfile(db, brandId)).hasPerfectProduct).toBe(true);
+    expect(await refreshDnaScore(db, brandId)).toBe(
+      base + DNA_SCORE_WEIGHTS.products + DNA_SCORE_WEIGHTS.perfectProduct,
+    );
   });
 
   it("falla con marca inexistente", async () => {

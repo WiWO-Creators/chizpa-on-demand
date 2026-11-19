@@ -35,7 +35,7 @@ export async function imageUrl(entry: string): Promise<string> {
  */
 export async function brandDnaView(brandId: string) {
   const profile = await loadBrandProfile(db, brandId);
-  const { brand, dna, colors, fonts, productCount } = profile;
+  const { brand, dna, colors, fonts, productCount, hasPerfectProduct } = profile;
   const pillarRows = await db.select({ pillar: brandPillars.pillar }).from(brandPillars).where(eq(brandPillars.brandId, brandId));
   const signals = dnaSignals({
     ...dna,
@@ -45,6 +45,7 @@ export async function brandDnaView(brandId: string) {
     colorCount: colors.length,
     fontCount: Number(Boolean(fonts.heading)) + Number(Boolean(fonts.body)),
     productCount,
+    hasPerfectProduct,
   });
   return {
     brand: {
