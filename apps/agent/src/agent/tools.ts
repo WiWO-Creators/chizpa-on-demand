@@ -29,6 +29,9 @@ import {
   createSocialPostSchema,
   isSchedulable,
   type ThreadItem,
+  UGC_ACTOR_IDS,
+  UGC_ASPECT_RATIOS,
+  UGC_SCRIPT_MAX_CHARS,
   updateScheduledTaskSchema,
 } from "@chizpa/shared";
 import { appendItem, updateAssetInWidget } from "@chizpa/threads";
@@ -76,6 +79,8 @@ interface GenerationSpec {
   imageAssetId?: string | null;
   /** Traducción de un asset existente (`generation_method = translate`). */
   translation?: { sourceAssetId: string; language: string };
+  /** AI UGC: actor del catálogo, guion literal y producto opcional. */
+  ugc?: { actorId: string; script: string; productAssetId: string | null };
 }
 
 /** Resultado que ve el modelo cuando no hay saldo. */
@@ -120,6 +125,9 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
       await ctx.deps.queues.image.add("generate", { ...base, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "1:1", referenceAssetIds: references }, options);
     } else if (spec.assetType === "video" && spec.translation) {
       await ctx.deps.queues.video.add("generate", { ...base, kind: "translate", ...spec.translation }, options);
+    } else if (spec.assetType === "video" && spec.ugc) {
+      const ugc = { kind: "ugc" as const, ...spec.ugc, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 8 };
+      await ctx.deps.queues.video.add("generate", { ...base, ...ugc }, options);
     } else if (spec.assetType === "video") {
       const video = { kind: "generate" as const, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 5, imageAssetId: spec.imageAssetId ?? null };
       await ctx.deps.queues.video.add("generate", { ...base, ...video }, options);
@@ -137,6 +145,7 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
 /** Parámetros de generación que se guardan con el asset. */
 function generationParams(spec: GenerationSpec, references: string[]): Record<string, unknown> {
   if (spec.translation) return { ...spec.translation };
+  if (spec.ugc) return { ...spec.ugc, durationSeconds: spec.durationSeconds };
   if (spec.assetType === "video") return { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null };
   return { referenceAssetIds: references };
 }
@@ -162,7 +171,7 @@ async function startGeneration(ctx: TurnContext, specs: GenerationSpec[], refere
         prompt: spec.prompt,
         aspectRatio: spec.aspectRatio ?? null,
         sourceThreadId: ctx.threadId,
-        generationMethod: spec.translation ? "translate" : undefined,
+        generationMethod: spec.translation ? "translate" : spec.ugc ? "ugc" : undefined,
         generationParams: generationParams(spec, references),
       })),
     )
@@ -443,6 +452,24 @@ export function createTools(ctx: TurnContext): ToolSet {
           ? { assetType: "video", operation: "video_image_to_video", prompt, aspectRatio, durationSeconds, imageAssetId: image }
           : { assetType: "video", operation: "video_broll", units: durationSeconds, prompt, aspectRatio, durationSeconds };
         return startGeneration(ctx, [spec]);
+      },
+    }),
+    generate_ugc_video: tool({
+      description:
+        "Genera un video AI UGC: un actor del catálogo habla a cámara diciendo el guion, estilo selfie para Reels, TikTok o anuncios. Con `productAssetId` el actor sostiene ese producto. Guion breve y conversacional en el idioma de la marca. Cobra por segundo.",
+      inputSchema: z.object({
+        actorId: z.enum(UGC_ACTOR_IDS),
+        script: z.string().min(3).max(UGC_SCRIPT_MAX_CHARS),
+        aspectRatio: z.enum(UGC_ASPECT_RATIOS).default("9:16"),
+        durationSeconds: z.union([z.literal(4), z.literal(6), z.literal(8)]).default(8),
+        productAssetId: z.uuid().optional(),
+      }),
+      execute: async ({ actorId, script, aspectRatio, durationSeconds, productAssetId }) => {
+        const [product] = productAssetId ? await validReferences(ctx, [productAssetId]) : [];
+        if (productAssetId && !product) return { status: "error", code: "INVALID_IMAGE", message: "La imagen del producto no existe en la Library de la marca o no está lista." };
+        const operation = product ? "video_speaking_ai_ugc_holding_product" : "video_speaking_ai_ugc";
+        const ugc = { actorId, script, productAssetId: product ?? null };
+        return startGeneration(ctx, [{ assetType: "video", operation, units: durationSeconds, prompt: script, title: script.slice(0, 80), aspectRatio, durationSeconds, ugc }]);
       },
     }),
     generate_email: tool({

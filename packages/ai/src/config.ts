@@ -20,6 +20,9 @@ export interface VideoConfig {
   imageModel: string;
   /** Traducción con doblaje y lip sync de un video existente. */
   translateModel: string;
+  /** AI UGC: persona hablando a cámara con audio (texto, o con la imagen del producto). */
+  ugcModel: string;
+  ugcImageModel: string;
   /** Intervalo entre consultas de estado a la cola de fal. */
   pollMs: number;
   /** Tope total de espera por un video. */
@@ -55,6 +58,8 @@ const DEFAULTS = {
   videoText: "fal-ai/kling-video/v2.1/master/text-to-video",
   videoImage: "fal-ai/kling-video/v2.1/standard/image-to-video",
   videoTranslate: "fal-ai/heygen/v2/translate/precision",
+  videoUgc: "fal-ai/veo3/fast",
+  videoUgcImage: "fal-ai/veo3/fast/image-to-video",
 } as const;
 
 /**
@@ -85,6 +90,8 @@ export function aiConfig(env: Record<string, string | undefined> = process.env):
       textModel: env.VIDEO_MODEL ?? DEFAULTS.videoText,
       imageModel: env.VIDEO_IMAGE_MODEL ?? DEFAULTS.videoImage,
       translateModel: env.VIDEO_TRANSLATE_MODEL ?? DEFAULTS.videoTranslate,
+      ugcModel: env.VIDEO_UGC_MODEL ?? DEFAULTS.videoUgc,
+      ugcImageModel: env.VIDEO_UGC_IMAGE_MODEL ?? DEFAULTS.videoUgcImage,
       pollMs: positiveInt(env.VIDEO_POLL_MS, 3000),
       timeoutMs: positiveInt(env.VIDEO_TIMEOUT_MS, 15 * 60_000),
       ffmpegPath: env.FFMPEG_PATH || "ffmpeg",

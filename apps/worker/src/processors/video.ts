@@ -1,6 +1,7 @@
-/** Generación y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
+/** Generación, AI UGC y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
 import {
   type GeneratedVideo,
+  generateUgcVideo,
   generateVideo,
   isTranslationLanguage,
   translateVideo,
@@ -10,7 +11,8 @@ import {
   type VideoDuration,
 } from "@chizpa/ai";
 import { schema } from "@chizpa/db";
-import type { VideoGenerateJob, VideoJob, VideoTranslateJob } from "@chizpa/jobs";
+import type { VideoGenerateJob, VideoJob, VideoTranslateJob, VideoUgcJob } from "@chizpa/jobs";
+import { UGC_ASPECT_RATIOS, UGC_DURATIONS, type UgcAspectRatio, ugcActor } from "@chizpa/shared";
 import { assetKey } from "@chizpa/storage";
 import { and, eq } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
@@ -29,19 +31,38 @@ export function videoFormat(job: VideoGenerateJob): { aspectRatio: VideoAspectRa
 }
 
 /**
- * Descarga la imagen inicial (de la misma marca) para image-to-video.
+ * Descarga una imagen de la misma marca (imagen inicial o producto).
  * @param deps Dependencias.
- * @param job Job con el id de la imagen.
- * @throws Error si la imagen no existe o no está lista.
+ * @param brandId Marca del job.
+ * @param assetId Imagen pedida, si hay.
+ * @param missing Mensaje si no está disponible.
+ * @throws Error si la imagen no existe, es de otra marca o no está lista.
  */
-async function loadStartImage(deps: WorkerDeps, job: VideoGenerateJob): Promise<Uint8Array | undefined> {
-  if (!job.imageAssetId) return undefined;
+async function loadBrandImage(deps: WorkerDeps, brandId: string, assetId: string | null, missing: string): Promise<Uint8Array | undefined> {
+  if (!assetId) return undefined;
   const [row] = await deps.db
     .select({ fileKey: creativeAssets.fileKey })
     .from(creativeAssets)
-    .where(and(eq(creativeAssets.id, job.imageAssetId), eq(creativeAssets.brandId, job.brandId), eq(creativeAssets.assetType, "image")));
-  if (!row?.fileKey) throw new Error("La imagen inicial no está disponible.");
+    .where(and(eq(creativeAssets.id, assetId), eq(creativeAssets.brandId, brandId), eq(creativeAssets.assetType, "image")));
+  if (!row?.fileKey) throw new Error(missing);
   return deps.storage.get(row.fileKey);
+}
+
+/**
+ * Genera un video AI UGC con un actor del catálogo.
+ * @param deps Dependencias.
+ * @param job Job de UGC.
+ * @param signal Cancelación.
+ * @throws Error si el actor, el formato o el producto no son válidos.
+ */
+async function ugcVideo(deps: WorkerDeps, job: VideoUgcJob, signal?: AbortSignal) {
+  const actor = ugcActor(job.actorId);
+  if (!actor) throw new Error(`Actor desconocido: ${job.actorId}`);
+  const aspectRatio = (UGC_ASPECT_RATIOS as readonly string[]).includes(job.aspectRatio) ? (job.aspectRatio as UgcAspectRatio) : "9:16";
+  const durationSeconds = (UGC_DURATIONS as readonly number[]).includes(job.durationSeconds) ? job.durationSeconds : 8;
+  const product = await loadBrandImage(deps, job.brandId, job.productAssetId, "La imagen del producto no está disponible.");
+  const video = await generateUgcVideo(deps.ai, { actor: actor.description, script: job.script, aspectRatio, durationSeconds, product }, signal);
+  return storeVideo(deps, job, video, aspectRatio);
 }
 
 /**
@@ -102,9 +123,13 @@ export async function processVideo(deps: WorkerDeps, job: VideoJob, signal?: Abo
     await runGeneration(deps, job, () => dubVideo(deps, job, signal));
     return;
   }
+  if (job.kind === "ugc") {
+    await runGeneration(deps, job, () => ugcVideo(deps, job, signal));
+    return;
+  }
   const { aspectRatio, durationSeconds } = videoFormat(job);
   await runGeneration(deps, job, async () => {
-    const image = await loadStartImage(deps, job);
+    const image = await loadBrandImage(deps, job.brandId, job.imageAssetId, "La imagen inicial no está disponible.");
     const video = await generateVideo(deps.ai, { prompt: job.prompt, aspectRatio, durationSeconds, image }, signal);
     return storeVideo(deps, job, video, aspectRatio);
   });

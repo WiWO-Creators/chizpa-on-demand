@@ -65,6 +65,10 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
     const slides = assetIds.length >= 2 ? assetIds.slice(0, 10).map((assetId) => ({ assetId })) : [1, 2, 3].map((n) => ({ prompt: `${text} (slide ${n})` }));
     return { toolName: "generate_carousel", input: { caption: text.replace(UUID_PATTERN, "").trim(), aspectRatio: "4:5", slides } };
   }
+  if (/\bugc\b/.test(lower)) {
+    const script = /"([^"]+)"/.exec(text)?.[1] ?? "Lo probé esta semana y ya no lo cambio por nada.";
+    return { toolName: "generate_ugc_video", input: { actorId: "sofia", script, aspectRatio: "9:16", durationSeconds: 8, ...(assetIds[0] ? { productAssetId: assetIds[0] } : {}) } };
+  }
   if (/\b(video|vídeo|reel)/.test(lower)) {
     const aspectRatio = /\b(1:1|9:16|16:9)\b/.exec(lower)?.[1] ?? "9:16";
     const durationSeconds = /\b10\s*(s|seg|segundos|seconds)\b/.test(lower) ? 10 : 5;

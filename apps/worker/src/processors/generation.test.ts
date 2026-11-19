@@ -177,6 +177,22 @@ describe.skipIf(!url)("generación en el worker", () => {
     expect(held).toMatchObject({ status: "captured", amountHundredths: 835 });
   });
 
+  it("AI UGC: genera el video del actor y rechaza productos de otra marca", async () => {
+    const [asset] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video" }).returning();
+    await grant(db, { teamId, source: "topup", amountHundredths: 1_200, ref: `ugc-${asset!.id}` });
+    const reservation = await reserve(db, { teamId, operation: "video_speaking_ai_ugc", units: 8, ref: `asset:${asset!.id}` });
+    const job = { kind: "ugc" as const, assetId: asset!.id, reservationId: reservation.id, teamId, brandId, threadId: null, itemId: null, actorId: "mateo", script: "Hola", aspectRatio: "9:16", durationSeconds: 8 };
+
+    await processVideo(deps, { ...job, productAssetId: null });
+    const [ready] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, asset!.id));
+    expect(ready).toMatchObject({ status: "ready", mime: "video/mp4", aspectRatio: "9:16" });
+    expect(ready!.durationMs).toBeGreaterThan(7_000);
+
+    const [other] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "video" }).returning();
+    await expect(processVideo(deps, { ...job, assetId: other!.id, productAssetId: crypto.randomUUID() })).rejects.toThrow("producto");
+    await expect(processVideo(deps, { ...job, assetId: other!.id, actorId: "nadie", productAssetId: null })).rejects.toThrow("Actor");
+  });
+
   it("purga solo la papelera vencida y borra sus archivos", async () => {
     const old = new Date(Date.now() - 31 * 86_400_000);
     const [expired, recent] = await db

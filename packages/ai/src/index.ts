@@ -9,4 +9,5 @@ export * from "./models";
 export * from "./research";
 export * from "./text";
 export * from "./translate";
+export * from "./ugc";
 export * from "./video";

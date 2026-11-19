@@ -368,6 +368,11 @@
         "complete": "Images on the way",
         "error": "Couldn't create the images"
       },
+      "generate_ugc_video": {
+        "loading": "Preparing the UGC video…",
+        "complete": "UGC video on the way",
+        "error": "Couldn't create the UGC video"
+      },
       "translate_asset": {
         "loading": "Preparing the translation…",
         "complete": "Translation on the way",

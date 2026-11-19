@@ -75,6 +75,16 @@ duración y una portada WebP.
   imagen a video usa `video_image_to_video`. Job sin reintentos
   (`attempts: 1`): un fallo libera la reserva.
 
+### AI UGC (implementado)
+
+Job `generate.video` con `kind: "ugc"`. El catálogo de actores (id, género y
+descripción física para el prompt) vive en `packages/shared/src/ugc.ts`; los
+nombres visibles, en los mensajes de la app. `packages/ai/src/ugc.ts` arma un
+prompt de selfie casero con el guion literal y llama a `VIDEO_UGC_MODEL`
+(Veo 3 fast, con `generate_audio`) o, si hay imagen de producto, a
+`VIDEO_UGC_IMAGE_MODEL`. Duraciones 4, 6 u 8 s; formatos 9:16 y 16:9. El
+producto tiene que ser una imagen lista de la misma marca.
+
 ### Traducción (implementada)
 
 `packages/ai/src/translate.ts` traduce a `es`, `en`, `pt`, `fr`, `de`, `it`,

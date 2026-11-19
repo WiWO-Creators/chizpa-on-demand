@@ -121,7 +121,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     }
     [{ id: brandId }] = await db.insert(schema.brands).values({ teamId, name: "Café Test" }).returning({ id: schema.brands.id }) as [{ id: string }];
     [{ id: poorBrandId }] = await db.insert(schema.brands).values({ teamId: poorTeamId, name: "Pobre" }).returning({ id: schema.brands.id }) as [{ id: string }];
-    await grant(db, { teamId, source: "topup", amountHundredths: 5_000, ref: `agent-test-${teamId}` });
+    await grant(db, { teamId, source: "topup", amountHundredths: 10_000, ref: `agent-test-${teamId}` });
     await new Promise<void>((resolve) => siteServer.listen(0, "127.0.0.1", resolve));
     site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
     const queues = { image: fakeQueue("image"), text: fakeQueue("text"), video: fakeQueue("video"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
@@ -196,6 +196,18 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     const preview = items(again.events).find((item) => item.type === "widget");
     expect(preview?.payload).toMatchObject({ widget: { kind: "asset.preview", assets: [{ type: "carousel", status: "ready" }] } });
     expect(before.availableHundredths - (await balanceOf(db, teamId)).availableHundredths).toBe(100);
+  });
+
+  it("AI UGC: encola el actor y el guion y cobra por segundo, con producto en mano si hay imagen", async () => {
+    const auth = await token(brandId, teamId);
+    const [product] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "image", status: "ready", fileKey: "p.png" }).returning();
+    await post(`/v1/brands/${brandId}/threads`, { text: `Video UGC con ${product!.id} que diga "Mi café favorito"`, attachments: [] }, auth);
+    const job = jobs.find((entry) => entry.data.productAssetId === product!.id);
+    expect(job?.data).toMatchObject({ kind: "ugc", actorId: "sofia", script: "Mi café favorito", aspectRatio: "9:16", durationSeconds: 8 });
+    const [reservation] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.ref, `asset:${job!.data.assetId as string}`));
+    expect(reservation).toMatchObject({ operation: "video_speaking_ai_ugc_holding_product", amountHundredths: 1_200 });
+    const [asset] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, job!.data.assetId as string));
+    expect(asset).toMatchObject({ generationMethod: "ugc", title: "Mi café favorito" });
   });
 
   it("traduce imágenes y videos de la marca con el cobro de cada operación", async () => {

@@ -59,7 +59,11 @@ async function toPoster(frame: Uint8Array): Promise<Uint8Array> {
  * @param input Prompt, formato, duración e imagen opcional.
  * @param signal Cancelación.
  */
-export async function fakeVideo(config: VideoConfig, input: VideoInput, signal?: AbortSignal): Promise<GeneratedVideo> {
+export async function fakeVideo(
+  config: VideoConfig,
+  input: Pick<VideoInput, "prompt" | "aspectRatio"> & { durationSeconds: number },
+  signal?: AbortSignal,
+): Promise<GeneratedVideo> {
   const still = await fakeImage({ prompt: input.prompt, aspectRatio: input.aspectRatio });
   return withTempDir(async (dir) => {
     const source = join(dir, "still.png");

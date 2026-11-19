@@ -82,7 +82,23 @@ export interface VideoTranslateJob {
   language: string;
 }
 
-export type VideoJob = VideoGenerateJob | VideoTranslateJob;
+/** AI UGC: un actor del catálogo dice el guion; la reserva va por segundos. */
+export interface VideoUgcJob {
+  kind: "ugc";
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  itemId: string | null;
+  actorId: string;
+  script: string;
+  aspectRatio: string;
+  durationSeconds: number;
+  productAssetId: string | null;
+}
+
+export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob;
 
 export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" };
 

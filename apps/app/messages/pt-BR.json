@@ -368,6 +368,11 @@
         "complete": "Imagens a caminho",
         "error": "Não consegui criar as imagens"
       },
+      "generate_ugc_video": {
+        "loading": "Preparando o vídeo UGC…",
+        "complete": "Vídeo UGC a caminho",
+        "error": "Não consegui criar o vídeo UGC"
+      },
       "translate_asset": {
         "loading": "Preparando a tradução…",
         "complete": "Tradução a caminho",
