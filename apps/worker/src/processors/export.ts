@@ -57,6 +57,9 @@ export async function processExport(deps: WorkerDeps, exportId: string, job: Exp
     .from(creativeAssets)
     .where(and(eq(creativeAssets.brandId, job.brandId), inArray(creativeAssets.id, job.assetIds), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
   if (rows.length === 0) throw new Error("No hay assets listos para exportar.");
+  // La numeración del ZIP sigue el orden en que el usuario eligió los assets.
+  const position = new Map(job.assetIds.map((id, index) => [id, index]));
+  rows.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
 
   const key = exportKey(job.brandId, exportId);
   const output = new PassThrough();
