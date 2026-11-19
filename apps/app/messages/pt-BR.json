@@ -126,7 +126,39 @@
     "workspace": {
       "teamName": "Nome da equipe",
       "teamNameHint": "Seus colegas veem e ele aparece nas suas faturas.",
-      "switchTeam": "Equipe ativa"
+      "switchTeam": "Equipe ativa",
+      "stats": {
+        "title": "Atividade da equipe",
+        "error": "Não conseguimos carregar as estatísticas.",
+        "streakStart": "Comece sua sequência!",
+        "streakDays": "{count, plural, one {Sequência de # dia} other {Sequência de # dias}}",
+        "levels": {
+          "starter": "Inicial",
+          "beginner": "Iniciante",
+          "intermediate": "Intermediário",
+          "advanced": "Avançado",
+          "pro": "Pro"
+        },
+        "assetsCreated": "Peças criadas",
+        "savedTime": "Tempo economizado",
+        "savedMoney": "Dinheiro economizado",
+        "avgAgencyRates": "Com base em tarifas médias de agência",
+        "duration": "{hours} h {minutes} min",
+        "durationHours": "{hours} h",
+        "durationMinutes": "{minutes} min",
+        "heatmap": {
+          "label": "Criações por dia em {year}",
+          "summary": "{count, plural, one {# criação em {year} (a Chizpa melhora com cada uma)} other {# criações em {year} (a Chizpa melhora com cada uma)}}",
+          "less": "Menos",
+          "more": "Mais",
+          "cellTooltip": "{date}: {count, plural, =0 {sem criações} one {# criação} other {# criações}}",
+          "level0": "0 criações",
+          "level1": "1–2 criações",
+          "level2": "3–5 criações",
+          "level3": "6–9 criações",
+          "level4": "10 ou mais criações"
+        }
+      }
     },
     "brands": {
       "empty": "Você ainda não tem marcas.",

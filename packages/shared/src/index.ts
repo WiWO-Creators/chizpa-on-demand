@@ -10,3 +10,4 @@ export * from "./seo";
 export * from "./social";
 export * from "./sse";
 export * from "./ugc";
+export * from "./workspace-stats";

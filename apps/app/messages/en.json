@@ -126,7 +126,39 @@
     "workspace": {
       "teamName": "Team name",
       "teamNameHint": "Your teammates see it and it appears on your invoices.",
-      "switchTeam": "Active team"
+      "switchTeam": "Active team",
+      "stats": {
+        "title": "Team activity",
+        "error": "We couldn't load the stats.",
+        "streakStart": "Start your streak!",
+        "streakDays": "{count, plural, one {# day streak} other {# days streak}}",
+        "levels": {
+          "starter": "Starter",
+          "beginner": "Beginner",
+          "intermediate": "Intermediate",
+          "advanced": "Advanced",
+          "pro": "Pro"
+        },
+        "assetsCreated": "Assets created",
+        "savedTime": "Saved time",
+        "savedMoney": "Saved money",
+        "avgAgencyRates": "Based on avg agency rates",
+        "duration": "{hours}h {minutes}m",
+        "durationHours": "{hours}h",
+        "durationMinutes": "{minutes}m",
+        "heatmap": {
+          "label": "Creations per day in {year}",
+          "summary": "{count, plural, one {# contribution in {year} (Chizpa improves with each creation)} other {# contributions in {year} (Chizpa improves with each creation)}}",
+          "less": "Less",
+          "more": "More",
+          "cellTooltip": "{date}: {count, plural, one {# contribution} other {# contributions}}",
+          "level0": "0 contributions",
+          "level1": "1-2 contributions",
+          "level2": "3-5 contributions",
+          "level3": "6-9 contributions",
+          "level4": "10+ contributions"
+        }
+      }
     },
     "brands": {
       "empty": "You don't have brands yet.",

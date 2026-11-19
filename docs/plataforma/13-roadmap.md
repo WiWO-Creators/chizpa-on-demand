@@ -118,7 +118,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    sigue como alternativa).
 9. **Menores**: ~~límites por plataforma en Socials~~ (hecho: caption y piezas por
    red en `SOCIAL_PLATFORM_LIMITS`, validados en esquemas, edición y diálogo de
-   publicar), estadísticas de Workspace (nivel, racha, ahorro), primer hilo
+   publicar), ~~estadísticas de Workspace (nivel, racha, ahorro)~~ (hecho:
+   `GET /api/teams/:id/stats` con racha y heatmap en la zona del usuario, niveles
+   y tarifas de agencia en `@chizpa/shared`), primer hilo
    guiado por pilar, puntaje de calidad por producto, revisión de email por
    prompt.
 

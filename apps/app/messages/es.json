@@ -126,7 +126,39 @@
     "workspace": {
       "teamName": "Nombre del equipo",
       "teamNameHint": "Lo ven tus compañeros y aparece en tus facturas.",
-      "switchTeam": "Equipo activo"
+      "switchTeam": "Equipo activo",
+      "stats": {
+        "title": "Actividad del equipo",
+        "error": "No pudimos cargar las estadísticas.",
+        "streakStart": "¡Empieza tu racha!",
+        "streakDays": "{count, plural, one {Racha de # día} other {Racha de # días}}",
+        "levels": {
+          "starter": "Inicial",
+          "beginner": "Principiante",
+          "intermediate": "Intermedio",
+          "advanced": "Avanzado",
+          "pro": "Pro"
+        },
+        "assetsCreated": "Piezas creadas",
+        "savedTime": "Tiempo ahorrado",
+        "savedMoney": "Dinero ahorrado",
+        "avgAgencyRates": "Según tarifas promedio de agencia",
+        "duration": "{hours} h {minutes} min",
+        "durationHours": "{hours} h",
+        "durationMinutes": "{minutes} min",
+        "heatmap": {
+          "label": "Creaciones por día en {year}",
+          "summary": "{count, plural, one {# creación en {year} (Chizpa mejora con cada una)} other {# creaciones en {year} (Chizpa mejora con cada una)}}",
+          "less": "Menos",
+          "more": "Más",
+          "cellTooltip": "{date}: {count, plural, =0 {sin creaciones} one {# creación} other {# creaciones}}",
+          "level0": "0 creaciones",
+          "level1": "1–2 creaciones",
+          "level2": "3–5 creaciones",
+          "level3": "6–9 creaciones",
+          "level4": "10 o más creaciones"
+        }
+      }
     },
     "brands": {
       "empty": "Todavía no tienes marcas.",
