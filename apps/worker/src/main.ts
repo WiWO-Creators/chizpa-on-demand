@@ -6,6 +6,7 @@ import { aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
 import {
   createQueues,
+  type ExportJob,
   type ImageJob,
   type MaintenanceJob,
   QUEUE_CONCURRENCY,
@@ -18,6 +19,7 @@ import { type Job, Worker } from "bullmq";
 import pino from "pino";
 import type { WorkerDeps } from "./deps";
 import { loadEnv } from "./env";
+import { processExport } from "./processors/export";
 import { failGeneration, type GenerationJob } from "./processors/generation";
 import { processImage } from "./processors/image";
 import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenance";
@@ -77,6 +79,10 @@ async function main(): Promise<void> {
       },
       { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.maintenance] },
     ),
+    new Worker<ExportJob>(QUEUES.export, async (job) => processExport(deps, job.id!, job.data), {
+      connection,
+      concurrency: QUEUE_CONCURRENCY[QUEUES.export],
+    }),
   ];
 
   const queues = createQueues(connection);
@@ -88,7 +94,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string) => {
     log.info({ signal }, "apagando worker");
     await Promise.all(workers.map((worker) => worker.close()));
-    await Promise.all([queues.image.close(), queues.text.close(), queues.maintenance.close()]);
+    await Promise.all(Object.values(queues).map((queue) => queue.close()));
     await deps.db.$client.end();
     deps.publisher.disconnect();
     connection.disconnect();

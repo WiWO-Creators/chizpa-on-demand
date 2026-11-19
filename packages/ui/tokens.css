@@ -12,6 +12,8 @@
   --color-ink: #17111e;
   --color-paper: #fffdfa;
   --color-lime: #c9ff58;
+  --color-blush: #ffe3ec;
+  --color-rose: #e0457b;
 
   --color-background: #f7f6fa;
   --color-foreground: var(--color-ink);

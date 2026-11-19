@@ -9,12 +9,16 @@ import type { WidgetPayload } from "@chizpa/shared";
 import type { Storage } from "@chizpa/storage";
 import { appendItem } from "@chizpa/threads";
 import { eq } from "drizzle-orm";
+import { unzipSync } from "fflate";
 import type { Redis } from "ioredis";
+import type { Readable } from "node:stream";
 import pino from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { WorkerDeps } from "../deps";
+import { processExport } from "./export";
 import { failGeneration } from "./generation";
 import { processImage } from "./image";
+import { purgeTrash } from "./maintenance";
 import { processText } from "./text";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -47,8 +51,13 @@ describe.skipIf(!url)("generación en el worker", () => {
     const storage = {
       ensureBucket: async () => undefined,
       put: async (key: string, body: Uint8Array | string) => void files.set(key, body),
+      putStream: async (key: string, body: Readable) => void files.set(key, Buffer.concat(await body.toArray())),
       get: async (key: string) => files.get(key) as Uint8Array,
       url: async (key: string) => `https://cdn.test/${key}`,
+      downloadUrl: async (key: string) => `https://cdn.test/${key}?download`,
+      uploadUrl: async (key: string) => `https://cdn.test/${key}?upload`,
+      head: async (key: string) => (files.has(key) ? { size: 1, contentType: undefined } : null),
+      remove: async (keys: string[]) => keys.forEach((key) => files.delete(key)),
     } satisfies Storage;
     const publisher = { publish: async (channel: string, message: string) => published.push(`${channel} ${message}`) } as unknown as Redis;
     deps = { db, publisher, storage, ai: aiConfig({ AI_PROVIDER: "fake" }), log: pino({ level: "silent" }) };
@@ -83,6 +92,45 @@ describe.skipIf(!url)("generación en el worker", () => {
     await processText(deps, { ...job, kind: "email", request: "Bienvenida a nuevos clientes" });
     const [email] = await db.select().from(schema.emailAssets).where(eq(schema.emailAssets.assetId, asset.id));
     expect(email?.subject).toContain("Café Test");
+  });
+
+  it("purga solo la papelera vencida y borra sus archivos", async () => {
+    const old = new Date(Date.now() - 31 * 86_400_000);
+    const [expired, recent] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "image", status: "ready", fileKey: "purge/old.png", deletedAt: old },
+        { brandId, teamId, assetType: "image", status: "ready", fileKey: "purge/new.png", deletedAt: new Date() },
+      ])
+      .returning();
+    files.set("purge/old.png", "x");
+    files.set("purge/new.png", "x");
+    expect(await purgeTrash(deps, new Date())).toBeGreaterThanOrEqual(1);
+    const left = await db.select({ id: schema.creativeAssets.id }).from(schema.creativeAssets).where(eq(schema.creativeAssets.brandId, brandId));
+    expect(left.map((row) => row.id)).toContain(recent!.id);
+    expect(left.map((row) => row.id)).not.toContain(expired!.id);
+    expect(files.has("purge/old.png")).toBe(false);
+    expect(files.has("purge/new.png")).toBe(true);
+  });
+
+  it("export: arma un ZIP con imágenes y textos e ignora los borrados", async () => {
+    const [image, email, trashed] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "image", status: "ready", fileKey: "export/a.png", title: "Latte" },
+        { brandId, teamId, assetType: "email", status: "ready", title: "Promo" },
+        { brandId, teamId, assetType: "image", status: "ready", fileKey: "export/b.png", deletedAt: new Date() },
+      ])
+      .returning();
+    await db.insert(schema.emailAssets).values({ assetId: email!.id, subject: "Hola", html: "<p>Hola</p>" });
+    files.set("export/a.png", new Uint8Array([1, 2, 3]));
+
+    const result = await processExport(deps, "exp-1", { brandId, userId: "u", assetIds: [image!.id, email!.id, trashed!.id] });
+    expect(result.files).toBe(2);
+    const entries = unzipSync(files.get(result.key) as Uint8Array);
+    expect(Object.keys(entries).sort()).toEqual(["001-Latte.png", "002-Promo.html"]);
+    expect(Array.from(entries["001-Latte.png"]!)).toEqual([1, 2, 3]);
+    await expect(processExport(deps, "exp-2", { brandId, userId: "u", assetIds: [trashed!.id] })).rejects.toThrow();
   });
 
   it("fallo definitivo: asset failed y créditos devueltos", async () => {

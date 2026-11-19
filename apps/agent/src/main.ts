@@ -5,6 +5,7 @@
 import { agentModels, aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
 import { createQueues, redisConnection } from "@chizpa/jobs";
+import { createStorage } from "@chizpa/storage";
 import { loadEnv } from "./env";
 import { bridgeRedis, EventHub } from "./hub";
 import { buildServer } from "./server";
@@ -18,14 +19,22 @@ async function main(): Promise<void> {
   const runs = new Map<string, AbortController>();
   const queues = createQueues(redis);
   const ai = aiConfig();
-  const app = await buildServer({ db, redis, queues, hub, models: agentModels(ai), ai, runs }, { appUrl: env.APP_URL, jwtSecret: env.AGENT_JWT_SECRET, logLevel: env.LOG_LEVEL });
+  const storage = createStorage({
+    endpoint: env.S3_ENDPOINT,
+    region: env.S3_REGION,
+    bucket: env.S3_BUCKET,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    publicUrl: env.S3_PUBLIC_URL,
+  });
+  const app = await buildServer({ db, redis, queues, storage, hub, models: agentModels(ai), ai, runs }, { appUrl: env.APP_URL, jwtSecret: env.AGENT_JWT_SECRET, logLevel: env.LOG_LEVEL });
   await bridgeRedis(hub, subscriber, db);
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, "apagando el agente");
     for (const run of runs.values()) run.abort();
     await app.close();
-    await Promise.all([queues.image.close(), queues.text.close(), queues.maintenance.close()]);
+    await Promise.all(Object.values(queues).map((queue) => queue.close()));
     subscriber.disconnect();
     redis.disconnect();
     await db.$client.end({ timeout: 5 });

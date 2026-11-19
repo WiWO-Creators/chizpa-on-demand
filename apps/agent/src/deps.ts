@@ -2,6 +2,7 @@
 import type { AiConfig } from "@chizpa/ai";
 import type { Database } from "@chizpa/db";
 import type { Queues } from "@chizpa/jobs";
+import type { Storage } from "@chizpa/storage";
 import type { LanguageModel } from "ai";
 import type { Redis } from "ioredis";
 import type { FastifyBaseLogger } from "fastify";
@@ -12,6 +13,8 @@ export interface AgentDeps {
   /** Conexión de comandos (locks y colas), no la de pub/sub. */
   redis: Redis;
   queues: Queues;
+  /** Bucket, para firmar descargas de exports. */
+  storage: Storage;
   hub: EventHub;
   /** Modelos en orden de preferencia: primario y fallback. */
   models: LanguageModel[];

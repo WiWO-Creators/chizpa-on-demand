@@ -280,6 +280,64 @@
       "email": "Write an email: {brief}"
     }
   },
+  "library": {
+    "title": "Library",
+    "tabsLabel": "Filter content",
+    "tabs": { "all": "All assets", "images": "Images", "videos": "Videos", "blogs": "Blog posts", "emails": "Emails", "favorites": "Favorites", "trash": "Trash" },
+    "heading": { "all": "All visuals", "images": "Images", "videos": "Videos", "blogs": "Blog posts", "emails": "Emails", "favorites": "Favorites", "trash": "Recently Deleted" },
+    "type": { "image": "Image", "carousel": "Carousel", "video": "Video", "email": "Email", "blog": "Blog post" },
+    "status": { "pending": "Generating…", "failed": "Generation failed" },
+    "select": "Select {name}",
+    "actions": "Actions for {name}",
+    "favourite": "Favorite",
+    "action": { "edit": "Edit in chat", "download": "Download", "favourite": "Add to favorites", "unfavourite": "Remove from favorites", "delete": "Move to trash", "restore": "Restore" },
+    "editRequest": "I want to edit this Library item ({id}). What changes do you suggest?",
+    "bulk": {
+      "label": "Selection actions",
+      "selected": "{count} selected",
+      "selectAll": "Select all",
+      "clear": "Clear selection",
+      "download": "Download ZIP",
+      "preparing": "Preparing ZIP…",
+      "favourite": "Favorite",
+      "delete": "Delete",
+      "confirmDelete": "Move {count, plural, one {# item} other {# items}} to trash?",
+      "cancel": "Cancel",
+      "restore": "Restore"
+    },
+    "trash": {
+      "empty": "Empty trash",
+      "emptyNow": "Empty now",
+      "confirm": "Everything will be deleted forever.",
+      "cancel": "Cancel",
+      "retention": "Items in the trash are permanently deleted after 30 days."
+    },
+    "upload": {
+      "label": "Upload",
+      "uploading": "Uploading…",
+      "done": "{count, plural, one {File uploaded} other {# files uploaded}}",
+      "error": "We couldn't upload the file. Please try again.",
+      "rejected": { "type": "{name}: only PNG, JPG, WebP, MP4 or MOV files are accepted.", "size": "{name} exceeds the maximum size (25 MB images, 250 MB videos)." }
+    },
+    "empty": {
+      "all": { "title": "No content found", "body": "You don't have any content yet. Create your first image, video, email, or blog — it'll show up here." },
+      "favorites": { "title": "No favorites yet", "body": "Mark content as a favorite to keep it close at hand." },
+      "trash": { "title": "Trash is empty", "body": "Deleted items stay here for 30 days before they're removed." },
+      "cta": "Create content"
+    },
+    "viewer": { "loading": "Loading…", "error": "We couldn't open this content.", "subject": "Subject:" },
+    "toast": {
+      "deleted": "{count, plural, one {Moved to trash} other {# items moved to trash}}",
+      "restored": "{count, plural, one {Restored} other {# items restored}}",
+      "emptied": "Trash emptied ({count})",
+      "undo": "Undo",
+      "error": "Something went wrong. Please try again.",
+      "downloadError": "We couldn't prepare the ZIP."
+    },
+    "loading": "Loading content",
+    "loadError": "We couldn't load the Library.",
+    "retry": "Retry"
+  },
   "errors": {
     "UNAUTHENTICATED": "Your session expired. Sign in again.",
     "FORBIDDEN": "You don't have permission for this.",

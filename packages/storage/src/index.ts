@@ -4,14 +4,40 @@
  */
 import {
   CreateBucketCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import type { Readable } from "node:stream";
 
 export const SIGNED_URL_TTL_SECONDS = 3_600;
+const UPLOAD_URL_TTL_SECONDS = 600;
+/** Máximo de claves por DeleteObjects en S3. */
+const DELETE_BATCH = 1_000;
+
+/**
+ * Clave de un ZIP exportado desde la Library.
+ * @param brandId Marca.
+ * @param exportId Id del export (el del job).
+ */
+export function exportKey(brandId: string, exportId: string): string {
+  return `brands/${brandId}/exports/${exportId}.zip`;
+}
+
+/**
+ * Clave de un archivo subido por un usuario.
+ * @param brandId Marca.
+ * @param uploadId Subida.
+ * @param extension Extensión sin punto.
+ */
+export function uploadKey(brandId: string, uploadId: string, extension: string): string {
+  return `brands/${brandId}/uploads/${uploadId}.${extension}`;
+}
 
 export interface StorageConfig {
   endpoint: string;
@@ -42,6 +68,10 @@ export function createStorage(config: StorageConfig) {
     endpoint: config.endpoint,
     region: config.region,
     forcePathStyle: true,
+    // Sin esto las URLs firmadas fijan el checksum de un cuerpo vacío y el
+    // PUT del navegador falla; R2 tampoco admite todos los checksums.
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials: { accessKeyId: config.accessKeyId || "local", secretAccessKey: config.secretAccessKey || "local" },
   });
   const Bucket = config.bucket;
@@ -67,6 +97,16 @@ export function createStorage(config: StorageConfig) {
     },
 
     /**
+     * Sube un stream con carga multiparte (archivos grandes como ZIPs).
+     * @param key Clave.
+     * @param body Stream de bytes.
+     * @param contentType MIME.
+     */
+    async putStream(key: string, body: Readable, contentType: string): Promise<void> {
+      await new Upload({ client, params: { Bucket, Key: key, Body: body, ContentType: contentType } }).done();
+    },
+
+    /**
      * Descarga un objeto completo.
      * @param key Clave.
      * @throws Error si no existe.
@@ -84,6 +124,52 @@ export function createStorage(config: StorageConfig) {
     async url(key: string): Promise<string> {
       if (config.publicUrl) return `${config.publicUrl.replace(/\/$/, "")}/${key}`;
       return getSignedUrl(client, new GetObjectCommand({ Bucket, Key: key }), { expiresIn: SIGNED_URL_TTL_SECONDS });
+    },
+
+    /**
+     * URL firmada que fuerza la descarga con un nombre de archivo.
+     * @param key Clave.
+     * @param fileName Nombre sugerido al guardar.
+     */
+    async downloadUrl(key: string, fileName: string): Promise<string> {
+      const disposition = `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+      return getSignedUrl(client, new GetObjectCommand({ Bucket, Key: key, ResponseContentDisposition: disposition }), {
+        expiresIn: SIGNED_URL_TTL_SECONDS,
+      });
+    },
+
+    /**
+     * URL firmada para que el navegador suba un archivo directo al bucket.
+     * @param key Clave destino.
+     * @param contentType MIME exacto que debe enviar el cliente.
+     */
+    async uploadUrl(key: string, contentType: string): Promise<string> {
+      return getSignedUrl(client, new PutObjectCommand({ Bucket, Key: key, ContentType: contentType }), { expiresIn: UPLOAD_URL_TTL_SECONDS });
+    },
+
+    /**
+     * Tamaño y tipo de un objeto, o `null` si no existe.
+     * @param key Clave.
+     */
+    async head(key: string): Promise<{ size: number; contentType: string | undefined } | null> {
+      try {
+        const response = await client.send(new HeadObjectCommand({ Bucket, Key: key }));
+        return { size: response.ContentLength ?? 0, contentType: response.ContentType };
+      } catch (error) {
+        if ((error as { name?: string }).name === "NotFound") return null;
+        throw error;
+      }
+    },
+
+    /**
+     * Borra objetos en lotes; ignora los que ya no existen.
+     * @param keys Claves.
+     */
+    async remove(keys: string[]): Promise<void> {
+      for (let start = 0; start < keys.length; start += DELETE_BATCH) {
+        const Objects = keys.slice(start, start + DELETE_BATCH).map((Key) => ({ Key }));
+        await client.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects, Quiet: true } }));
+      }
     },
   };
 }

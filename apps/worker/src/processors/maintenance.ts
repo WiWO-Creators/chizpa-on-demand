@@ -1,6 +1,12 @@
-/** Tareas periódicas de créditos: reservas vencidas, grants vencidos y créditos de plan. */
+/**
+ * Tareas periódicas: reservas vencidas, grants vencidos, créditos de plan y
+ * purga de la papelera de la Library.
+ */
 import { expire, grantDuePlanCredits, releaseStale } from "@chizpa/credits";
+import { schema } from "@chizpa/db";
 import type { MaintenanceJob } from "@chizpa/jobs";
+import { TRASH_RETENTION_DAYS } from "@chizpa/shared";
+import { and, inArray, isNotNull, lt } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
 
 /** Cada cuánto corre cada tarea (patrón cron con segundos). */
@@ -8,7 +14,35 @@ export const MAINTENANCE_SCHEDULE: Record<MaintenanceJob["task"], string> = {
   "release-stale": "0 */5 * * * *",
   "expire-grants": "0 */15 * * * *",
   "plan-credits": "0 7 * * * *",
+  "purge-trash": "0 30 3 * * *",
 };
+
+const PURGE_BATCH = 500;
+
+/**
+ * Borra definitivamente los assets que superaron la retención de la papelera,
+ * por lotes, junto con sus archivos.
+ * @param deps Dependencias.
+ * @param now Momento de referencia.
+ * @returns Cantidad borrada.
+ */
+export async function purgeTrash(deps: WorkerDeps, now: Date): Promise<number> {
+  const { creativeAssets } = schema;
+  const cutoff = new Date(now.getTime() - TRASH_RETENTION_DAYS * 86_400_000);
+  let total = 0;
+  for (;;) {
+    const batch = await deps.db
+      .select({ id: creativeAssets.id, fileKey: creativeAssets.fileKey, thumbKey: creativeAssets.thumbKey })
+      .from(creativeAssets)
+      .where(and(isNotNull(creativeAssets.deletedAt), lt(creativeAssets.deletedAt, cutoff)))
+      .limit(PURGE_BATCH);
+    if (batch.length === 0) return total;
+    const keys = batch.flatMap((row) => [row.fileKey, row.thumbKey]).filter((key): key is string => Boolean(key));
+    if (keys.length > 0) await deps.storage.remove(keys);
+    await deps.db.delete(creativeAssets).where(inArray(creativeAssets.id, batch.map((row) => row.id)));
+    total += batch.length;
+  }
+}
 
 /**
  * Ejecuta una tarea de mantenimiento.
@@ -25,5 +59,7 @@ export async function processMaintenance(deps: WorkerDeps, job: MaintenanceJob):
       return expire(deps.db, now);
     case "plan-credits":
       return grantDuePlanCredits(deps.db, now);
+    case "purge-trash":
+      return purgeTrash(deps, now);
   }
 }

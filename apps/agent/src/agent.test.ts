@@ -7,6 +7,7 @@ import { agentModels, aiConfig } from "@chizpa/ai";
 import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
 import type { Queues } from "@chizpa/jobs";
+import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
 import { updateAssetInWidget } from "@chizpa/threads";
 import { eq } from "drizzle-orm";
@@ -47,6 +48,17 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     };
   }
 
+  /** Cola de exports: guarda los jobs y los da por completados al leerlos. */
+  const exportJobs = new Map<string, { data: { brandId: string } }>();
+  const exportQueue = {
+    add: async (_job: string, data: { brandId: string }, options: { jobId: string }) => void exportJobs.set(options.jobId, { data }),
+    getJob: async (id: string) => {
+      const job = exportJobs.get(id);
+      return job && { ...job, getState: async () => "completed", returnvalue: { key: `brands/${job.data.brandId}/exports/${id}.zip`, files: 2 } };
+    },
+  };
+  const storage = { downloadUrl: async (key: string, fileName: string) => `https://cdn.test/${key}?name=${fileName}` };
+
   async function token(brand: string, team: string, sub = userId): Promise<string> {
     const jwt = await new SignJWT({ teamId: team, brandId: brand })
       .setProtectedHeader({ alg: "HS256" })
@@ -78,9 +90,9 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     [{ id: brandId }] = await db.insert(schema.brands).values({ teamId, name: "Café Test" }).returning({ id: schema.brands.id }) as [{ id: string }];
     [{ id: poorBrandId }] = await db.insert(schema.brands).values({ teamId: poorTeamId, name: "Pobre" }).returning({ id: schema.brands.id }) as [{ id: string }];
     await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: `agent-test-${teamId}` });
-    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance") } as unknown as Queues;
+    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance"), export: exportQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
-    app = await buildServer({ db, redis, queues, hub, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
+    app = await buildServer({ db, redis, queues, storage: storage as unknown as Storage, hub, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
   });
 
   afterAll(async () => {
@@ -149,6 +161,20 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect((await post(`/v1/threads/${threadId}/messages`, { text: "x", attachments: [] }, await token(poorBrandId, poorTeamId))).status).toBe(404);
     expect((await post(`/v1/brands/${brandId}/threads`, { text: "x", attachments: [] }, await token(brandId, poorTeamId))).status).toBe(403);
     expect((await post(`/v1/threads/${threadId}/messages`, { text: "", attachments: [] }, auth)).status).toBe(422);
+  });
+
+  it("encola un export ZIP y entrega la descarga solo a la marca dueña", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/exports`, payload: { assetIds: [crypto.randomUUID()] }, headers: { authorization: auth } });
+    expect(created.statusCode).toBe(202);
+    const { exportId } = created.json() as { exportId: string };
+    const status = await app.inject({ method: "GET", url: `/v1/exports/${exportId}`, headers: { authorization: auth } });
+    expect(status.json()).toMatchObject({ status: "ready", files: 2 });
+    expect(status.json().downloadUrl).toContain(`exports/${exportId}.zip`);
+    const other = await app.inject({ method: "GET", url: `/v1/exports/${exportId}`, headers: { authorization: await token(poorBrandId, poorTeamId) } });
+    expect(other.statusCode).toBe(404);
+    const empty = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/exports`, payload: { assetIds: [] }, headers: { authorization: auth } });
+    expect(empty.statusCode).toBe(422);
   });
 
   it("genera ideas de contenido y valida el tipo", async () => {

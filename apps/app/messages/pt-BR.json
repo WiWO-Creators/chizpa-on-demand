@@ -280,6 +280,64 @@
       "email": "Escreva um email: {brief}"
     }
   },
+  "library": {
+    "title": "Library",
+    "tabsLabel": "Filtrar conteúdo",
+    "tabs": { "all": "Todos", "images": "Imagens", "videos": "Vídeos", "blogs": "Artigos", "emails": "E-mails", "favorites": "Favoritos", "trash": "Lixeira" },
+    "heading": { "all": "Todos os visuais", "images": "Imagens", "videos": "Vídeos", "blogs": "Artigos de blog", "emails": "E-mails", "favorites": "Favoritos", "trash": "Excluídos recentemente" },
+    "type": { "image": "Imagem", "carousel": "Carrossel", "video": "Vídeo", "email": "E-mail", "blog": "Artigo" },
+    "status": { "pending": "Gerando…", "failed": "Não foi possível gerar" },
+    "select": "Selecionar {name}",
+    "actions": "Ações de {name}",
+    "favourite": "Favorito",
+    "action": { "edit": "Editar no chat", "download": "Baixar", "favourite": "Adicionar aos favoritos", "unfavourite": "Remover dos favoritos", "delete": "Mover para a lixeira", "restore": "Restaurar" },
+    "editRequest": "Quero editar este conteúdo da Library ({id}). Que mudanças você sugere?",
+    "bulk": {
+      "label": "Ações na seleção",
+      "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
+      "selectAll": "Selecionar tudo",
+      "clear": "Limpar seleção",
+      "download": "Baixar ZIP",
+      "preparing": "Preparando ZIP…",
+      "favourite": "Favoritos",
+      "delete": "Excluir",
+      "confirmDelete": "Mover {count, plural, one {# item} other {# itens}} para a lixeira?",
+      "cancel": "Cancelar",
+      "restore": "Restaurar"
+    },
+    "trash": {
+      "empty": "Esvaziar lixeira",
+      "emptyNow": "Esvaziar agora",
+      "confirm": "Tudo será excluído para sempre.",
+      "cancel": "Cancelar",
+      "retention": "Os itens da lixeira são excluídos definitivamente após 30 dias."
+    },
+    "upload": {
+      "label": "Enviar",
+      "uploading": "Enviando…",
+      "done": "{count, plural, one {Arquivo enviado} other {# arquivos enviados}}",
+      "error": "Não conseguimos enviar o arquivo. Tente novamente.",
+      "rejected": { "type": "{name}: só aceitamos PNG, JPG, WebP, MP4 ou MOV.", "size": "{name} excede o tamanho máximo (25 MB imagens, 250 MB vídeos)." }
+    },
+    "empty": {
+      "all": { "title": "Nenhum conteúdo", "body": "Você ainda não tem conteúdo. Crie sua primeira imagem, vídeo, e-mail ou artigo e ele aparecerá aqui." },
+      "favorites": { "title": "Sem favoritos", "body": "Marque conteúdos como favoritos para tê-los à mão." },
+      "trash": { "title": "A lixeira está vazia", "body": "O que você excluir fica aqui por 30 dias antes de ser removido." },
+      "cta": "Criar conteúdo"
+    },
+    "viewer": { "loading": "Carregando…", "error": "Não conseguimos abrir este conteúdo.", "subject": "Assunto:" },
+    "toast": {
+      "deleted": "{count, plural, one {Movido para a lixeira} other {# itens movidos para a lixeira}}",
+      "restored": "{count, plural, one {Restaurado} other {# itens restaurados}}",
+      "emptied": "Lixeira esvaziada ({count})",
+      "undo": "Desfazer",
+      "error": "Algo deu errado. Tente novamente.",
+      "downloadError": "Não conseguimos preparar o ZIP."
+    },
+    "loading": "Carregando conteúdo",
+    "loadError": "Não conseguimos carregar a Library.",
+    "retry": "Tentar novamente"
+  },
   "errors": {
     "UNAUTHENTICATED": "Sua sessão expirou. Entre novamente.",
     "FORBIDDEN": "Você não tem permissão para isto.",

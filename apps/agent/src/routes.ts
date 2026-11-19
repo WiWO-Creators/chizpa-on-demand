@@ -7,6 +7,7 @@ import { schema } from "@chizpa/db";
 import {
   AppError,
   type AgentTokenClaims,
+  BULK_MAX_ASSETS,
   resumeSchema,
   structuredInputSchema,
   type StructuredInputPayload,
@@ -45,6 +46,9 @@ const afterSeqQuery = z.object({ afterSeq: z.coerce.number().int().min(0).defaul
 const renameSchema = z.object({ title: z.string().trim().min(1).max(120) });
 const ideasSchema = z.object({ kind: z.enum(IDEA_KINDS), seed: z.number().int().min(0).max(50).default(0) });
 const IDEAS_PER_MINUTE = 10;
+const exportSchema = z.object({ assetIds: z.array(z.uuid()).min(1).max(BULK_MAX_ASSETS) });
+const EXPORTS_PER_MINUTE = 5;
+const EXPORT_FILE_NAME = "chizpa-library.zip";
 
 /** Título del hilo a partir del primer mensaje. */
 function titleFrom(text: string): string {
@@ -169,6 +173,28 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       const brand = await loadBrandContext(deps.db, brandId);
       const ideas = await generateContentIdeas(deps.ai, { name: brand.name, language: brand.language, summary: brand.dnaSummary }, kind, seed);
       return { ideas };
+    });
+
+    v1.post("/brands/:brandId/exports", async (request, reply) => {
+      const { brandId } = brandParams.parse(request.params);
+      if (brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
+      const { assetIds } = exportSchema.parse(request.body);
+      await hitRateLimit(deps.redis, `exports:${request.claims.sub}`, EXPORTS_PER_MINUTE, 60);
+      const exportId = crypto.randomUUID();
+      await deps.queues.export.add("zip", { brandId, userId: request.claims.sub, assetIds }, { jobId: exportId });
+      return reply.code(202).send({ exportId });
+    });
+
+    v1.get("/exports/:id", async (request) => {
+      const { id } = idParams.parse(request.params);
+      const job = await deps.queues.export.getJob(id);
+      if (!job || job.data.brandId !== request.claims.brandId) throw new AppError("NOT_FOUND", "Export inexistente.");
+      const state = await job.getState();
+      if (state === "failed") return { exportId: id, status: "failed", downloadUrl: null, files: null };
+      if (state !== "completed") return { exportId: id, status: "running", downloadUrl: null, files: null };
+      const result = job.returnvalue as { key: string; files: number };
+      const downloadUrl = await deps.storage.downloadUrl(result.key, EXPORT_FILE_NAME);
+      return { exportId: id, status: "ready", downloadUrl, files: result.files };
     });
 
     v1.get("/threads/:id/items", async (request) => {

@@ -15,6 +15,7 @@
     "@chizpa/db": "*",
     "@chizpa/jobs": "*",
     "@chizpa/shared": "*",
+    "@chizpa/storage": "*",
     "@chizpa/threads": "*",
     "@fastify/cors": "^11.4.3",
     "ai": "^7.0.177",

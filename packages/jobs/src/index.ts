@@ -10,6 +10,7 @@ export const QUEUES = {
   text: "generate.text",
   video: "generate.video",
   maintenance: "maintenance",
+  export: "export.zip",
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -39,13 +40,21 @@ export interface TextJob {
   request: string;
 }
 
-export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" };
+export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" };
+
+/** ZIP de assets de la Library; el id del job es el del export. */
+export interface ExportJob {
+  brandId: string;
+  userId: string;
+  assetIds: string[];
+}
 
 export interface JobData {
   "generate.image": ImageJob;
   "generate.text": TextJob;
   "generate.video": never;
   maintenance: MaintenanceJob;
+  "export.zip": ExportJob;
 }
 
 /** Opciones por cola: reintentos con backoff exponencial y limpieza de completados. */
@@ -54,6 +63,8 @@ export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
   "generate.text": { attempts: 2, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: 1_000, removeOnFail: 5_000 },
   "generate.video": { attempts: 1, removeOnComplete: 500, removeOnFail: 2_000 },
   maintenance: { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
+  // Se conserva un día para que el cliente lea el resultado.
+  "export.zip": { attempts: 2, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: { age: 86_400 }, removeOnFail: { age: 86_400 } },
 };
 
 /** Concurrencia global por cola en un proceso del worker. */
@@ -62,6 +73,7 @@ export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
   "generate.text": 10,
   "generate.video": 3,
   maintenance: 1,
+  "export.zip": 2,
 };
 
 /**
@@ -90,6 +102,7 @@ export function createQueues(connection: Redis) {
     image: make(QUEUES.image),
     text: make(QUEUES.text),
     maintenance: make(QUEUES.maintenance),
+    export: make(QUEUES.export),
   };
 }
 export type Queues = ReturnType<typeof createQueues>;
