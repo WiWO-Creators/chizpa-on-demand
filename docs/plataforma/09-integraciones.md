@@ -83,4 +83,5 @@ React Email en `packages/emails`.
 ## Fuera de la paridad inicial
 
 WhatsApp y proveedores de email marketing (Klaviyo, Mailchimp): existen ocultos
-en Holo y quedan para la fase 7.
+en Holo. La evaluación y el diseño propuesto están en
+[14-evaluacion-whatsapp-email.md](14-evaluacion-whatsapp-email.md).

@@ -34,6 +34,7 @@ el original y **[chizpa]** una decisión propia.
 | 11 | [Seguridad](11-seguridad.md) | Auth, autorización, secretos, webhooks, abuso |
 | 12 | [Operación y deploy](12-operacion-deploy.md) | Entornos, VPS, Vercel, observabilidad, backups |
 | 13 | [Roadmap](13-roadmap.md) | Fases de construcción y criterios de salida |
+| 14 | [Evaluación WhatsApp y email](14-evaluacion-whatsapp-email.md) | Integraciones ocultas en Holo: diseño, costos y recomendación |
 
 ## Glosario
 

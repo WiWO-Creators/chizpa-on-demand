@@ -52,7 +52,7 @@ las agencias lo necesitan.
 
 - **Editor manual de imagen (Konva) y video-editor**: en Holo son rutas v1 muertas que redirigen. La edición va por chat.
 - **Solidgate y Mercado Pago**: los reemplaza Stripe.
-- **WhatsApp y proveedores de email (Klaviyo, etc.)**: existen ocultos en Holo; quedan fuera de la paridad inicial (ver roadmap, fase 7).
+- **WhatsApp y proveedores de email (Klaviyo, etc.)**: existen ocultos en Holo; quedan fuera de la paridad inicial (evaluación en el doc 14).
 - **Bloqueo móvil [holo]**: Holo tapa la app bajo 1024 px. Chizpa lo replica como aviso, pero deja usable la revisión de posts y la librería en móvil (decisión de producto pendiente de confirmar).
 - **Bugs observados en Holo**: el endpoint de revisión de email que responde 404 y la idea de blog que no se envía. Se implementan correctamente.
 
