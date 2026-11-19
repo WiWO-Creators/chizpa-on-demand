@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@chizpa/ai": "*",
+    "@chizpa/brand": "*",
     "@chizpa/credits": "*",
     "@chizpa/db": "*",
     "@chizpa/jobs": "*",
+    "@chizpa/scrape": "*",
     "@chizpa/shared": "*",
     "@chizpa/storage": "*",
     "@chizpa/threads": "*",

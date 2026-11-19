@@ -13,6 +13,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@chizpa/brand": "*",
     "@chizpa/credits": "*",
     "@chizpa/db": "^0.1.0",
     "@chizpa/shared": "*",

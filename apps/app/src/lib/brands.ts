@@ -47,7 +47,7 @@ export async function createBrand(teamId: string, userId: string, input: CreateB
         websiteUrl: input.websiteUrl ?? null,
         timezone: isValidTimezone(timezone) ? timezone : "America/Santiago",
         iconColor: ICON_COLORS[quotas.brands.currentCount % ICON_COLORS.length],
-        onboardingStep: input.websiteUrl ? "analyzing" : "website-url",
+        onboardingStep: input.websiteUrl ? "select-pillars" : "website-url",
       })
       .returning();
     if (!brand) throw new AppError("INTERNAL", "No se pudo crear la marca.");

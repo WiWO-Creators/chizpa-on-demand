@@ -11,6 +11,7 @@ export const QUEUES = {
   video: "generate.video",
   maintenance: "maintenance",
   export: "export.zip",
+  research: "brand.research",
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -55,6 +56,22 @@ export interface JobData {
   "generate.video": never;
   maintenance: MaintenanceJob;
   "export.zip": ExportJob;
+  "brand.research": ResearchJob;
+}
+
+/** Análisis del sitio de una marca para llenar su Brand DNA. */
+export interface ResearchJob {
+  brandId: string;
+  url: string;
+}
+
+/**
+ * Id del job de research de una marca: uno por corrida, así un reintento manual
+ * no choca con el job anterior retenido por BullMQ.
+ * @param brandId Marca.
+ */
+export function researchJobId(brandId: string): string {
+  return `research-${brandId}-${Date.now()}`;
 }
 
 /** Opciones por cola: reintentos con backoff exponencial y limpieza de completados. */
@@ -65,6 +82,7 @@ export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
   maintenance: { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
   // Se conserva un día para que el cliente lea el resultado.
   "export.zip": { attempts: 2, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: { age: 86_400 }, removeOnFail: { age: 86_400 } },
+  "brand.research": { attempts: 2, backoff: { type: "exponential", delay: 10_000 }, removeOnComplete: 500, removeOnFail: 2_000 },
 };
 
 /** Concurrencia global por cola en un proceso del worker. */
@@ -74,6 +92,7 @@ export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
   "generate.video": 3,
   maintenance: 1,
   "export.zip": 2,
+  "brand.research": 2,
 };
 
 /**
@@ -103,6 +122,7 @@ export function createQueues(connection: Redis) {
     text: make(QUEUES.text),
     maintenance: make(QUEUES.maintenance),
     export: make(QUEUES.export),
+    research: make(QUEUES.research),
   };
 }
 export type Queues = ReturnType<typeof createQueues>;

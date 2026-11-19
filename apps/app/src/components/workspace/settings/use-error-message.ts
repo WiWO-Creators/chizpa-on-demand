@@ -1,4 +1,5 @@
 "use client";
+import { AppError } from "@chizpa/shared";
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api-client";
@@ -25,8 +26,17 @@ export function useErrorMessage() {
   const t = useTranslations("errors");
   return useCallback(
     (error: unknown) => {
-      const code = error instanceof ApiError ? error.code : typeof error === "string" ? error : "INTERNAL";
-      return t((KNOWN_CODES as readonly string[]).includes(code) ? (code as KnownCode) : "INTERNAL");
+      const code =
+        error instanceof ApiError || error instanceof AppError
+          ? error.code
+          : typeof error === "string"
+            ? error
+            : "INTERNAL";
+      return t(
+        (KNOWN_CODES as readonly string[]).includes(code)
+          ? (code as KnownCode)
+          : "INTERNAL",
+      );
     },
     [t],
   );

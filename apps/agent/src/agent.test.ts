@@ -7,6 +7,7 @@ import { agentModels, aiConfig } from "@chizpa/ai";
 import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
 import type { Queues } from "@chizpa/jobs";
+import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
 import { updateAssetInWidget } from "@chizpa/threads";
@@ -14,6 +15,8 @@ import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
 import { SignJWT } from "jose";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EventHub } from "./hub";
 import { acquireThreadLock } from "./lock";
@@ -57,7 +60,26 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
       return job && { ...job, getState: async () => "completed", returnvalue: { key: `brands/${job.data.brandId}/exports/${id}.zip`, files: 2 } };
     },
   };
-  const storage = { downloadUrl: async (key: string, fileName: string) => `https://cdn.test/${key}?name=${fileName}` };
+  const stored = new Set<string>();
+  const storage = {
+    downloadUrl: async (key: string, fileName: string) => `https://cdn.test/${key}?name=${fileName}`,
+    url: async (key: string) => `https://cdn.test/${key}`,
+    put: async (key: string) => void stored.add(key),
+  };
+  const researchJobs: unknown[] = [];
+  const researchQueue = { add: async (_job: string, data: unknown) => void researchJobs.push(data) };
+
+  /** Sitio local con una página de producto y su imagen. */
+  const siteServer = createServer((req, res) => {
+    if (req.url === "/latte") {
+      const ld = JSON.stringify({ "@type": "Product", name: "Latte", image: "/latte.png", offers: { price: "3500", priceCurrency: "CLP" } });
+      return res.writeHead(200, { "content-type": "text/html" }).end(`<html><head><script type="application/ld+json">${ld}</script></head><body></body></html>`);
+    }
+    if (req.url === "/latte.png") return res.writeHead(200, { "content-type": "image/png" }).end(Buffer.from("89504e470d0a1a0a", "hex"));
+    res.writeHead(404).end();
+  });
+  let site: string;
+  const fetcher = createSafeFetcher({ allowHosts: ["127.0.0.1"] });
 
   async function token(brand: string, team: string, sub = userId): Promise<string> {
     const jwt = await new SignJWT({ teamId: team, brandId: brand })
@@ -90,13 +112,18 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     [{ id: brandId }] = await db.insert(schema.brands).values({ teamId, name: "Café Test" }).returning({ id: schema.brands.id }) as [{ id: string }];
     [{ id: poorBrandId }] = await db.insert(schema.brands).values({ teamId: poorTeamId, name: "Pobre" }).returning({ id: schema.brands.id }) as [{ id: string }];
     await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: `agent-test-${teamId}` });
-    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance"), export: exportQueue } as unknown as Queues;
+    await new Promise<void>((resolve) => siteServer.listen(0, "127.0.0.1", resolve));
+    site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
+    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
-    app = await buildServer({ db, redis, queues, storage: storage as unknown as Storage, hub, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
+    app = await buildServer({ db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
   });
 
   afterAll(async () => {
     await app.close();
+    await fetcher.close();
+    await new Promise<void>((resolve) => siteServer.close(() => resolve()));
+    await redis.del(`research-lock:${brandId}`);
     await db.delete(schema.organization).where(eq(schema.organization.id, teamId));
     await db.delete(schema.organization).where(eq(schema.organization.id, poorTeamId));
     await db.delete(schema.user).where(eq(schema.user.id, userId));
@@ -175,6 +202,39 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(other.statusCode).toBe(404);
     const empty = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/exports`, payload: { assetIds: [] }, headers: { authorization: auth } });
     expect(empty.statusCode).toBe(422);
+  });
+
+  it("research: encola una sola vez, guarda la URL y rechaza sitios privados", async () => {
+    const auth = await token(brandId, teamId);
+    const research = (payload: object) => app.inject({ method: "POST", url: `/v1/brands/${brandId}/research`, payload, headers: { authorization: auth } });
+    expect((await research({})).statusCode).toBe(422);
+    expect((await research({ url: "http://169.254.169.254/latest" })).statusCode).toBe(422);
+
+    const first = await research({ url: "https://cafe.example/" });
+    expect(first.statusCode).toBe(202);
+    expect((await research({})).statusCode).toBe(202);
+    expect(researchJobs).toEqual([{ brandId, url: "https://cafe.example/" }]);
+    const [brand] = await db.select().from(schema.brands).where(eq(schema.brands.id, brandId));
+    expect(brand).toMatchObject({ websiteUrl: "https://cafe.example/", researchStatus: "running" });
+
+    await db.update(schema.brands).set({ researchStatus: "failed" }).where(eq(schema.brands.id, brandId));
+    expect((await research({})).statusCode).toBe(202);
+    expect(researchJobs).toHaveLength(2);
+  });
+
+  it("importa un producto por URL con su imagen en el bucket", async () => {
+    const auth = await token(brandId, teamId);
+    const imported = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/products/import`, payload: { url: `${site}/latte` }, headers: { authorization: auth } });
+    expect(imported.statusCode).toBe(200);
+    const { product } = imported.json() as { product: { title: string; price: number; images: { ref: string; url: string }[] } };
+    expect(product).toMatchObject({ title: "Latte", price: 3500 });
+    expect(product.images).toHaveLength(1);
+    const [upload] = await db.select().from(schema.uploads).where(eq(schema.uploads.id, product.images[0]!.ref));
+    expect(upload).toMatchObject({ brandId, purpose: "product", status: "ready" });
+    expect(stored.has(upload!.fileKey)).toBe(true);
+
+    const missing = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/products/import`, payload: { url: `${site}/nada` }, headers: { authorization: auth } });
+    expect(missing.statusCode).toBe(422);
   });
 
   it("genera ideas de contenido y valida el tipo", async () => {

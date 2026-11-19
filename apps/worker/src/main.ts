@@ -12,10 +12,12 @@ import {
   QUEUE_CONCURRENCY,
   QUEUES,
   redisConnection,
+  type ResearchJob,
   type TextJob,
 } from "@chizpa/jobs";
+import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
-import { type Job, Worker } from "bullmq";
+import { type Job, UnrecoverableError, Worker } from "bullmq";
 import pino from "pino";
 import type { WorkerDeps } from "./deps";
 import { loadEnv } from "./env";
@@ -23,6 +25,7 @@ import { processExport } from "./processors/export";
 import { failGeneration, type GenerationJob } from "./processors/generation";
 import { processImage } from "./processors/image";
 import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenance";
+import { failResearch, processResearch } from "./processors/research";
 import { processText } from "./processors/text";
 
 /**
@@ -58,6 +61,7 @@ async function main(): Promise<void> {
       publicUrl: env.S3_PUBLIC_URL,
     }),
     ai: aiConfig(),
+    fetcher: createSafeFetcher(),
     log,
   };
   await deps.storage.ensureBucket();
@@ -83,6 +87,20 @@ async function main(): Promise<void> {
       connection,
       concurrency: QUEUE_CONCURRENCY[QUEUES.export],
     }),
+    new Worker<ResearchJob>(
+      QUEUES.research,
+      async (job, _token, signal) => {
+        try {
+          await processResearch(deps, job.data, signal);
+        } catch (error) {
+          const final = error instanceof UnrecoverableError || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+          log.warn({ err: error, brandId: job.data.brandId, final }, "falló el research");
+          if (final) await failResearch(deps, job.data.brandId, error);
+          throw error;
+        }
+      },
+      { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.research] },
+    ),
   ];
 
   const queues = createQueues(connection);
@@ -95,6 +113,7 @@ async function main(): Promise<void> {
     log.info({ signal }, "apagando worker");
     await Promise.all(workers.map((worker) => worker.close()));
     await Promise.all(Object.values(queues).map((queue) => queue.close()));
+    await deps.fetcher.close();
     await deps.db.$client.end();
     deps.publisher.disconnect();
     connection.disconnect();

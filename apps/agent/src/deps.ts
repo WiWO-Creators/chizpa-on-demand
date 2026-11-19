@@ -2,6 +2,7 @@
 import type { AiConfig } from "@chizpa/ai";
 import type { Database } from "@chizpa/db";
 import type { Queues } from "@chizpa/jobs";
+import type { SafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import type { LanguageModel } from "ai";
 import type { Redis } from "ioredis";
@@ -16,6 +17,8 @@ export interface AgentDeps {
   /** Bucket, para firmar descargas de exports. */
   storage: Storage;
   hub: EventHub;
+  /** Descargas de sitios externos (importar productos), con protección SSRF. */
+  fetcher: SafeFetcher;
   /** Modelos en orden de preferencia: primario y fallback. */
   models: LanguageModel[];
   /** Rutas de modelos para tareas puntuales (ideas de contenido). */

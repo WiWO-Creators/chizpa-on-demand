@@ -39,6 +39,16 @@ export function uploadKey(brandId: string, uploadId: string, extension: string):
   return `brands/${brandId}/uploads/${uploadId}.${extension}`;
 }
 
+/**
+ * Clave de una imagen de marca (logo o producto).
+ * @param brandId Marca.
+ * @param uploadId Subida.
+ * @param extension Extensión sin punto.
+ */
+export function brandImageKey(brandId: string, uploadId: string, extension: string): string {
+  return `brands/${brandId}/images/${uploadId}.${extension}`;
+}
+
 export interface StorageConfig {
   endpoint: string;
   region: string;

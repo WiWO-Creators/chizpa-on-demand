@@ -219,32 +219,89 @@
       "skipped": "Pergunta pulada"
     },
     "tasks": {
-      "get_brand_dna": { "loading": "Revisando seu Brand DNA…", "complete": "Brand DNA revisado", "error": "Não consegui ler seu Brand DNA" },
-      "save_brand_dna": { "loading": "Salvando seu Brand DNA…", "complete": "Brand DNA atualizado", "error": "Não consegui salvar seu Brand DNA" },
-      "search_assets": { "loading": "Buscando na sua Library…", "complete": "Library revisada", "error": "Não consegui buscar na sua Library" },
-      "generate_image": { "loading": "Preparando imagens…", "complete": "Imagens a caminho", "error": "Não consegui criar as imagens" },
-      "generate_email": { "loading": "Preparando o email…", "complete": "Email a caminho", "error": "Não consegui criar o email" },
-      "generate_blog": { "loading": "Preparando o artigo…", "complete": "Artigo a caminho", "error": "Não consegui criar o artigo" },
-      "connect_account": { "loading": "Verificando suas contas…", "complete": "Contas verificadas", "error": "Não consegui verificar suas contas" },
-      "generic": { "loading": "Trabalhando…", "complete": "Pronto", "error": "Algo falhou" }
+      "get_brand_dna": {
+        "loading": "Revisando seu Brand DNA…",
+        "complete": "Brand DNA revisado",
+        "error": "Não consegui ler seu Brand DNA"
+      },
+      "save_brand_dna": {
+        "loading": "Salvando seu Brand DNA…",
+        "complete": "Brand DNA atualizado",
+        "error": "Não consegui salvar seu Brand DNA"
+      },
+      "search_assets": {
+        "loading": "Buscando na sua Library…",
+        "complete": "Library revisada",
+        "error": "Não consegui buscar na sua Library"
+      },
+      "generate_image": {
+        "loading": "Preparando imagens…",
+        "complete": "Imagens a caminho",
+        "error": "Não consegui criar as imagens"
+      },
+      "generate_email": {
+        "loading": "Preparando o email…",
+        "complete": "Email a caminho",
+        "error": "Não consegui criar o email"
+      },
+      "generate_blog": {
+        "loading": "Preparando o artigo…",
+        "complete": "Artigo a caminho",
+        "error": "Não consegui criar o artigo"
+      },
+      "connect_account": {
+        "loading": "Verificando suas contas…",
+        "complete": "Contas verificadas",
+        "error": "Não consegui verificar suas contas"
+      },
+      "generic": {
+        "loading": "Trabalhando…",
+        "complete": "Pronto",
+        "error": "Algo falhou"
+      }
     }
   },
   "createContent": {
     "title": "Criar conteúdo",
     "tabsLabel": "Tipo de conteúdo",
-    "tabs": { "all": "Tudo", "image": "Imagem", "video": "Vídeo", "blog": "Blog", "email": "Email" },
+    "tabs": {
+      "all": "Tudo",
+      "image": "Imagem",
+      "video": "Vídeo",
+      "blog": "Blog",
+      "email": "Email"
+    },
     "bannerTitle": "Sempre com a sua marca",
     "bannerBody": "Conteúdo consistente e de qualidade, sempre.",
     "soon": "Em breve",
     "options": {
-      "image": { "title": "Criar imagem", "body": "Visuais de marketing profissionais na hora." },
-      "video": { "title": "Criar vídeo", "body": "Vídeos da sua marca que mantêm o que funciona." },
-      "variations": { "title": "Variações de imagem", "body": "Várias versões criativas a partir de uma imagem." },
-      "blog": { "title": "Escrever blog", "body": "Artigos otimizados para SEO com a voz da sua marca." },
-      "email": { "title": "Escrever email", "body": "Campanhas de email prontas para enviar." }
+      "image": {
+        "title": "Criar imagem",
+        "body": "Visuais de marketing profissionais na hora."
+      },
+      "video": {
+        "title": "Criar vídeo",
+        "body": "Vídeos da sua marca que mantêm o que funciona."
+      },
+      "variations": {
+        "title": "Variações de imagem",
+        "body": "Várias versões criativas a partir de uma imagem."
+      },
+      "blog": {
+        "title": "Escrever blog",
+        "body": "Artigos otimizados para SEO com a voz da sua marca."
+      },
+      "email": {
+        "title": "Escrever email",
+        "body": "Campanhas de email prontas para enviar."
+      }
     },
     "stepOf": "Passo {current} de {total}",
-    "steps": { "references": "Referências", "format": "Formato", "brief": "Ideia" },
+    "steps": {
+      "references": "Referências",
+      "format": "Formato",
+      "brief": "Ideia"
+    },
     "references": {
       "hint": "Escolha até {max} imagens da sua Library ({count} escolhidas).",
       "empty": "Você ainda não tem imagens prontas na sua Library.",
@@ -255,7 +312,12 @@
     "format": {
       "ratio": "Formato",
       "count": "Quantidade",
-      "ratios": { "square": "Quadrado", "feed": "Feed", "story": "Story", "landscape": "Horizontal" }
+      "ratios": {
+        "square": "Quadrado",
+        "feed": "Feed",
+        "story": "Story",
+        "landscape": "Horizontal"
+      }
     },
     "brief": {
       "ideas": "Ideias para sua marca",
@@ -283,14 +345,43 @@
   "library": {
     "title": "Library",
     "tabsLabel": "Filtrar conteúdo",
-    "tabs": { "all": "Todos", "images": "Imagens", "videos": "Vídeos", "blogs": "Artigos", "emails": "E-mails", "favorites": "Favoritos", "trash": "Lixeira" },
-    "heading": { "all": "Todos os visuais", "images": "Imagens", "videos": "Vídeos", "blogs": "Artigos de blog", "emails": "E-mails", "favorites": "Favoritos", "trash": "Excluídos recentemente" },
-    "type": { "image": "Imagem", "carousel": "Carrossel", "video": "Vídeo", "email": "E-mail", "blog": "Artigo" },
+    "tabs": {
+      "all": "Todos",
+      "images": "Imagens",
+      "videos": "Vídeos",
+      "blogs": "Artigos",
+      "emails": "E-mails",
+      "favorites": "Favoritos",
+      "trash": "Lixeira"
+    },
+    "heading": {
+      "all": "Todos os visuais",
+      "images": "Imagens",
+      "videos": "Vídeos",
+      "blogs": "Artigos de blog",
+      "emails": "E-mails",
+      "favorites": "Favoritos",
+      "trash": "Excluídos recentemente"
+    },
+    "type": {
+      "image": "Imagem",
+      "carousel": "Carrossel",
+      "video": "Vídeo",
+      "email": "E-mail",
+      "blog": "Artigo"
+    },
     "status": { "pending": "Gerando…", "failed": "Não foi possível gerar" },
     "select": "Selecionar {name}",
     "actions": "Ações de {name}",
     "favourite": "Favorito",
-    "action": { "edit": "Editar no chat", "download": "Baixar", "favourite": "Adicionar aos favoritos", "unfavourite": "Remover dos favoritos", "delete": "Mover para a lixeira", "restore": "Restaurar" },
+    "action": {
+      "edit": "Editar no chat",
+      "download": "Baixar",
+      "favourite": "Adicionar aos favoritos",
+      "unfavourite": "Remover dos favoritos",
+      "delete": "Mover para a lixeira",
+      "restore": "Restaurar"
+    },
     "editRequest": "Quero editar este conteúdo da Library ({id}). Que mudanças você sugere?",
     "bulk": {
       "label": "Ações na seleção",
@@ -317,15 +408,31 @@
       "uploading": "Enviando…",
       "done": "{count, plural, one {Arquivo enviado} other {# arquivos enviados}}",
       "error": "Não conseguimos enviar o arquivo. Tente novamente.",
-      "rejected": { "type": "{name}: só aceitamos PNG, JPG, WebP, MP4 ou MOV.", "size": "{name} excede o tamanho máximo (25 MB imagens, 250 MB vídeos)." }
+      "rejected": {
+        "type": "{name}: só aceitamos PNG, JPG, WebP, MP4 ou MOV.",
+        "size": "{name} excede o tamanho máximo (25 MB imagens, 250 MB vídeos)."
+      }
     },
     "empty": {
-      "all": { "title": "Nenhum conteúdo", "body": "Você ainda não tem conteúdo. Crie sua primeira imagem, vídeo, e-mail ou artigo e ele aparecerá aqui." },
-      "favorites": { "title": "Sem favoritos", "body": "Marque conteúdos como favoritos para tê-los à mão." },
-      "trash": { "title": "A lixeira está vazia", "body": "O que você excluir fica aqui por 30 dias antes de ser removido." },
+      "all": {
+        "title": "Nenhum conteúdo",
+        "body": "Você ainda não tem conteúdo. Crie sua primeira imagem, vídeo, e-mail ou artigo e ele aparecerá aqui."
+      },
+      "favorites": {
+        "title": "Sem favoritos",
+        "body": "Marque conteúdos como favoritos para tê-los à mão."
+      },
+      "trash": {
+        "title": "A lixeira está vazia",
+        "body": "O que você excluir fica aqui por 30 dias antes de ser removido."
+      },
       "cta": "Criar conteúdo"
     },
-    "viewer": { "loading": "Carregando…", "error": "Não conseguimos abrir este conteúdo.", "subject": "Assunto:" },
+    "viewer": {
+      "loading": "Carregando…",
+      "error": "Não conseguimos abrir este conteúdo.",
+      "subject": "Assunto:"
+    },
     "toast": {
       "deleted": "{count, plural, one {Movido para a lixeira} other {# itens movidos para a lixeira}}",
       "restored": "{count, plural, one {Restaurado} other {# itens restaurados}}",
@@ -448,6 +555,308 @@
       "subject": "{inviter} convidou você para {team} na Chizpa",
       "body": "{inviter} quer que você entre em {team} para criar e agendar marketing com a Chizpita.",
       "cta": "Aceitar convite"
+    }
+  },
+  "brandDna": {
+    "title": "Brand DNA",
+    "subtitle": "A identidade que a Chizpita usa para criar todo o seu conteúdo.",
+    "score": "Brand DNA Score",
+    "scoreLabel": "Brand DNA Score {score}%",
+    "workspaceHint": "Complete as seções para aumentar o score e melhorar o que é criado.",
+    "researchRunning": "Estamos analisando seu site; os dados serão preenchidos sozinhos em alguns minutos.",
+    "save": "Salvar",
+    "saved": "Alterações salvas",
+    "collapse": "Recolher {section}",
+    "expand": "Expandir {section}",
+    "status": { "completed": "Concluído", "incomplete": "Incompleto" },
+    "sections": {
+      "identity": "Identidade da marca",
+      "visual": "Identidade visual",
+      "voice": "Voz e público",
+      "strategy": "Estratégia",
+      "products": "Produtos"
+    },
+    "contentLanguages": {
+      "es": "Espanhol",
+      "en": "Inglês",
+      "pt-BR": "Português (Brasil)",
+      "fr": "Francês",
+      "de": "Alemão",
+      "it": "Italiano"
+    },
+    "identity": {
+      "name": "Nome da marca",
+      "description": "Descrição",
+      "descriptionPlaceholder": "O que sua marca faz, para quem e o que a torna diferente.",
+      "websiteUrl": "Site",
+      "contentLanguage": "Idioma do conteúdo",
+      "invalid": {
+        "name": "Escreva um nome de até 80 caracteres.",
+        "description": "A descrição aceita até 2000 caracteres.",
+        "websiteUrl": "Escreva uma URL válida, por exemplo https://suamarca.com.",
+        "contentLanguage": "Escolha um idioma da lista."
+      }
+    },
+    "visual": {
+      "colors": "Cores da marca",
+      "editColor": "Editar cor {color}",
+      "removeColor": "Remover cor {color}",
+      "addColor": "Adicionar cor",
+      "font": "Tipografia",
+      "fontHint": "Busque uma fonte do Google Fonts ou escreva a sua.",
+      "fontPlaceholder": "Ex.: Inter",
+      "invalidFont": "Escreva um nome de fonte de até 80 caracteres.",
+      "logo": "Logo",
+      "logoAlt": "Logo da marca",
+      "logoHint": "SVG, PNG ou JPG · mínimo de {min} px no lado maior",
+      "uploadLogo": "Enviar logo",
+      "replaceLogo": "Substituir",
+      "removeLogo": "Remover",
+      "logoRejected": {
+        "type": "Formato não suportado. Use SVG, PNG, JPG ou WebP.",
+        "size": "O arquivo é grande demais.",
+        "small": "O logo deve ter pelo menos {min} px no lado maior (não um favicon)."
+      }
+    },
+    "voice": {
+      "invalid": "Revise os campos: algum texto é longo demais.",
+      "toneOfVoice": {
+        "label": "Tom de voz",
+        "hint": "Como sua marca fala: próxima, especialista, divertida…",
+        "placeholder": "Próximo e otimista, com humor leve."
+      },
+      "idealCustomer": {
+        "label": "Cliente ideal",
+        "hint": "Com quem você fala e o que importa para essa pessoa.",
+        "placeholder": "Profissionais de 25 a 40 anos que valorizam café especial."
+      }
+    },
+    "strategy": {
+      "invalid": "Revise os campos: algum texto é longo demais ou uma lista tem mais de 30 itens.",
+      "whatYouSell": {
+        "label": "O que você vende",
+        "hint": "Sua oferta principal em uma ou duas frases.",
+        "placeholder": "Café especial torrado na casa."
+      },
+      "uniqueSellingPoints": {
+        "label": "Propostas de valor",
+        "hint": "Uma por linha.",
+        "placeholder": "Torra semanal\nEntrega em 24 h"
+      },
+      "painPoints": {
+        "label": "Problemas que você resolve",
+        "hint": "Um por linha.",
+        "placeholder": "Café de supermercado sem sabor"
+      },
+      "keywords": {
+        "label": "Palavras-chave",
+        "hint": "Uma por linha.",
+        "placeholder": "café especial"
+      },
+      "slogan": {
+        "label": "Slogan",
+        "hint": "Opcional.",
+        "placeholder": "Café que faz diferença."
+      },
+      "mission": {
+        "label": "Missão",
+        "hint": "Opcional.",
+        "placeholder": "Levar café de origem a cada casa."
+      },
+      "differentiator": {
+        "label": "Diferencial",
+        "hint": "O que separa você da concorrência.",
+        "placeholder": "Trabalhamos direto com produtores."
+      },
+      "keywordsToAvoid": {
+        "label": "Palavras a evitar",
+        "hint": "Uma por linha.",
+        "placeholder": "barato"
+      }
+    }
+  },
+  "products": {
+    "title": "Produtos e serviços",
+    "subtitle": "O que você vende. A Chizpita usa isso para criar anúncios e posts.",
+    "addNew": "Adicionar novo",
+    "add": "Adicionar produto",
+    "search": "Buscar produtos",
+    "loading": "Carregando produtos",
+    "loadError": "Não conseguimos carregar os produtos.",
+    "emptyTitle": "Ainda não há produtos",
+    "emptyBody": "Adicione seus produtos ou serviços, ou importe-os da página deles.",
+    "noResults": "Sem resultados para “{query}”.",
+    "newTitle": "Novo produto",
+    "editTitle": "Editar produto",
+    "back": "Voltar",
+    "untitled": "Produto sem nome",
+    "noDescription": "Sem descrição",
+    "incomplete": "Incompleto",
+    "reassurance": "Fique tranquilo: você pode adicionar, remover ou editar produtos quando quiser.",
+    "editor": {
+      "imported": "Produto importado. Revise e salve.",
+      "importLabel": "Importar de URL",
+      "importPlaceholder": "https://sualoja.com/produto",
+      "import": "Importar",
+      "or": "ou",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Latte de baunilha",
+      "description": "Descrição",
+      "descriptionPlaceholder": "O que é, para quem e por que é bom.",
+      "images": "Imagens",
+      "upload": "Enviar imagem",
+      "uploadMore": "Adicionar mais",
+      "imageHint": "PNG, JPG ou WebP",
+      "removeImage": "Remover imagem",
+      "imageRejected": {
+        "type": "“{name}” não é uma imagem suportada.",
+        "size": "“{name}” é grande demais."
+      },
+      "gap": {
+        "titleAndImage": "Adicione um nome e uma imagem para concluir este produto.",
+        "title": "Adicione um nome para concluir este produto.",
+        "image": "Adicione uma imagem para concluir este produto."
+      },
+      "invalid": "Revise os dados do produto.",
+      "saved": "Produto salvo",
+      "save": "Salvar",
+      "remove": "Remover produto",
+      "confirmRemove": "Sim, remover",
+      "cancel": "Cancelar"
+    }
+  },
+  "competitors": {
+    "title": "Concorrentes",
+    "subtitle": "Marcas que você quer acompanhar para se inspirar e se diferenciar.",
+    "add": "Adicionar concorrente",
+    "loading": "Carregando concorrentes",
+    "emptyTitle": "Nenhum concorrente adicionado",
+    "emptyBody": "Adicione marcas para acompanhar seus anúncios ativos.",
+    "newTitle": "Novo concorrente",
+    "editTitle": "Editar concorrente",
+    "panelHint": "Com a página do Facebook podemos mostrar os anúncios ativos.",
+    "back": "Voltar",
+    "save": "Salvar",
+    "saved": "Concorrente salvo",
+    "remove": "Remover concorrente",
+    "invalid": "Revise os dados: domínio, usuário ou URL não são válidos.",
+    "fields": {
+      "name": "Nome",
+      "domain": "Domínio",
+      "instagramUsername": "Usuário do Instagram",
+      "facebookPageUrl": "Página do Facebook",
+      "description": "Notas"
+    },
+    "placeholders": {
+      "name": "Ex.: Café Altura",
+      "domain": "cafealtura.com.br",
+      "instagramUsername": "@cafealtura",
+      "facebookPageUrl": "https://facebook.com/cafealtura",
+      "description": "O que você gosta da comunicação deles ou como vocês se diferenciam."
+    }
+  },
+  "onboarding": {
+    "metaTitle": "Nova marca",
+    "back": "Voltar",
+    "progress": "Progresso do onboarding",
+    "skip": {
+      "trigger": "Pular",
+      "title": "Pular o onboarding?",
+      "description": "Você poderá criar conteúdo agora mesmo, mas para melhores resultados complete seu Brand DNA e seus produtos pela barra lateral.",
+      "continue": "Continuar o onboarding",
+      "confirm": "Ir para o workspace",
+      "close": "Fechar"
+    },
+    "websiteUrl": {
+      "title": "Primeiro, vamos conhecer sua marca",
+      "description": "Digite a URL do seu site e a Chizpita vai capturar o DNA da sua marca em menos de 2 minutos. Seus dados são privados.",
+      "label": "URL do site",
+      "placeholder": "https://suamarca.com",
+      "invalidUrl": "Digite uma URL válida.",
+      "noWebsite": "Não tenho site",
+      "analyze": "Analisar site",
+      "analyzing": "Analisando…"
+    },
+    "manual": {
+      "title": "Conte sobre sua marca",
+      "description": "Sem site, sem problema: um nome e uma descrição já bastam para começar.",
+      "name": "Nome da marca",
+      "namePlaceholder": "Ex.: Café da Ana",
+      "descriptionLabel": "Descrição",
+      "descriptionHint": "O que você vende, para quem e o que te torna diferente.",
+      "descriptionPlaceholder": "Cafeteria de cafés especiais em São Paulo com torra própria.",
+      "invalid": "Revise o nome (até 80 caracteres) e a descrição (até 2000).",
+      "continue": "Continuar"
+    },
+    "pillars": {
+      "title": "Onde você quer crescer?",
+      "description": "Escolha um ou mais canais e a Chizpita vai focar em trazer resultados neles.",
+      "notSure": "Ainda não sei",
+      "continue": "Continuar",
+      "ads": {
+        "title": "Anúncios",
+        "description": "Criativos melhores e orçamentos mais inteligentes: a Chizpita cuida de tudo."
+      },
+      "socials": {
+        "title": "Redes",
+        "description": "Publique com constância em todas as plataformas, sem trabalho manual."
+      },
+      "emails": {
+        "title": "Emails",
+        "description": "A Chizpita escreve, agenda e otimiza seus emails automaticamente."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "Conteúdo melhor e posições mais altas no Google: a Chizpita escreve tudo."
+      }
+    },
+    "analyzing": {
+      "title": "Analisando sua marca",
+      "description": "Estamos lendo {url} para extrair seu Brand DNA.",
+      "hint": "Costuma levar menos de 2 minutos. Você pode deixar esta aba aberta.",
+      "skipWait": "Preencher manualmente",
+      "extracts": {
+        "identity": "Nome, descrição e idioma",
+        "visual": "Cores, logo e tipografia",
+        "voice": "Tom de voz e cliente ideal",
+        "products": "Produtos e preços"
+      },
+      "failedTitle": "Não conseguimos analisar seu site",
+      "errors": {
+        "robots": "Seu site não permite que o analisemos (robots.txt). Você pode preencher seu Brand DNA manualmente.",
+        "unreachable": "Não conseguimos abrir seu site. Verifique se a URL está correta e no ar.",
+        "timeout": "Seu site demorou demais para responder. Tente de novo em alguns minutos.",
+        "generic": "Algo deu errado ao analisar seu site. Tente de novo ou preencha manualmente."
+      },
+      "retry": "Tentar de novo",
+      "manual": "Preencher manualmente"
+    },
+    "review": {
+      "title": "Brand DNA extraído",
+      "description": "Este é o núcleo da sua marca.",
+      "hint": "Revise e ajuste o que não representar você.",
+      "reach": "{action} → chegue a {score}%",
+      "ready": "Brand DNA pronto",
+      "productsRequired": "Adicione pelo menos um produto com nome e imagem para continuar.",
+      "confirm": {
+        "identity": "Confirmar identidade",
+        "visual": "Confirmar identidade visual",
+        "voice": "Confirmar voz e público",
+        "products": "Confirmar produtos"
+      }
+    },
+    "invite": {
+      "title": "Convide sua equipe",
+      "description": "Adicione colegas por email e colaborem mais rápido em um só espaço.",
+      "readOnly": "Quem já está na sua equipe. Só donos e admins podem convidar.",
+      "emailLabel": "Email do colega",
+      "placeholder": "colega@empresa.com",
+      "invite": "Convidar",
+      "sending": "Enviando…",
+      "sent": "Convite enviado para {email}",
+      "pending": "Pendente",
+      "loading": "Carregando equipe",
+      "continue": "Continuar"
     }
   }
 }

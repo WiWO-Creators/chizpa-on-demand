@@ -32,6 +32,17 @@ export function normalizeWebsiteUrl(value: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
+/**
+ * Nombre provisorio de una marca creada desde su web («cafeana.cl» → «Cafeana»).
+ * El research lo reemplaza por el nombre real si el usuario no lo cambió.
+ * @param url URL absoluta.
+ */
+export function defaultBrandName(url: string): string {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const label = host.split(".")[0] ?? host;
+  return (label.charAt(0).toUpperCase() + label.slice(1)).slice(0, 80);
+}
+
 export const websiteUrlSchema = z
   .string()
   .trim()
@@ -53,7 +64,6 @@ export const updateBrandSchema = z
     contentLanguage: z.enum(contentLanguages),
     timezone: z.string().min(1).max(64),
     iconColor: hexColor,
-    logoKey: z.string().max(512).nullable(),
   })
   .partial();
 export type UpdateBrandInput = z.infer<typeof updateBrandSchema>;

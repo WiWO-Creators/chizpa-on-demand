@@ -25,6 +25,7 @@
   --color-primary-foreground: #ffffff;
   --color-accent: var(--color-orange);
   --color-destructive: #e5484d;
+  --color-success: #1f8a4c;
   --color-ring: var(--color-lime);
 
   --font-display: "Fredoka", system-ui, sans-serif;

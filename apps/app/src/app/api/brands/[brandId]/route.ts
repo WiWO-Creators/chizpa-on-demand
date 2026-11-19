@@ -1,7 +1,9 @@
+import { refreshDnaScore } from "@chizpa/brand";
 import { updateBrandSchema } from "@chizpa/shared";
 import { MANAGER_ROLES, requireBrandAccess } from "@/lib/access";
 import { authed, parseBody } from "@/lib/api";
 import { archiveBrand, updateBrand } from "@/lib/brands";
+import { db } from "@/lib/db";
 
 type Params = { brandId: string };
 
@@ -15,7 +17,8 @@ export const GET = authed<Params>(async ({ params, session }) => {
 export const PATCH = authed<Params>(async ({ req, params, session }) => {
   await requireBrandAccess(session.user.id, params.brandId);
   const input = await parseBody(req, updateBrandSchema);
-  return updateBrand(params.brandId, input);
+  const brand = await updateBrand(params.brandId, input);
+  return { ...brand, dnaScore: await refreshDnaScore(db, params.brandId) };
 });
 
 /** Archiva la marca (solo owner o admin). */

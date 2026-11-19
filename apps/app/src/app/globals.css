@@ -8,6 +8,15 @@ body {
   font-family: var(--font-sans);
 }
 
+@theme {
+  --animate-panel-in: panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  @keyframes panel-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--color-ring);
   outline-offset: 2px;
