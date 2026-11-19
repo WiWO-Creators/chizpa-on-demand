@@ -186,6 +186,24 @@
       "loadError": "We couldn't load your referral link."
     }
   },
+  "notifications": {
+    "label": "Notifications",
+    "labelUnread": "Notifications, {count} unread",
+    "title": "Notifications",
+    "loading": "Loading…",
+    "emptyTitle": "All caught up",
+    "emptyBody": "You'll see here when a post, article or campaign goes live.",
+    "new": "New",
+    "kinds": {
+      "post_published": "Your post was published on {provider}",
+      "post_failed": "Your post couldn't be published on {provider}",
+      "article_published": "Your article was published on the blog",
+      "article_failed": "Your article couldn't be published",
+      "campaign_launched": "Your campaign is live on Meta",
+      "campaign_failed": "Your campaign couldn't be launched",
+      "integration_expired": "Your {provider} account was disconnected"
+    }
+  },
   "feedback": {
     "title": "How easy was getting started with Chizpa?",
     "description": "Your feedback helps us improve",

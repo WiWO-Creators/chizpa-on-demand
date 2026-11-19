@@ -20,7 +20,9 @@ import {
   AppError,
   type SaveAdDraftInput,
 } from "@chizpa/shared";
-import { and, asc, between, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { integrationExpiredNotice } from "./accounts";
+import { type BrandNotice, notifyBrands } from "./notifications";
 
 const { integrationAccounts, adAccounts, adCampaigns, adDrafts, adInsightsDaily, creativeAssets } = schema;
 
@@ -341,10 +343,12 @@ export async function listAdCampaigns(db: Database, adAccountId: string): Promis
  * @param brandId Marca.
  */
 export async function expireAdsConnection(db: Database, brandId: string): Promise<void> {
-  await db
+  const rows = await db
     .update(integrationAccounts)
     .set({ status: "expired", updatedAt: new Date() })
-    .where(and(eq(integrationAccounts.brandId, brandId), eq(integrationAccounts.provider, "meta_ads")));
+    .where(and(eq(integrationAccounts.brandId, brandId), eq(integrationAccounts.provider, "meta_ads"), ne(integrationAccounts.status, "expired")))
+    .returning();
+  await notifyBrands(db, rows.map(integrationExpiredNotice));
 }
 
 /**
@@ -564,7 +568,7 @@ export async function recordAdLaunch(
 ): Promise<AdCampaignRow> {
   const state = draftState(draft);
   const now = new Date();
-  return db.transaction(async (tx) => {
+  const campaign = await db.transaction(async (tx) => {
     const [campaign] = await tx
       .insert(adCampaigns)
       .values({
@@ -591,6 +595,8 @@ export async function recordAdLaunch(
     await tx.update(adDrafts).set({ status: "launched", campaignId: campaign!.id, error: null, updatedAt: now }).where(eq(adDrafts.id, draft.id));
     return campaign!;
   });
+  await notifyBrands(db, [{ brandId: draft.brandId, kind: "campaign_launched", entityId: campaign.id, label: campaign.name }]);
+  return campaign;
 }
 
 /**
@@ -600,10 +606,20 @@ export async function recordAdLaunch(
  * @param error Motivo legible.
  */
 export async function failAdLaunch(db: Database, draftId: string, error: string): Promise<void> {
-  await db
+  const rows = await db
     .update(adDrafts)
     .set({ status: "failed", error: error.slice(0, 500), updatedAt: new Date() })
-    .where(and(eq(adDrafts.id, draftId), eq(adDrafts.status, "launching")));
+    .where(and(eq(adDrafts.id, draftId), eq(adDrafts.status, "launching")))
+    .returning();
+  await notifyBrands(db, rows.map(launchFailedNotice));
+}
+
+/**
+ * Notificación de un lanzamiento fallido, con el nombre de la campaña.
+ * @param draft Borrador ya marcado como fallido.
+ */
+function launchFailedNotice(draft: AdDraftRow): BrandNotice {
+  return { brandId: draft.brandId, kind: "campaign_failed", entityId: draft.id, label: draftCampaignName(draft) };
 }
 
 /**
@@ -617,6 +633,7 @@ export async function failStuckAdLaunches(db: Database, now = new Date()): Promi
     .update(adDrafts)
     .set({ status: "failed", error: "No pudimos confirmar el lanzamiento. Revisa Meta antes de reintentar.", updatedAt: now })
     .where(and(eq(adDrafts.status, "launching"), sql`${adDrafts.updatedAt} < ${new Date(now.getTime() - STUCK_LAUNCH_MS)}`))
-    .returning({ id: adDrafts.id });
+    .returning();
+  await notifyBrands(db, rows.map(launchFailedNotice));
   return rows.length;
 }

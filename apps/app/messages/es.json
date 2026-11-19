@@ -186,6 +186,24 @@
       "loadError": "No pudimos cargar tu enlace de referido."
     }
   },
+  "notifications": {
+    "label": "Notificaciones",
+    "labelUnread": "Notificaciones, {count, plural, one {# sin leer} other {# sin leer}}",
+    "title": "Notificaciones",
+    "loading": "Cargando…",
+    "emptyTitle": "Todo al día",
+    "emptyBody": "Aquí verás cuando se publique un post, un artículo o una campaña.",
+    "new": "Nueva",
+    "kinds": {
+      "post_published": "Se publicó tu post en {provider}",
+      "post_failed": "No se pudo publicar tu post en {provider}",
+      "article_published": "Se publicó tu artículo en el blog",
+      "article_failed": "No se pudo publicar tu artículo",
+      "campaign_launched": "Tu campaña ya está en Meta",
+      "campaign_failed": "No se pudo lanzar tu campaña",
+      "integration_expired": "Se desconectó tu cuenta de {provider}"
+    }
+  },
   "feedback": {
     "title": "¿Qué tan fácil fue empezar con Chizpa?",
     "description": "Tu opinión nos ayuda a mejorar",

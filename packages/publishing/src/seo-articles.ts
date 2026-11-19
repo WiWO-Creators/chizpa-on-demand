@@ -8,6 +8,7 @@ import {
   type SeoProvider,
 } from "@chizpa/shared";
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { type BrandNotice, notifyBrands } from "./notifications";
 import { STUCK_PUBLISHING_MS } from "./social-posts";
 
 const { seoArticles, seoConnections, blogAssets, creativeAssets } = schema;
@@ -228,13 +229,35 @@ export async function recordArticlePublished(db: Database, articleId: string, li
     .update(seoArticles)
     .set({ status: "published", liveUrl, publishedAt: now, error: null, updatedAt: now })
     .where(eq(seoArticles.id, articleId))
-    .returning({ blogAssetId: seoArticles.blogAssetId });
-  if (liveUrl && article?.blogAssetId) await db.update(blogAssets).set({ liveUrl, updatedAt: now }).where(eq(blogAssets.assetId, article.blogAssetId));
+    .returning({ blogAssetId: seoArticles.blogAssetId, ...ARTICLE_NOTICE_FIELDS });
+  if (!article) return;
+  if (liveUrl && article.blogAssetId) await db.update(blogAssets).set({ liveUrl, updatedAt: now }).where(eq(blogAssets.assetId, article.blogAssetId));
+  await notifyBrands(db, [articleNotice("article_published")(article)]);
 }
 
 /** Marca el artículo como fallido con el motivo. */
 export async function failArticle(db: Database, articleId: string, error: string): Promise<void> {
-  await db.update(seoArticles).set({ status: "failed", error, updatedAt: new Date() }).where(eq(seoArticles.id, articleId));
+  const rows = await db
+    .update(seoArticles)
+    .set({ status: "failed", error, updatedAt: new Date() })
+    .where(eq(seoArticles.id, articleId))
+    .returning(ARTICLE_NOTICE_FIELDS);
+  await notifyBrands(db, rows.map(articleNotice("article_failed")));
+}
+
+const ARTICLE_NOTICE_FIELDS = { id: seoArticles.id, brandId: seoArticles.brandId, keyword: seoArticles.keyword };
+
+/**
+ * Arma la notificación de un artículo con su palabra clave como etiqueta.
+ * @param kind Publicado o fallido.
+ */
+function articleNotice(kind: "article_published" | "article_failed") {
+  return (article: { id: string; brandId: string; keyword: string | null }): BrandNotice => ({
+    brandId: article.brandId,
+    kind,
+    entityId: article.id,
+    label: article.keyword,
+  });
 }
 
 /**
@@ -247,7 +270,8 @@ export async function failStuckArticles(db: Database, now: Date): Promise<number
     .update(seoArticles)
     .set({ status: "failed", error: "La publicación se interrumpió. Revisa tu blog antes de reintentar.", updatedAt: now })
     .where(and(eq(seoArticles.status, "publishing"), lt(seoArticles.updatedAt, new Date(now.getTime() - STUCK_PUBLISHING_MS))))
-    .returning({ id: seoArticles.id });
+    .returning(ARTICLE_NOTICE_FIELDS);
+  await notifyBrands(db, stuck.map(articleNotice("article_failed")));
   return stuck.length;
 }
 

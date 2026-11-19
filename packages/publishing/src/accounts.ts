@@ -2,7 +2,8 @@
 import { type Database, schema } from "@chizpa/db";
 import type { SocialAccount } from "@chizpa/integrations";
 import { AppError, SOCIAL_PLATFORMS, type SocialPlatform } from "@chizpa/shared";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { type BrandNotice, notifyBrands } from "./notifications";
 import type { IntegrationAccountRow } from "./social-posts";
 
 const { integrationAccounts } = schema;
@@ -75,5 +76,18 @@ export async function removeSocialAccount(db: Database, accountId: string): Prom
  * @param externalAccountId Id en Zernio.
  */
 export async function expireSocialAccount(db: Database, externalAccountId: string): Promise<void> {
-  await db.update(integrationAccounts).set({ status: "expired", updatedAt: new Date() }).where(eq(integrationAccounts.externalAccountId, externalAccountId));
+  const rows = await db
+    .update(integrationAccounts)
+    .set({ status: "expired", updatedAt: new Date() })
+    .where(and(eq(integrationAccounts.externalAccountId, externalAccountId), ne(integrationAccounts.status, "expired")))
+    .returning();
+  await notifyBrands(db, rows.map(integrationExpiredNotice));
+}
+
+/**
+ * Notificación de una integración vencida; solo se emite al cambiar de estado.
+ * @param account Cuenta recién marcada como vencida.
+ */
+export function integrationExpiredNotice(account: IntegrationAccountRow): BrandNotice {
+  return { brandId: account.brandId, kind: "integration_expired", entityId: account.id, label: account.displayName, provider: account.provider };
 }

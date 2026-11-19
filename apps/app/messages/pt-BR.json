@@ -186,6 +186,24 @@
       "loadError": "Não conseguimos carregar seu link de indicação."
     }
   },
+  "notifications": {
+    "label": "Notificações",
+    "labelUnread": "Notificações, {count, plural, one {# não lida} other {# não lidas}}",
+    "title": "Notificações",
+    "loading": "Carregando…",
+    "emptyTitle": "Tudo em dia",
+    "emptyBody": "Aqui você verá quando um post, artigo ou campanha for publicado.",
+    "new": "Nova",
+    "kinds": {
+      "post_published": "Seu post foi publicado no {provider}",
+      "post_failed": "Não foi possível publicar seu post no {provider}",
+      "article_published": "Seu artigo foi publicado no blog",
+      "article_failed": "Não foi possível publicar seu artigo",
+      "campaign_launched": "Sua campanha já está na Meta",
+      "campaign_failed": "Não foi possível lançar sua campanha",
+      "integration_expired": "Sua conta do {provider} foi desconectada"
+    }
+  },
   "feedback": {
     "title": "Quão fácil foi começar com a Chizpa?",
     "description": "Sua opinião nos ajuda a melhorar",

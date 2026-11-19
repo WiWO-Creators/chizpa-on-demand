@@ -16,7 +16,8 @@ import {
   type SocialPlatform,
   type UpdateSocialPostInput,
 } from "@chizpa/shared";
-import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { type BrandNotice, notifyBrands } from "./notifications";
 
 const { socialPosts, socialPostAssets, creativeAssets, integrationAccounts } = schema;
 
@@ -266,7 +267,7 @@ export async function claimDuePosts(db: Database, now: Date, limit: number): Pro
  * @param result Respuesta del proveedor.
  */
 export async function recordPublishResult(db: Database, postId: string, result: PublishResult): Promise<void> {
-  await db
+  const rows = await db
     .update(socialPosts)
     .set({
       status: result.status,
@@ -276,7 +277,9 @@ export async function recordPublishResult(db: Database, postId: string, result: 
       publishedAt: result.status === "published" ? new Date() : null,
       updatedAt: new Date(),
     })
-    .where(eq(socialPosts.id, postId));
+    .where(eq(socialPosts.id, postId))
+    .returning(POST_NOTICE_FIELDS);
+  if (result.status !== "publishing") await notifyBrands(db, rows.map(postNotice));
 }
 
 /**
@@ -286,7 +289,12 @@ export async function recordPublishResult(db: Database, postId: string, result: 
  * @param error Mensaje para el usuario.
  */
 export async function failPost(db: Database, postId: string, error: string): Promise<void> {
-  await db.update(socialPosts).set({ status: "failed", error, updatedAt: new Date() }).where(eq(socialPosts.id, postId));
+  const rows = await db
+    .update(socialPosts)
+    .set({ status: "failed", error, updatedAt: new Date() })
+    .where(eq(socialPosts.id, postId))
+    .returning(POST_NOTICE_FIELDS);
+  await notifyBrands(db, rows.map(postNotice));
 }
 
 /**
@@ -301,7 +309,8 @@ export async function failStuckPosts(db: Database, now: Date): Promise<number> {
     .update(socialPosts)
     .set({ status: "failed", error: "La publicación se interrumpió. Revisa el post y vuelve a programarlo.", updatedAt: now })
     .where(and(eq(socialPosts.status, "publishing"), isNull(socialPosts.externalPostId), lt(socialPosts.updatedAt, new Date(now.getTime() - STUCK_PUBLISHING_MS))))
-    .returning({ id: socialPosts.id });
+    .returning(POST_NOTICE_FIELDS);
+  await notifyBrands(db, stuck.map(postNotice));
   return stuck.length;
 }
 
@@ -336,7 +345,26 @@ export async function applyPostWebhook(db: Database, payload: PostWebhookEvent):
       publishedAt: status === "published" ? new Date() : null,
       updatedAt: new Date(),
     })
-    .where(eq(socialPosts.externalPostId, payload.post.id))
-    .returning({ id: socialPosts.id });
+    // Zernio puede repetir el evento: solo cuenta (y notifica) el cambio real.
+    .where(and(eq(socialPosts.externalPostId, payload.post.id), ne(socialPosts.status, status)))
+    .returning(POST_NOTICE_FIELDS);
+  await notifyBrands(db, updated.map(postNotice));
   return updated.length > 0;
+}
+
+const POST_NOTICE_FIELDS = {
+  id: socialPosts.id,
+  brandId: socialPosts.brandId,
+  status: socialPosts.status,
+  caption: socialPosts.caption,
+  platform: socialPosts.platform,
+};
+
+/**
+ * Notificación de un post que llegó a un estado final.
+ * @param post Campos devueltos por la actualización.
+ */
+function postNotice(post: { id: string; brandId: string; status: string; caption: string; platform: string }): BrandNotice {
+  const kind = post.status === "published" ? "post_published" : "post_failed";
+  return { brandId: post.brandId, kind, entityId: post.id, label: post.caption, provider: post.platform };
 }

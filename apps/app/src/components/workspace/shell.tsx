@@ -13,6 +13,7 @@ import { BrandSwitcher } from "./brand-switcher";
 import { ChatProvider } from "./chat/chat-context";
 import { ChatsMenu } from "./chat/chats-menu";
 import { CreateContentDialog } from "./create-content/create-content-dialog";
+import { NotificationsMenu } from "./notifications-menu";
 import { ChatPanel } from "./chat-panel";
 import { WorkspaceProvider, type WorkspaceValue } from "./context";
 import { SettingsDialog } from "./settings/settings-dialog";
@@ -100,6 +101,7 @@ export function WorkspaceShell({ layout, children, ...value }: ShellProps) {
                   >
                     <PanelLeftClose size={18} aria-hidden />
                   </IconButton>
+                  <NotificationsMenu />
                   <ChatsMenu />
                 </div>
               </header>
@@ -116,6 +118,7 @@ export function WorkspaceShell({ layout, children, ...value }: ShellProps) {
                     <IconButton label={t("showChat")} onClick={toggleChat}>
                       <PanelLeftOpen size={18} aria-hidden />
                     </IconButton>
+                    <NotificationsMenu />
                   </>
                 ) : null}
                 <WorkspaceNav />

@@ -14,6 +14,7 @@ Tokens del original en `spec/css-vars.json`; strings en `spec/i18n-en.json`.
 - **Dos columnas** [holo]: chat del agente a la izquierda (≈520 px, colapsable, input "Escríbele a Chizpita…") y workspace a la derecha, que se puede ocultar (⇥).
 - **Barra del workspace**: pills Socials · Ads · SEO · Library · Más ▾ (Brand DNA, Competidores, Integraciones, Productos y servicios, Tareas programadas), selector de marca y CTA "Crear contenido" con el gradiente de marca.
 - **Menú de cuenta**: Comprar créditos, Settings, Ganar créditos gratis, Centro de ayuda, Contactar soporte, Cerrar sesión.
+- **Campana de notificaciones** [chizpa] junto al menú de chats: post, artículo o campaña publicados o fallidos e integraciones vencidas, de todas las marcas del equipo. Contador de no leídas (polling cada 60 s); abrirla marca todo como visto y cada aviso lleva a la vista de su marca.
 - **Indicador de créditos** siempre visible; se actualiza por SSE (`credits.updated`) y por polling cada 60 s.
 
 ## Rutas (`apps/app`)
