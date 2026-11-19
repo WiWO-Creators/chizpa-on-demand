@@ -8,7 +8,7 @@ import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
 import { createFakeAdLibrary, createFakeSocialProvider, type PostAnalyticsQuery, type SocialProvider } from "@chizpa/integrations";
 import type { Queues } from "@chizpa/jobs";
-import { listSocialAccounts, selectAdAccount, upsertAdsConnection, upsertSocialAccount } from "@chizpa/publishing";
+import { listSocialAccounts, saveSeoAutomations, selectAdAccount, upsertAdsConnection, upsertSocialAccount } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
@@ -21,8 +21,10 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBrandContext, systemPrompt, threadFirstChatPillar } from "./agent/prompt";
+import type { AgentDeps } from "./deps";
 import { EventHub } from "./hub";
 import { acquireThreadLock } from "./lock";
+import { runSeoAutomations } from "./seo-automations";
 import { buildServer } from "./server";
 
 const dbUrl = process.env.TEST_DATABASE_URL;
@@ -40,6 +42,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   const poorTeamId = crypto.randomUUID();
   let brandId: string;
   let poorBrandId: string;
+  let agentDeps: AgentDeps;
 
   /** Simula al worker: deja el asset listo y avisa al hub. */
   function fakeQueue(name: string) {
@@ -143,6 +146,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     const deps = { db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map(), social, adLibrary: createFakeAdLibrary(), spendApprovalHundredths: 100_000 };
     const options = { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: process.env.TEST_LOG_LEVEL ?? "silent" };
     app = await buildServer(deps, options);
+    agentDeps = { ...deps, log: app.log };
     // Mismo agente con umbral cero: todo gasto pide aprobación.
     strictApp = await buildServer({ ...deps, spendApprovalHundredths: 0 }, options);
   });
@@ -471,6 +475,34 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(after!.status).toBe("idea");
     const assets = await db.select({ type: schema.creativeAssets.assetType }).from(schema.creativeAssets).where(eq(schema.creativeAssets.brandId, poorBrandId));
     expect(assets.filter((asset) => asset.type === "blog")).toHaveLength(0);
+  });
+
+  it("SEO: las automatizaciones proponen ideas el lunes y escriben las cercanas a nombre de quien las activó", async () => {
+    await saveSeoAutomations(db, brandId, userId, { postsPerWeek: 2, autoIdeas: true, autoWrite: false, autoApprove: false });
+    // Lunes lejano: el plan del test anterior no cubre su semana siguiente.
+    const monday = new Date("2027-01-04T15:00:00Z");
+    const count = async () => (await db.select().from(schema.seoArticles).where(eq(schema.seoArticles.brandId, brandId))).length;
+    const before = await count();
+    expect(await runSeoAutomations(agentDeps, monday)).toEqual({ ideas: 2, writing: 0 });
+    expect(await count()).toBe(before + 2);
+    expect(await runSeoAutomations(agentDeps, new Date(monday.getTime() + 300_000))).toEqual({ ideas: 0, writing: 0 });
+
+    await saveSeoAutomations(db, brandId, userId, { postsPerWeek: 2, autoIdeas: true, autoWrite: true, autoApprove: false });
+    const [soon] = await db
+      .insert(schema.seoArticles)
+      .values({ brandId, topic: "Café filtrado", status: "idea", scheduledAt: new Date(Date.now() + 86_400_000) })
+      .returning();
+    const now = new Date();
+    const done = await runSeoAutomations(agentDeps, now);
+    expect(done.writing).toBeGreaterThan(0);
+    const job = jobs.find((entry) => entry.data.seoArticleId === soon!.id);
+    expect(job).toMatchObject({ name: "text", data: { kind: "blog", teamId } });
+    const [blog] = await db.select({ createdBy: schema.creativeAssets.createdBy }).from(schema.creativeAssets).where(eq(schema.creativeAssets.id, job!.data.assetId as string));
+    expect(blog!.createdBy).toBe(userId);
+    expect(jobs.filter((entry) => entry.data.seoArticleId === soon!.id)).toHaveLength(1);
+    await runSeoAutomations(agentDeps, now);
+    expect(jobs.filter((entry) => entry.data.seoArticleId === soon!.id)).toHaveLength(1);
+    await saveSeoAutomations(db, brandId, userId, { postsPerWeek: 2, autoIdeas: false, autoWrite: false, autoApprove: false });
   });
 
   it("competencia: busca anunciantes, los sigue sin duplicar y encola la lectura", async () => {

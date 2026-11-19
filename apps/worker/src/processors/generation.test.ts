@@ -50,7 +50,7 @@ describe.skipIf(!url)("generación en el worker", () => {
     brandId = brand!.id;
     const [thread] = await db.insert(schema.threads).values({ brandId, teamId }).returning();
     threadId = thread!.id;
-    await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: "worker-test" });
+    await grant(db, { teamId, source: "topup", amountHundredths: 3_000, ref: "worker-test" });
     const storage = {
       ensureBucket: async () => undefined,
       put: async (key: string, body: Uint8Array | string) => void files.set(key, body),
@@ -176,6 +176,20 @@ describe.skipIf(!url)("generación en el worker", () => {
     const foreign = await pendingAsset("email");
     const missing = { sourceAssetId: crypto.randomUUID(), instructions: "Cambia el botón" };
     await expect(processText(deps, { ...foreign.job, kind: "email", request: missing.instructions, revision: missing })).rejects.toThrow("origen");
+  });
+
+  it("blog SEO: con aprobación automática y blog conectado queda programado al escribirse", async () => {
+    const { asset, job } = await pendingAsset("email");
+    await db.update(schema.creativeAssets).set({ assetType: "blog" }).where(eq(schema.creativeAssets.id, asset.id));
+    await db.insert(schema.seoPlans).values({ brandId, autoApprove: true });
+    await db.insert(schema.seoConnections).values({ brandId, provider: "custom", config: { blogPageUrl: "https://example.com/blog", publishKey: crypto.randomUUID() } });
+    const [article] = await db
+      .insert(schema.seoArticles)
+      .values({ brandId, topic: "Tueste", status: "writing", scheduledAt: new Date(Date.now() + 86_400_000) })
+      .returning();
+    await processText(deps, { ...job, kind: "blog", request: "Artículo SEO: Tueste.", seoArticleId: article!.id });
+    const [row] = await db.select().from(schema.seoArticles).where(eq(schema.seoArticles.id, article!.id));
+    expect(row).toMatchObject({ status: "scheduled", blogAssetId: asset.id });
   });
 
   it("traducción: dobla un video y conserva su formato", async () => {

@@ -1,7 +1,8 @@
 "use client";
-import { FileText, Lightbulb, Loader2 } from "lucide-react";
+import { FileText, Lightbulb, Loader2, Settings2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useChat } from "../chat/chat-context";
 import {
@@ -11,6 +12,7 @@ import {
 } from "../calendar/month-calendar";
 import { useWorkspace } from "../context";
 import { ArticlePanel } from "./article-panel";
+import { AutomationsDialog } from "./automations-dialog";
 import { PlanWizard } from "./plan-wizard";
 import {
   type SeoArticleView,
@@ -137,6 +139,7 @@ export function SeoView() {
   const connection = useSeoConnection(brand.id);
   const plan = useSeoPlan(brand.id);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [automationsOpen, setAutomationsOpen] = useState(false);
   const { openId, setOpenId } = useOpenItem("article");
   const openArticle = useSeoArticle(
     brand.id,
@@ -169,6 +172,22 @@ export function SeoView() {
         onRetry={() => void articles.refetch()}
         onCreate={() => setWizardOpen(true)}
         onAdd={(date) => chat.send(t("addRequest", { date }))}
+        actions={
+          plan.data ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setAutomationsOpen(true)}
+            >
+              <Settings2 size={14} aria-hidden />
+              {t("automations.manage")}
+            </Button>
+          ) : null
+        }
+      />
+      <AutomationsDialog
+        open={automationsOpen}
+        onOpenChange={setAutomationsOpen}
       />
       <ArticlePanel
         open={openId !== null}

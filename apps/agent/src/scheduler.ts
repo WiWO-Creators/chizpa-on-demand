@@ -13,6 +13,7 @@ import type { Redis } from "ioredis";
 import { runTurn } from "./agent/run-turn";
 import type { AgentDeps } from "./deps";
 import { acquireThreadLock } from "./lock";
+import { runSeoAutomations, SEO_AUTOMATIONS_PATTERN } from "./seo-automations";
 
 const { brands, member, threads } = schema;
 
@@ -92,9 +93,19 @@ export async function runSchedulerTick(deps: AgentDeps, now: Date): Promise<numb
  */
 export async function startScheduler(deps: AgentDeps, queues: Queues, connection: Redis): Promise<Worker<SchedulerJob>> {
   await queues.scheduler.upsertJobScheduler("scheduled-tasks", { pattern: SCHEDULER_PATTERN }, { name: "tick", data: { task: "tick" } });
+  await queues.scheduler.upsertJobScheduler(
+    "seo-automations",
+    { pattern: SEO_AUTOMATIONS_PATTERN },
+    { name: "seo-automations", data: { task: "seo-automations" } },
+  );
   return new Worker<SchedulerJob>(
     QUEUES.scheduler,
-    async () => {
+    async (job) => {
+      if (job.data.task === "seo-automations") {
+        const done = await runSeoAutomations(deps, new Date());
+        if (done.ideas + done.writing > 0) deps.log.info(done, "automatizaciones SEO");
+        return;
+      }
       const launched = await runSchedulerTick(deps, new Date());
       if (launched > 0) deps.log.info({ launched }, "tareas programadas lanzadas");
     },

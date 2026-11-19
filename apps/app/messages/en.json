@@ -972,6 +972,28 @@
       "spacingArticles": "Spacing articles across the next two weeks",
       "monthPlanned": "Your month is planned"
     },
+    "automations": {
+      "manage": "Manage automations",
+      "title": "Manage automations",
+      "close": "Close",
+      "loading": "Loading automations",
+      "frequencyLabel": "Blog posts per week",
+      "ideaGenerationLabel": "Automatic idea generation",
+      "ideaGenerationDescription": "Every Monday, Chizpita researches keywords and proposes fresh blog post ideas for the following week.",
+      "contentGenerationLabel": "Automatic blog post writing",
+      "contentGenerationDescription": "Chizpita writes the full blog posts from those ideas, one week before their date. Each post uses credits.",
+      "approvalLabel": "Automatic approval and publishing",
+      "approvalDescription": "Chizpita approves written articles and publishes them to your connected site at their scheduled times.",
+      "connectionChecking": "Checking site connection…",
+      "connectionError": "Could not check site connection.",
+      "connectionNeeded": "Needs a connected site.",
+      "save": "Save",
+      "saved": "Automations saved",
+      "savedWithScheduled": "Automations saved. {count, plural, one {# article} other {# articles}} scheduled.",
+      "loadError": "Could not load your SEO automations.",
+      "retry": "Retry",
+      "needsSetup": "Set up your SEO calendar before managing automations."
+    },
     "status": {
       "idea": "Idea",
       "writing": "Writing",

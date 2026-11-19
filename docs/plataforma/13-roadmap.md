@@ -105,8 +105,12 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 6. ~~**SEO**: ideas y plan con IA, estados Needs approval → Writing → Needs
    review, edición del artículo, marcar como publicado~~ (hecho: asistente
    «Configura tu calendario de blog», propuesta de idea → «Crear artículo» →
-   borrador editable, marcar como publicado con URL). Pendiente: automatizaciones
-   (ideas cada lunes, escritura y aprobación automáticas).
+   borrador editable, marcar como publicado con URL). ~~Automatizaciones (ideas
+   cada lunes, escritura y aprobación automáticas)~~ (hecho: diálogo «Gestionar
+   automatizaciones»; una pasada del agente cada 5 minutos propone el lunes local
+   las ideas de la semana siguiente sin duplicar fechas cubiertas y escribe las
+   ideas de los próximos siete días a nombre de quien activó la automatización;
+   con aprobación automática y blog conectado, lo escrito queda programado).
 7. ~~**Competidores**: galería de ads activos (Ad Library) y Clone al chat~~
    (hecho: búsqueda de anunciantes, lectura en el worker con vistas previas en
    el bucket, filtro por competidor y «Clonar visual» que adjunta el anuncio al

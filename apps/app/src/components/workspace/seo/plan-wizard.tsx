@@ -1,5 +1,5 @@
 "use client";
-import { SEO_POSTS_PER_WEEK_MAX } from "@chizpa/shared";
+import { SEO_PLAN_WEEKS } from "@chizpa/shared";
 import { Check, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { useWorkspace } from "../context";
 import { useErrorMessage } from "../settings/use-error-message";
+import { FrequencyPicker } from "./frequency-picker";
 import { useCreatePlan } from "./use-seo";
 
 /** Ritmo propuesto la primera vez. */
@@ -21,11 +22,6 @@ const BUILD_STEPS = [
 ] as const;
 /** Cada cuánto avanza el paso visible mientras se espera la respuesta. */
 const STEP_INTERVAL_MS = 2_500;
-
-const FREQUENCIES = Array.from(
-  { length: SEO_POSTS_PER_WEEK_MAX },
-  (_, index) => index + 1,
-);
 
 /**
  * Lista de pasos de armado; el actual gira y los anteriores quedan marcados.
@@ -133,32 +129,14 @@ export function PlanWizard({
             <p className="mt-2 text-sm text-muted-foreground">
               {t("stepSubtitle")}
             </p>
-            <fieldset className="mt-6">
-              <legend className="text-sm font-semibold">
-                {t("frequencyLabel")}
-              </legend>
-              <div className="mt-3 grid grid-cols-7 gap-2">
-                {FREQUENCIES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={selected === value}
-                    onClick={() => setSelected(value)}
-                    className={cn(
-                      "h-11 cursor-pointer rounded-xl border text-sm font-semibold tabular-nums transition-colors",
-                      selected === value
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card hover:bg-muted",
-                    )}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("ideasCount", { count: selected * 2 })}
-              </p>
-            </fieldset>
+            <div className="mt-6">
+              <FrequencyPicker
+                legend={t("frequencyLabel")}
+                value={selected}
+                onChange={setSelected}
+                hint={t("ideasCount", { count: selected * SEO_PLAN_WEEKS })}
+              />
+            </div>
             <Button variant="gradient" className="mt-6 w-full" onClick={create}>
               {t("createIdeas")}
             </Button>

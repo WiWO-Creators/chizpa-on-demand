@@ -1,6 +1,7 @@
 "use client";
 import type {
   SeoArticleAction,
+  SeoAutomationsInput,
   SeoConnectionInput,
   SeoPlanInput,
   SiteOAuthStart,
@@ -167,6 +168,46 @@ export function useCreatePlan(brandId: string) {
         { method: "POST", body: JSON.stringify(input) },
       ),
     onSuccess: () => {
+      void client.invalidateQueries({ queryKey: planKey(brandId) });
+      void client.invalidateQueries({ queryKey: articlesKey(brandId) });
+    },
+  });
+}
+
+const automationsKey = (brandId: string) =>
+  ["seo-automations", brandId] as const;
+
+/**
+ * Automatizaciones del calendario (`null` sin calendario configurado).
+ * @param brandId Marca.
+ * @param enabled Solo se consulta con el diálogo abierto.
+ */
+export function useSeoAutomations(brandId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: automationsKey(brandId),
+    queryFn: () =>
+      apiFetch<{ automations: SeoAutomationsInput | null }>(
+        `/api/brands/${brandId}/seo/automations`,
+      ).then((data) => data.automations),
+    enabled,
+  });
+}
+
+/**
+ * Guarda las automatizaciones; al activar la aprobación programa los
+ * borradores ya escritos, así que refresca también el calendario.
+ * @param brandId Marca.
+ */
+export function useSaveSeoAutomations(brandId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SeoAutomationsInput) =>
+      apiFetch<{ automations: SeoAutomationsInput; scheduled: number }>(
+        `/api/brands/${brandId}/seo/automations`,
+        { method: "PUT", json: input },
+      ),
+    onSuccess: ({ automations }) => {
+      client.setQueryData(automationsKey(brandId), automations);
       void client.invalidateQueries({ queryKey: planKey(brandId) });
       void client.invalidateQueries({ queryKey: articlesKey(brandId) });
     },

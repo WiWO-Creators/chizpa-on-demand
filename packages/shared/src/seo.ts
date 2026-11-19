@@ -53,6 +53,14 @@ export const SEO_PLAN_WEEKS = 2;
 export const seoPlanSchema = z.object({ postsPerWeek: z.number().int().min(1).max(SEO_POSTS_PER_WEEK_MAX) });
 export type SeoPlanInput = z.infer<typeof seoPlanSchema>;
 
+/** Automatizaciones del calendario SEO (Holo: `seo.calendar.automations`). */
+export const seoAutomationsSchema = seoPlanSchema.extend({
+  autoIdeas: z.boolean(),
+  autoWrite: z.boolean(),
+  autoApprove: z.boolean(),
+});
+export type SeoAutomationsInput = z.infer<typeof seoAutomationsSchema>;
+
 /**
  * Cambios de un artículo: fecha, datos de la idea o contenido del blog. Los
  * campos del blog solo aplican cuando ya está escrito.

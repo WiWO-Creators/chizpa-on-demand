@@ -144,6 +144,16 @@ export const seoPlans = pgTable("seo_plans", {
   postsPerWeek: integer("posts_per_week").notNull().default(1),
   playbook: text("playbook").notNull().default(""),
   topics: jsonb("topics").$type<string[]>().notNull().default([]),
+  /** Cada lunes propone las ideas de la semana siguiente. */
+  autoIdeas: boolean("auto_ideas").notNull().default(false),
+  /** Escribe las ideas de los próximos siete días. */
+  autoWrite: boolean("auto_write").notNull().default(false),
+  /** Programa los artículos escritos en su fecha (requiere blog conectado). */
+  autoApprove: boolean("auto_approve").notNull().default(false),
+  /** Quien configuró las automatizaciones: a su nombre se reservan los créditos. */
+  automationsBy: text("automations_by").references(() => user.id, { onDelete: "set null" }),
+  /** Última pasada semanal de ideas. */
+  ideasRunAt: tstz("ideas_run_at"),
   ...timestamps(),
 });
 

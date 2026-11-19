@@ -234,3 +234,94 @@ test("seo: el agente programa un artículo, se conecta el blog, se aprueba, repr
     page.getByRole("button", { name: "Conectar Personalizado" }),
   ).toBeVisible();
 });
+
+test("seo: las automatizaciones se guardan y la aprobación pide un sitio conectado", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { brandId } = await userWithBrand(page);
+  await page.goto(`/workspace/${brandId}/seo`);
+  const manage = page.getByRole("button", {
+    name: "Gestionar automatizaciones",
+  });
+  await page
+    .getByRole("button", { name: "Configura tu calendario de blog" })
+    .click();
+  await expect(manage).toHaveCount(0);
+  const wizard = page.getByRole("dialog", {
+    name: "Configura tu calendario de blog",
+  });
+  await wizard.getByRole("button", { name: "1", exact: true }).click();
+  await wizard.getByRole("button", { name: "Crear ideas →" }).click();
+  await expect(page.getByText("Tu mes está planificado")).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await manage.click();
+  const dialog = page.getByRole("dialog", {
+    name: "Gestionar automatizaciones",
+  });
+  const approval = dialog.getByRole("switch", {
+    name: "Aprobación y publicación automáticas",
+  });
+  await expect(approval).toBeDisabled();
+  await expect(dialog.getByText("Necesita un sitio conectado.")).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "2", exact: true }).click();
+  await dialog.getByRole("switch", { name: "Ideas automáticas" }).click();
+  const writing = dialog.getByRole("switch", {
+    name: "Redacción automática de artículos",
+  });
+  await writing.click();
+  await expect(writing).toHaveAttribute("aria-checked", "true");
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Automatizaciones guardadas")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  const saved = await page.request.get(
+    `/api/brands/${brandId}/seo/automations`,
+  );
+  expect((await saved.json()).automations).toEqual({
+    postsPerWeek: 2,
+    autoIdeas: true,
+    autoWrite: true,
+    autoApprove: false,
+  });
+  const forced = await page.request.put(
+    `/api/brands/${brandId}/seo/automations`,
+    {
+      data: {
+        postsPerWeek: 2,
+        autoIdeas: true,
+        autoWrite: true,
+        autoApprove: true,
+      },
+    },
+  );
+  expect(forced.status()).toBe(409);
+
+  await page.goto(`/workspace/${brandId}/integrations`);
+  await page.getByRole("button", { name: "Conectar Personalizado" }).click();
+  const connect = page.getByRole("dialog", { name: "Conectar Personalizado" });
+  await connect.getByLabel("URL de tu blog").fill(BLOG_URL);
+  await connect.getByRole("button", { name: "Verificar y conectar" }).click();
+  await expect(page.getByText("Personalizado quedó conectado.")).toBeVisible();
+  await connect.getByRole("button", { name: "Listo" }).click();
+
+  await page.goto(`/workspace/${brandId}/seo`);
+  await manage.click();
+  await expect(approval).toBeEnabled();
+  await expect(
+    dialog.getByRole("switch", { name: "Ideas automáticas" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await approval.click();
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Automatizaciones guardadas")).toBeVisible();
+  const approved = await page.request.get(
+    `/api/brands/${brandId}/seo/automations`,
+  );
+  expect((await approved.json()).automations).toMatchObject({
+    autoApprove: true,
+  });
+});

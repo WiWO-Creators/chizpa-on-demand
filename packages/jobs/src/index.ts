@@ -153,7 +153,8 @@ export function adLaunchJobId(draftId: string, updatedAt: Date): string {
  * quien corre los turnos del agente.
  */
 export interface SchedulerJob {
-  task: "tick";
+  /** `tick`: tareas programadas; `seo-automations`: ideas y redacción automáticas del calendario SEO. */
+  task: "tick" | "seo-automations";
 }
 
 /**

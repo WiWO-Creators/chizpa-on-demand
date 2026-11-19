@@ -139,6 +139,8 @@ export interface MonthCalendarProps<T> {
   onRetry: () => void;
   onCreate: () => void;
   onAdd: (day: DayKey) => void;
+  /** Acciones extra junto al botón de crear (p. ej. automatizaciones). */
+  actions?: ReactNode;
 }
 
 /**
@@ -205,14 +207,12 @@ export function MonthCalendar<T>(props: MonthCalendarProps<T>) {
             className="animate-spin text-muted-foreground"
           />
         ) : null}
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto"
-          onClick={props.onCreate}
-        >
-          {props.createLabel}
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {props.actions}
+          <Button variant="outline" size="sm" onClick={props.onCreate}>
+            {props.createLabel}
+          </Button>
+        </div>
       </div>
       {props.isError ? (
         <div className="flex items-center gap-3 text-sm text-destructive">
