@@ -17,7 +17,7 @@ Todo el trabajo pesado corre en `apps/worker` (VPS) con BullMQ sobre Redis.
 | `research` | crawl de la web, extracción de Brand DNA, productos, competidores | 2 | 1 |
 | `scrape` | anuncios de competidores (Meta Ad Library), import de producto por URL | 2 | 2 |
 | `publish` | posts sociales, artículos SEO | 5 | 3 (solo errores transitorios) |
-| `ads` | lanzar campaña, cambiar estado, sync de insights | 2 | 0 para lanzar, 3 para sync |
+| `ads` | lanzar campaña, cambiar estado, sync de insights; anuncios de competidores (`competitors` al guardar o refrescar, `competitors-sync` diario 07:40 para los leídos hace más de 20 h) | 2 | 0 para lanzar, 3 para sync |
 | `agent.scheduler` | disparo de tareas recurrentes (la procesa `apps/agent`) | 1 | — |
 | `media` | thumbnails, transcodificación HLS, ZIP de descargas | 2 | 2 |
 | `maintenance` | purga de papelera, vencimiento de grants, bonus diario, reconciliación | 1 | 1 |

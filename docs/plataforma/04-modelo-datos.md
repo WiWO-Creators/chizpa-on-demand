@@ -38,7 +38,7 @@ Tablas de Better Auth (`user`, `session`, `account`, `verification`,
 | `brand_products` | `brand_id`, `title`, `description`, `price`, `currency`, `url`, `images jsonb` (al menos 1, obligatorio [holo]) |
 | `brand_memories` | `brand_id`, `scope` (`images`, `video`, `email`, `newsletter`, `social`, `ads`, `seo`, `general`), `content` [holo, tools de memoria] |
 | `brand_competitors` | `brand_id`, `name`, `domain`, `description`, `is_user_added`, `facebook_page_id`, `facebook_page_url`, `instagram_username`, followers, `ads_scrape_status`, `ads_scrape_error`, `ads_scraped_at` |
-| `competitor_ads` | `competitor_id`, `page_name`, `body`, `link_title`, `cta_text`, `image_urls[]`, `video_url`, `preview_image_url`, `snapshot_url`, `duration_days` |
+| `competitor_ads` | `competitor_id`, `page_name`, `body`, `link_title`, `cta_text`, `image_urls[]`, `video_url`, `preview_image_url`, `preview_key` (copia en el bucket), `snapshot_url`, `started_at`, `duration_days`; único por `(competitor_id, external_id)` |
 | `brand_audiences` | `brand_id`, `name`, `definition jsonb` |
 
 **Brand DNA Score**: se calcula en `packages/shared` (peso por campo completo) y

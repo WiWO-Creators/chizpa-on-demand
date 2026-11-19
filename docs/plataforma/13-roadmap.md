@@ -107,7 +107,10 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    «Configura tu calendario de blog», propuesta de idea → «Crear artículo» →
    borrador editable, marcar como publicado con URL). Pendiente: automatizaciones
    (ideas cada lunes, escritura y aprobación automáticas).
-7. **Competidores**: galería de ads activos (Ad Library) y Clone al chat.
+7. ~~**Competidores**: galería de ads activos (Ad Library) y Clone al chat~~
+   (hecho: búsqueda de anunciantes, lectura en el worker con vistas previas en
+   el bucket, filtro por competidor y «Clonar visual» que adjunta el anuncio al
+   chat).
 8. **Conexiones con segundo paso** (página de FB, organización de LinkedIn,
    tablero de Pinterest) y OAuth de WordPress.com y Shopify.
 9. **Menores**: límites por plataforma en Socials, estadísticas de Workspace (nivel, racha, ahorro), primer hilo

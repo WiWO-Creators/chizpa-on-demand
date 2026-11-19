@@ -1837,33 +1837,76 @@
     }
   },
   "competitors": {
-    "title": "Competitors",
-    "subtitle": "Brands you want to follow for inspiration and to stand out.",
-    "add": "Add competitor",
-    "loading": "Loading competitors",
-    "emptyTitle": "No competitors added yet",
-    "emptyBody": "Add brands to track their active ads.",
-    "newTitle": "New competitor",
-    "editTitle": "Edit competitor",
-    "panelHint": "With their Facebook page we can show their active ads.",
-    "back": "Back",
-    "save": "Save",
-    "saved": "Competitor saved",
-    "remove": "Remove competitor",
-    "invalid": "Check the details: the domain, username or URL is not valid.",
-    "fields": {
-      "name": "Name",
-      "domain": "Domain",
-      "instagramUsername": "Instagram username",
-      "facebookPageUrl": "Facebook page",
-      "description": "Notes"
+    "ads": {
+      "title": "Competitor ads",
+      "add": "Add competitor",
+      "filterLabel": "Filter by competitor",
+      "all": "All",
+      "loading": "Loading competitor ads",
+      "finding": "Finding competitor ads…",
+      "tryAgain": "Try again",
+      "next": "See more ads",
+      "runningDays": "{days, plural, one {Running # day} other {Running # days}}",
+      "runningNow": "Running now",
+      "noPreview": "No preview",
+      "noPreviewAvailable": "This ad has no preview to clone.",
+      "clone": "Clone",
+      "cloneAria": "Clone {name} ad creative",
+      "cloneInChat": "Clone this ad from {name} and adapt it to my brand",
+      "creativeAlt": "{name} ad creative",
+      "noHeadline": "No headline",
+      "noPrimaryText": "No primary text",
+      "notAvailable": "Not available",
+      "back": "Back",
+      "cloneVisual": "Clone visual",
+      "fields": {
+        "primaryText": "Primary text",
+        "headline": "Headline",
+        "cta": "Call to action"
+      },
+      "empty": {
+        "title": "See what your competitors are running",
+        "body": "Add your competitors and Chizpa will pull their active ads so you can spot trends, steal angles, and stay one step ahead.",
+        "add": "Add competitors"
+      },
+      "noAds": {
+        "title": "No competitor ads found yet",
+        "body": "We have your competitors saved, but no active ads are available yet. Check back after the next scrape or add more competitors.",
+        "manage": "Manage competitors"
+      },
+      "pending": {
+        "one": "Finding {name} ads. This usually takes a moment. We'll show their active ads here as soon as scraping finishes.",
+        "many": "Finding ads for {count} competitors. This usually takes a moment. We'll show their active ads here as soon as scraping finishes."
+      },
+      "error": {
+        "title": "Couldn't load competitor ads",
+        "body": "Something went wrong while loading competitor ads. Try again in a moment."
+      },
+      "scrapeFailed": {
+        "title": "Couldn't find competitor ads",
+        "body": "We couldn't scrape ads for these competitors. Try again, or check that their Facebook page is public."
+      }
     },
-    "placeholders": {
-      "name": "e.g. Blue Bottle",
-      "domain": "bluebottlecoffee.com",
-      "instagramUsername": "@bluebottle",
-      "facebookPageUrl": "https://facebook.com/bluebottle",
-      "description": "What you like about their messaging or how you differ."
+    "panel": {
+      "title": "Competitors",
+      "subtitle": "Add brands to track their active ads",
+      "back": "Back",
+      "searchPlaceholder": "Search advertisers…",
+      "searchLabel": "Search advertisers",
+      "searching": "Searching advertisers",
+      "searchFailedTitle": "Search failed",
+      "searchFailedBody": "Please try again",
+      "noResultsTitle": "No results found",
+      "noResultsBody": "Try a different search term",
+      "savedTitle": "Competitors saved",
+      "savedBody": "Their ads will appear once scraped",
+      "emptyTitle": "No competitors added yet",
+      "emptyBody": "Search above to add advertisers",
+      "savedCount": "Saved · {count}",
+      "save": "{count, plural, =0 {Save competitors} one {Save 1 competitor} other {Save # competitors}}",
+      "removing": "Removing…",
+      "remove": "Remove {name}",
+      "followers": "{count} followers"
     }
   },
   "onboarding": {

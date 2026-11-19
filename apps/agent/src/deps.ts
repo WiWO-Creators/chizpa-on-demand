@@ -1,7 +1,7 @@
 /** Dependencias del proceso del agente, compartidas por rutas y turnos. */
 import type { AiConfig } from "@chizpa/ai";
 import type { Database } from "@chizpa/db";
-import type { SocialProvider } from "@chizpa/integrations";
+import type { AdLibraryProvider, SocialProvider } from "@chizpa/integrations";
 import type { Queues } from "@chizpa/jobs";
 import type { SafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
@@ -22,6 +22,8 @@ export interface AgentDeps {
   fetcher: SafeFetcher;
   /** Zernio o el proveedor falso: analytics y desconexión de cuentas. */
   social: SocialProvider;
+  /** Biblioteca de anuncios de Meta (o la falsa): buscar competidores. */
+  adLibrary: AdLibraryProvider;
   /** Gasto por turno (centésimas) a partir del cual el agente pide aprobación. */
   spendApprovalHundredths: number;
   /** Modelos en orden de preferencia: primario y fallback. */

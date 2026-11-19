@@ -6,14 +6,14 @@
 import { agentModels, aiConfig, fakeImage } from "@chizpa/ai";
 import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
-import { createFakeSocialProvider, type PostAnalyticsQuery, type SocialProvider } from "@chizpa/integrations";
+import { createFakeAdLibrary, createFakeSocialProvider, type PostAnalyticsQuery, type SocialProvider } from "@chizpa/integrations";
 import type { Queues } from "@chizpa/jobs";
 import { listSocialAccounts, selectAdAccount, upsertAdsConnection, upsertSocialAccount } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
 import { updateAssetInWidget } from "@chizpa/threads";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { Redis } from "ioredis";
 import { SignJWT } from "jose";
@@ -139,7 +139,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
     const queues = { image: fakeQueue("image"), text: fakeQueue("text"), video: fakeQueue("video"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
-    const deps = { db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map(), social, spendApprovalHundredths: 100_000 };
+    const deps = { db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map(), social, adLibrary: createFakeAdLibrary(), spendApprovalHundredths: 100_000 };
     const options = { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: process.env.TEST_LOG_LEVEL ?? "silent" };
     app = await buildServer(deps, options);
     // Mismo agente con umbral cero: todo gasto pide aprobación.
@@ -431,8 +431,36 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(assets.filter((asset) => asset.type === "blog")).toHaveLength(0);
   });
 
+  it("competencia: busca anunciantes, los sigue sin duplicar y encola la lectura", async () => {
+    const auth = await token(brandId, teamId);
+    const short = await app.inject({ method: "GET", url: `/v1/brands/${brandId}/competitors/search?q=a`, headers: { authorization: auth } });
+    expect(short.statusCode).toBe(422);
+    const search = await app.inject({ method: "GET", url: `/v1/brands/${brandId}/competitors/search?q=Tostadores`, headers: { authorization: auth } });
+    expect(search.statusCode).toBe(200);
+    const advertisers = search.json().advertisers as { pageId: string; name: string }[];
+    expect(advertisers.length).toBeGreaterThan(1);
+    const before = adsJobs.length;
+    const save = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/competitors/advertisers`, payload: { advertisers: advertisers.slice(0, 2) }, headers: { authorization: auth } });
+    expect(save.statusCode).toBe(202);
+    const saved = save.json().competitors as { id: string; adsScrapeStatus: string }[];
+    expect(saved.map((row) => row.adsScrapeStatus)).toEqual(["running", "running"]);
+    expect(adsJobs.slice(before)).toEqual(saved.map((row) => ({ kind: "competitors", brandId, competitorId: row.id })));
+    // Volver a guardar el mismo anunciante actualiza, no duplica.
+    await app.inject({ method: "POST", url: `/v1/brands/${brandId}/competitors/advertisers`, payload: { advertisers: advertisers.slice(0, 1) }, headers: { authorization: auth } });
+    const pageIds = advertisers.slice(0, 2).map((advertiser) => advertiser.pageId);
+    const followed = and(eq(schema.brandCompetitors.brandId, brandId), inArray(schema.brandCompetitors.facebookPageId, pageIds));
+    expect(await db.$count(schema.brandCompetitors, followed)).toBe(2);
+    const refresh = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/competitors/${saved[0]!.id}/refresh`, headers: { authorization: auth } });
+    expect(refresh.statusCode).toBe(202);
+    const foreign = await app.inject({ method: "POST", url: `/v1/brands/${poorBrandId}/competitors/${saved[0]!.id}/refresh`, headers: { authorization: auth } });
+    expect(foreign.statusCode).toBe(403);
+    const missing = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/competitors/${crypto.randomUUID()}/refresh`, headers: { authorization: auth } });
+    expect(missing.statusCode).toBe(404);
+  });
+
   it("Ads: prepara un borrador sin lanzar y no lanza borradores incompletos", async () => {
     const auth = await token(brandId, teamId);
+    const queued = adsJobs.length;
     const blocked = await post(`/v1/brands/${brandId}/threads`, { text: "¿Cómo van mis campañas?", attachments: [] }, auth);
     expect(blocked.events.at(-1)).toMatchObject({ event: "done", data: { status: "idle" } });
     const account = { id: `fake-metaads-${brandId}`, platform: "metaads", username: "ads", displayName: "Ads", avatarUrl: null, active: true };
@@ -448,11 +476,11 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     const drafts = await db.select().from(schema.adDrafts).where(eq(schema.adDrafts.brandId, brandId));
     expect(drafts).toHaveLength(1);
     expect(drafts[0]).toMatchObject({ status: "editing", state: { creatives: [{ assetId: asset!.id }] } });
-    expect(adsJobs).toHaveLength(0);
+    expect(adsJobs).toHaveLength(queued);
 
     const launch = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ads/drafts/${drafts[0]!.id}/launch`, headers: { authorization: auth } });
     expect(launch.statusCode).toBe(422);
-    expect(adsJobs).toHaveLength(0);
+    expect(adsJobs).toHaveLength(queued);
   });
 
   /** Widget de aprobación más reciente entre los eventos. */

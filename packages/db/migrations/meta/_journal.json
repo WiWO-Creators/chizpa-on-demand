@@ -78,6 +78,13 @@
       "when": 1795102510612,
       "tag": "0010_seo_formato",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795104215597,
+      "tag": "0011_anuncios_competencia",
+      "breakpoints": true
     }
   ]
 }

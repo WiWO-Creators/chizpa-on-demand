@@ -126,12 +126,15 @@ export interface JobData {
 /**
  * Meta Ads: lanza un borrador (`launching`), pausa o reanuda una campaña (pedido
  * por el usuario al agente) o sincroniza métricas de todas las cuentas
- * (`brandId` acota la sincronización a una marca).
+ * (`brandId` acota la sincronización a una marca). También lee los anuncios
+ * activos de un competidor o de todos los que tocan (`competitors-sync`).
  */
 export type AdsJob =
   | { kind: "launch"; brandId: string; draftId: string }
   | { kind: "status"; brandId: string; campaignId: string; status: "active" | "paused" }
-  | { kind: "sync"; brandId?: string };
+  | { kind: "sync"; brandId?: string }
+  | { kind: "competitors"; brandId: string; competitorId: string }
+  | { kind: "competitors-sync" };
 
 /**
  * Id del job de lanzamiento: uno por borrador y estado, así un doble clic no

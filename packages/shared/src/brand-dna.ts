@@ -240,26 +240,28 @@ export const productUpdateSchema = productSchema.partial();
 
 export const productImportSchema = z.object({ url: z.string().trim().max(2048).pipe(z.url({ protocol: /^https?$/ })) });
 
-export const competitorSchema = z.object({
+/** Máximo de competidores por marca. */
+export const MAX_COMPETITORS = 20;
+
+/** Búsqueda de anunciantes en la biblioteca de anuncios. */
+export const advertiserSearchSchema = z.object({ q: z.string().trim().min(2).max(80) });
+
+/** Anunciante elegido en la búsqueda para seguir sus anuncios. */
+export const advertiserSchema = z.object({
+  pageId: z.string().regex(/^\d{1,30}$/, "Página inválida"),
   name: z.string().trim().min(1).max(120),
-  domain: z
-    .string()
-    .trim()
-    .max(253)
-    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "Dominio inválido")
-    .nullable()
-    .optional(),
-  description: z.string().trim().max(2000).nullable().optional(),
-  facebookPageUrl: optionalUrl.optional(),
-  instagramUsername: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9._]{1,30}$/, "Usuario de Instagram inválido")
-    .nullable()
-    .optional(),
+  category: z.string().trim().max(120).nullable(),
+  pageUrl: z.url({ protocol: /^https$/ }).max(500).nullable(),
+  imageUrl: z.url({ protocol: /^https$/ }).max(2000).nullable(),
+  instagramUsername: z.string().trim().max(60).nullable(),
+  instagramFollowers: z.number().int().nonnegative().nullable(),
+  facebookFollowers: z.number().int().nonnegative().nullable(),
 });
-export type CompetitorInput = z.infer<typeof competitorSchema>;
-export const competitorUpdateSchema = competitorSchema.partial();
+export type AdvertiserInput = z.infer<typeof advertiserSchema>;
+
+export const saveAdvertisersSchema = z.object({
+  advertisers: z.array(advertiserSchema).min(1).max(MAX_COMPETITORS),
+});
 
 /* ---------- Memoria de marca ---------- */
 

@@ -6,13 +6,13 @@ import { AD_COPY_FIELDS, generateAdCopy } from "@chizpa/ai";
 import { adLaunchJobId } from "@chizpa/jobs";
 import { startAdLaunch, toAdDraftView } from "@chizpa/publishing";
 import { AD_HEADLINE_MAX, AD_PRIMARY_TEXT_MAX, AppError } from "@chizpa/shared";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { loadBrandContext } from "./agent/prompt";
 import type { AgentDeps } from "./deps";
 import { hitRateLimit } from "./rate-limit";
+import { brandParams, routeParams } from "./route-params";
 
-const brandParams = z.object({ brandId: z.uuid() });
 const draftParams = brandParams.extend({ draftId: z.uuid() });
 const copySchema = z.object({
   field: z.enum(AD_COPY_FIELDS),
@@ -22,18 +22,6 @@ const copySchema = z.object({
 const LAUNCHES_PER_MINUTE = 5;
 const SYNCS_PER_MINUTE = 4;
 const COPIES_PER_MINUTE = 20;
-
-/**
- * Parámetros de la ruta, comprobando que la marca coincida con la del token.
- * @param request Petición con `claims`.
- * @param schema Esquema de los parámetros.
- * @throws AppError FORBIDDEN si el token es de otra marca.
- */
-function routeParams<T extends z.infer<typeof brandParams>>(request: FastifyRequest, schema: z.ZodType<T>): T {
-  const params = schema.parse(request.params);
-  if (params.brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
-  return params;
-}
 
 /**
  * Registra las rutas dentro del scope `/v1` ya autenticado.

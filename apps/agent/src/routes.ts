@@ -29,6 +29,7 @@ import { runTurn } from "./agent/run-turn";
 import { hitRateLimit } from "./rate-limit";
 import { assertBrandAccess, loadThread, verifyAgentToken } from "./auth";
 import { registerAdsRoutes } from "./ads-routes";
+import { registerCompetitorRoutes } from "./competitor-routes";
 import { registerSeoRoutes } from "./seo-routes";
 import { registerBrandRoutes } from "./brand-routes";
 import type { AgentDeps } from "./deps";
@@ -175,6 +176,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
     registerBrandRoutes(v1, deps);
     registerAdsRoutes(v1, deps);
     registerSeoRoutes(v1, deps);
+    registerCompetitorRoutes(v1, deps);
 
     v1.get("/brands/:brandId/threads", async (request) => {
       const { brandId } = brandParams.parse(request.params);

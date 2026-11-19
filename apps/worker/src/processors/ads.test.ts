@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb, schema, type Database } from "@chizpa/db";
-import { type AdsProvider, createFakeAdsProvider, createFakeSocialProvider, SocialProviderError } from "@chizpa/integrations";
+import { type AdsProvider, createFakeAdLibrary, createFakeAdsProvider, createFakeSocialProvider, SocialProviderError } from "@chizpa/integrations";
 import { createAdDraft, getAdDraft, saveAdDraft, selectAdAccount, startAdLaunch, upsertAdsConnection } from "@chizpa/publishing";
 import { adDraftStateSchema } from "@chizpa/shared";
 import { createSafeFetcher } from "@chizpa/scrape";
@@ -71,6 +71,7 @@ describe.skipIf(!dbUrl)("Meta Ads en el worker", () => {
       fetcher: createSafeFetcher(),
       social,
       ads,
+      adLibrary: createFakeAdLibrary(),
       blog: { credentialsKey: null, publish: async () => ({ liveUrl: null }) },
       log: pino({ level: "silent" }),
     };

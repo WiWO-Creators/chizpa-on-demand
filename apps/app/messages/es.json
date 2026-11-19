@@ -1843,33 +1843,76 @@
     }
   },
   "competitors": {
-    "title": "Competidores",
-    "subtitle": "Marcas que quieres seguir para inspirarte y diferenciarte.",
-    "add": "Agregar competidor",
-    "loading": "Cargando competidores",
-    "emptyTitle": "Aún no agregas competidores",
-    "emptyBody": "Agrega marcas para seguir sus anuncios activos.",
-    "newTitle": "Nuevo competidor",
-    "editTitle": "Editar competidor",
-    "panelHint": "Con su página de Facebook podremos mostrar sus anuncios activos.",
-    "back": "Volver",
-    "save": "Guardar",
-    "saved": "Competidor guardado",
-    "remove": "Quitar competidor",
-    "invalid": "Revisa los datos: dominio, usuario o URL no son válidos.",
-    "fields": {
-      "name": "Nombre",
-      "domain": "Dominio",
-      "instagramUsername": "Usuario de Instagram",
-      "facebookPageUrl": "Página de Facebook",
-      "description": "Notas"
+    "ads": {
+      "title": "Anuncios de la competencia",
+      "add": "Agregar competidor",
+      "filterLabel": "Filtrar por competidor",
+      "all": "Todos",
+      "loading": "Cargando anuncios de la competencia",
+      "finding": "Buscando anuncios de la competencia…",
+      "tryAgain": "Reintentar",
+      "next": "Ver más anuncios",
+      "runningDays": "{days, plural, one {Activo hace # día} other {Activo hace # días}}",
+      "runningNow": "Activo ahora",
+      "noPreview": "Sin vista previa",
+      "noPreviewAvailable": "Este anuncio no tiene vista previa para clonar.",
+      "clone": "Clonar",
+      "cloneAria": "Clonar el anuncio de {name}",
+      "cloneInChat": "Clona este anuncio de {name} y adáptalo a mi marca",
+      "creativeAlt": "Creativo del anuncio de {name}",
+      "noHeadline": "Sin titular",
+      "noPrimaryText": "Sin texto principal",
+      "notAvailable": "No disponible",
+      "back": "Volver",
+      "cloneVisual": "Clonar visual",
+      "fields": {
+        "primaryText": "Texto principal",
+        "headline": "Titular",
+        "cta": "Llamado a la acción"
+      },
+      "empty": {
+        "title": "Mira lo que está publicando tu competencia",
+        "body": "Agrega a tus competidores y Chizpa traerá sus anuncios activos para que detectes tendencias, tomes ángulos y te mantengas un paso adelante.",
+        "add": "Agregar competidores"
+      },
+      "noAds": {
+        "title": "Aún no hay anuncios de la competencia",
+        "body": "Tus competidores están guardados, pero todavía no tienen anuncios activos. Vuelve después de la próxima lectura o agrega más competidores.",
+        "manage": "Administrar competidores"
+      },
+      "pending": {
+        "one": "Buscando los anuncios de {name}. Suele tardar un momento; aparecerán aquí apenas termine la lectura.",
+        "many": "Buscando anuncios de {count} competidores. Suele tardar un momento; aparecerán aquí apenas termine la lectura."
+      },
+      "error": {
+        "title": "No pudimos cargar los anuncios",
+        "body": "Algo falló al cargar los anuncios de la competencia. Intenta de nuevo en un momento."
+      },
+      "scrapeFailed": {
+        "title": "No encontramos anuncios de la competencia",
+        "body": "No pudimos leer los anuncios de estos competidores. Reintenta o revisa que su página de Facebook sea pública."
+      }
     },
-    "placeholders": {
-      "name": "Ej.: Café Altura",
-      "domain": "cafealtura.cl",
-      "instagramUsername": "@cafealtura",
-      "facebookPageUrl": "https://facebook.com/cafealtura",
-      "description": "Qué te gusta de su comunicación o en qué se diferencian."
+    "panel": {
+      "title": "Competidores",
+      "subtitle": "Agrega marcas para seguir sus anuncios activos",
+      "back": "Volver",
+      "searchPlaceholder": "Buscar anunciantes…",
+      "searchLabel": "Buscar anunciantes",
+      "searching": "Buscando anunciantes",
+      "searchFailedTitle": "La búsqueda falló",
+      "searchFailedBody": "Intenta de nuevo",
+      "noResultsTitle": "Sin resultados",
+      "noResultsBody": "Prueba con otro término",
+      "savedTitle": "Competidores guardados",
+      "savedBody": "Sus anuncios aparecerán cuando terminemos de leerlos",
+      "emptyTitle": "Aún no agregas competidores",
+      "emptyBody": "Busca arriba para agregar anunciantes",
+      "savedCount": "Guardados · {count}",
+      "save": "{count, plural, =0 {Guardar competidores} one {Guardar 1 competidor} other {Guardar # competidores}}",
+      "removing": "Quitando…",
+      "remove": "Quitar a {name}",
+      "followers": "{count} seguidores"
     }
   },
   "onboarding": {

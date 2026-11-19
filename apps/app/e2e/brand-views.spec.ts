@@ -58,37 +58,53 @@ test("productos: crear desde el panel, buscar y quitar", async ({ page }) => {
   await expect(page.getByText("Aún no hay productos")).toBeVisible();
 });
 
-test("competidores: validar, crear, editar y quitar", async ({ page }) => {
+// Requiere el agente y el worker con la biblioteca de anuncios falsa.
+test("competidores: buscar, guardar, ver sus anuncios, clonar y quitar", async ({
+  page,
+}) => {
   const { brandId } = await userWithBrand(page);
   await page.goto(`/workspace/${brandId}/competitors`);
-  await expect(page.getByText("Aún no agregas competidores")).toBeVisible();
-
-  await page.getByRole("button", { name: "Agregar competidor" }).click();
-  const panel = page.getByRole("dialog", { name: "Nuevo competidor" });
-  await panel.getByLabel("Nombre").fill("Café Altura");
-  await panel.getByLabel("Página de Facebook").fill("no es url");
-  await panel.getByRole("button", { name: "Guardar" }).click();
   await expect(
-    page.getByText("Revisa los datos: dominio, usuario o URL no son válidos."),
+    page.getByText("Mira lo que está publicando tu competencia"),
   ).toBeVisible();
 
-  await panel.getByLabel("Página de Facebook").fill("");
-  await panel.getByLabel("Dominio").fill("https://www.cafealtura.cl/");
-  await panel.getByLabel("Usuario de Instagram").fill("@cafealtura");
-  await panel.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("Competidor guardado")).toBeVisible();
-  await expect(page.getByText("@cafealtura")).toBeVisible();
+  await page.getByRole("button", { name: "Agregar competidores" }).click();
+  const panel = page.getByRole("dialog", { name: "Competidores" });
+  await expect(panel.getByText("Aún no agregas competidores")).toBeVisible();
+  await panel.getByLabel("Buscar anunciantes").fill("Tostadores");
+  await panel.getByRole("checkbox", { name: /Tostadores Chile/ }).click();
+  await panel.getByRole("checkbox", { name: /Tostadores México/ }).click();
+  await panel.getByRole("button", { name: "Guardar 2 competidores" }).click();
+  await expect(page.getByText("Competidores guardados")).toBeVisible();
+  await expect(panel.getByText("Guardados · 2")).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: /Café Altura/ }).click();
-  const editor = page.getByRole("dialog", { name: "Editar competidor" });
-  await editor.getByLabel("Nombre").fill("Café Altura Roasters");
-  await editor.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("Café Altura Roasters")).toBeVisible();
-
-  await page.getByRole("button", { name: /Café Altura Roasters/ }).click();
+  // El worker lee los anuncios y la galería se actualiza sola.
+  await expect(page.getByText(/Activo hace \d+ días/).first()).toBeVisible({
+    timeout: 30_000,
+  });
   await page
-    .getByRole("dialog", { name: "Editar competidor" })
-    .getByRole("button", { name: "Quitar competidor" })
+    .getByLabel("Filtrar por competidor")
+    .selectOption({ label: "Tostadores Chile" });
+  await page
+    .getByRole("button", { name: "Clonar el anuncio de Tostadores Chile" })
+    .first()
     .click();
-  await expect(page.getByText("Aún no agregas competidores")).toBeVisible();
+  const clone = page.getByRole("dialog", { name: "Tostadores Chile" });
+  await expect(clone.getByText("Texto principal")).toBeVisible();
+  await clone.getByRole("button", { name: "Clonar visual" }).click();
+  await expect(clone).toBeHidden();
+  await expect(
+    page.getByText(
+      "Clona este anuncio de Tostadores Chile y adáptalo a mi marca",
+    ),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Agregar competidor", exact: true })
+    .click();
+  await panel
+    .getByRole("button", { name: "Quitar a Tostadores México" })
+    .click();
+  await expect(panel.getByText("Guardados · 1")).toBeVisible();
 });

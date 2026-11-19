@@ -2,7 +2,7 @@
 import type { AiConfig } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import type { Database } from "@chizpa/db";
-import type { AdsProvider, BlogArticle, BlogDestination, BlogPublishResult, SocialProvider } from "@chizpa/integrations";
+import type { AdLibraryProvider, AdsProvider, BlogArticle, BlogDestination, BlogPublishResult, SocialProvider } from "@chizpa/integrations";
 import { creditsChannel, progressChannel, type ProgressMessage } from "@chizpa/jobs";
 import type { SafeFetcher } from "@chizpa/scrape";
 import type { AssetSnapshot } from "@chizpa/shared";
@@ -23,6 +23,8 @@ export interface WorkerDeps {
   social: SocialProvider;
   /** Meta Ads (Zernio o el falso de desarrollo). */
   ads: AdsProvider;
+  /** Biblioteca de anuncios de Meta (o la falsa): anuncios de la competencia. */
+  adLibrary: AdLibraryProvider;
   /** Publicación en el blog de cada marca. */
   blog: BlogPublisher;
   log: Logger;

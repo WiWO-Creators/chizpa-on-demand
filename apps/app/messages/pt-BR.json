@@ -1846,33 +1846,76 @@
     }
   },
   "competitors": {
-    "title": "Concorrentes",
-    "subtitle": "Marcas que você quer acompanhar para se inspirar e se diferenciar.",
-    "add": "Adicionar concorrente",
-    "loading": "Carregando concorrentes",
-    "emptyTitle": "Nenhum concorrente adicionado",
-    "emptyBody": "Adicione marcas para acompanhar seus anúncios ativos.",
-    "newTitle": "Novo concorrente",
-    "editTitle": "Editar concorrente",
-    "panelHint": "Com a página do Facebook podemos mostrar os anúncios ativos.",
-    "back": "Voltar",
-    "save": "Salvar",
-    "saved": "Concorrente salvo",
-    "remove": "Remover concorrente",
-    "invalid": "Revise os dados: domínio, usuário ou URL não são válidos.",
-    "fields": {
-      "name": "Nome",
-      "domain": "Domínio",
-      "instagramUsername": "Usuário do Instagram",
-      "facebookPageUrl": "Página do Facebook",
-      "description": "Notas"
+    "ads": {
+      "title": "Anúncios da concorrência",
+      "add": "Adicionar concorrente",
+      "filterLabel": "Filtrar por concorrente",
+      "all": "Todos",
+      "loading": "Carregando anúncios da concorrência",
+      "finding": "Buscando anúncios da concorrência…",
+      "tryAgain": "Tentar novamente",
+      "next": "Ver mais anúncios",
+      "runningDays": "{days, plural, one {Ativo há # dia} other {Ativo há # dias}}",
+      "runningNow": "Ativo agora",
+      "noPreview": "Sem prévia",
+      "noPreviewAvailable": "Este anúncio não tem prévia para clonar.",
+      "clone": "Clonar",
+      "cloneAria": "Clonar o anúncio de {name}",
+      "cloneInChat": "Clone este anúncio de {name} e adapte para a minha marca",
+      "creativeAlt": "Criativo do anúncio de {name}",
+      "noHeadline": "Sem título",
+      "noPrimaryText": "Sem texto principal",
+      "notAvailable": "Indisponível",
+      "back": "Voltar",
+      "cloneVisual": "Clonar visual",
+      "fields": {
+        "primaryText": "Texto principal",
+        "headline": "Título",
+        "cta": "Chamada para ação"
+      },
+      "empty": {
+        "title": "Veja o que a sua concorrência está anunciando",
+        "body": "Adicione seus concorrentes e a Chizpa trará os anúncios ativos deles para você identificar tendências, pegar ângulos e ficar um passo à frente.",
+        "add": "Adicionar concorrentes"
+      },
+      "noAds": {
+        "title": "Ainda não há anúncios da concorrência",
+        "body": "Seus concorrentes estão salvos, mas ainda não têm anúncios ativos. Volte após a próxima leitura ou adicione mais concorrentes.",
+        "manage": "Gerenciar concorrentes"
+      },
+      "pending": {
+        "one": "Buscando os anúncios de {name}. Costuma levar um momento; eles aparecerão aqui assim que a leitura terminar.",
+        "many": "Buscando anúncios de {count} concorrentes. Costuma levar um momento; eles aparecerão aqui assim que a leitura terminar."
+      },
+      "error": {
+        "title": "Não foi possível carregar os anúncios",
+        "body": "Algo deu errado ao carregar os anúncios da concorrência. Tente novamente em instantes."
+      },
+      "scrapeFailed": {
+        "title": "Não encontramos anúncios da concorrência",
+        "body": "Não conseguimos ler os anúncios desses concorrentes. Tente novamente ou verifique se a página do Facebook é pública."
+      }
     },
-    "placeholders": {
-      "name": "Ex.: Café Altura",
-      "domain": "cafealtura.com.br",
-      "instagramUsername": "@cafealtura",
-      "facebookPageUrl": "https://facebook.com/cafealtura",
-      "description": "O que você gosta da comunicação deles ou como vocês se diferenciam."
+    "panel": {
+      "title": "Concorrentes",
+      "subtitle": "Adicione marcas para acompanhar os anúncios ativos",
+      "back": "Voltar",
+      "searchPlaceholder": "Buscar anunciantes…",
+      "searchLabel": "Buscar anunciantes",
+      "searching": "Buscando anunciantes",
+      "searchFailedTitle": "A busca falhou",
+      "searchFailedBody": "Tente novamente",
+      "noResultsTitle": "Nenhum resultado",
+      "noResultsBody": "Tente outro termo",
+      "savedTitle": "Concorrentes salvos",
+      "savedBody": "Os anúncios aparecerão quando terminarmos de lê-los",
+      "emptyTitle": "Nenhum concorrente adicionado",
+      "emptyBody": "Busque acima para adicionar anunciantes",
+      "savedCount": "Salvos · {count}",
+      "save": "{count, plural, =0 {Salvar concorrentes} one {Salvar 1 concorrente} other {Salvar # concorrentes}}",
+      "removing": "Removendo…",
+      "remove": "Remover {name}",
+      "followers": "{count} seguidores"
     }
   },
   "onboarding": {

@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
-import { adsProviderFromEnv, publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
+import { adLibraryFromEnv, adsProviderFromEnv, publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
 import {
   type AdsJob,
   createQueues,
@@ -26,6 +26,7 @@ import pino from "pino";
 import type { WorkerDeps } from "./deps";
 import { loadEnv } from "./env";
 import { ADS_SYNC_SCHEDULE, processAds } from "./processors/ads";
+import { COMPETITORS_SYNC_SCHEDULE } from "./processors/competitors";
 import { finishCarouselSlide } from "./processors/carousel";
 import { processExport } from "./processors/export";
 import { failGeneration, type GenerationJob } from "./processors/generation";
@@ -79,6 +80,7 @@ async function main(): Promise<void> {
     fetcher: createSafeFetcher(),
     social: socialProviderFromEnv(),
     ads: adsProviderFromEnv(),
+    adLibrary: adLibraryFromEnv(),
     blog: {
       credentialsKey: env.CREDENTIALS_ENCRYPTION_KEY ?? null,
       publish: (destination, article) => publishBlogArticle(destination, article, { timeoutMs: env.BLOG_TIMEOUT_MS }),
@@ -151,7 +153,12 @@ async function main(): Promise<void> {
     await queues.publishing.upsertJobScheduler(`publishing-${task}`, { pattern }, { name: task, data: { task: task as PublishingJob["task"] } });
   }
   await queues.ads.upsertJobScheduler("ads-sync", { pattern: ADS_SYNC_SCHEDULE }, { name: "sync", data: { kind: "sync" } });
-  log.info({ ai: deps.ai.fake ? "fake" : "real", social: deps.social.name, ads: deps.ads.name }, "worker listo");
+  await queues.ads.upsertJobScheduler(
+    "competitors-sync",
+    { pattern: COMPETITORS_SYNC_SCHEDULE },
+    { name: "competitors-sync", data: { kind: "competitors-sync" } },
+  );
+  log.info({ ai: deps.ai.fake ? "fake" : "real", social: deps.social.name, ads: deps.ads.name, adLibrary: deps.adLibrary.name }, "worker listo");
 
   const shutdown = async (signal: string) => {
     log.info({ signal }, "apagando worker");

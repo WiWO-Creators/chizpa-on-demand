@@ -5,7 +5,7 @@
 import { agentModels, aiConfig } from "@chizpa/ai";
 import { toHundredths } from "@chizpa/credits";
 import { createDb } from "@chizpa/db";
-import { socialProviderFromEnv } from "@chizpa/integrations";
+import { adLibraryFromEnv, socialProviderFromEnv } from "@chizpa/integrations";
 import { createQueues, redisConnection } from "@chizpa/jobs";
 import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
@@ -40,6 +40,7 @@ async function main(): Promise<void> {
     hub,
     fetcher,
     social: socialProviderFromEnv(),
+    adLibrary: adLibraryFromEnv(),
     spendApprovalHundredths: toHundredths(env.AGENT_SPEND_APPROVAL_CREDITS),
     models: agentModels(ai),
     ai,

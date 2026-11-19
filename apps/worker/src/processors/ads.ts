@@ -23,6 +23,7 @@ import {
   setLocalCampaignStatus,
 } from "@chizpa/publishing";
 import type { WorkerDeps } from "../deps";
+import { scrapeCompetitor, syncCompetitors } from "./competitors";
 
 /** Sincronización periódica (cron con segundos): cada 3 horas. */
 export const ADS_SYNC_SCHEDULE = "0 15 */3 * * *";
@@ -40,6 +41,8 @@ const AUTH_STATUSES = new Set([401, 403]);
 export async function processAds(deps: WorkerDeps, job: AdsJob, now: Date = new Date()): Promise<void> {
   if (job.kind === "launch") return launchDraft(deps, job.brandId, job.draftId, now);
   if (job.kind === "status") return changeCampaignStatus(deps, job.brandId, job.campaignId, job.status);
+  if (job.kind === "competitors") return scrapeCompetitor(deps, job.competitorId, now);
+  if (job.kind === "competitors-sync") return syncCompetitors(deps, now);
   await failStuckAdLaunches(deps.db, now);
   await syncAccounts(deps, job.brandId, now);
 }

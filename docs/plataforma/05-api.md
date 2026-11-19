@@ -48,8 +48,9 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `…/colors`, `…/fonts`, `…/logo` | Identidad visual (el logo se sube con URL firmada) |
 | `GET/POST /api/brands/{id}/products` · `PATCH/DELETE …/{pid}` | Productos |
 | `POST /api/brands/{id}/products/import` | Import desde URL, encolado [holo: `product-quick-import`] |
-| `GET/POST/DELETE /api/brands/{id}/competitors` | Competidores; `POST …/{cid}/scrape` encola el scraping de anuncios |
-| `GET /api/brands/{id}/competitor-ads` | Anuncios de competidores |
+| `GET /api/brands/{id}/competitors` · `DELETE …/{cid}` | Competidores con su estado de lectura; borrar quita también sus anuncios y vistas previas. El alta va por el agente |
+| `GET /api/brands/{id}/competitor-ads?competitorId=` | Galería: vista previa firmada y días activo (máx. 120) |
+| `POST /api/brands/{id}/competitor-ads/{adId}/clone` | Copia la vista previa a la Library (`generation_method = competitor_ad`) para adjuntarla al chat; 201 |
 | `GET/POST/PATCH/DELETE /api/brands/{id}/memories` | Memoria de marca |
 
 ### Assets y librería
@@ -161,6 +162,9 @@ encolan trabajos (ver la API del agente).
 | `GET /v1/threads/{threadId}/items?afterSeq=` | Ítems persistidos |
 | `POST /v1/brands/{brandId}/seo/plan` | `{postsPerWeek}` (1–7): crea con IA `postsPerWeek × 2` ideas (tema, keyword, enfoque) a las 10:00 locales de las próximas dos semanas, sin repetir temas del plan |
 | `POST /v1/brands/{brandId}/seo/articles/{articleId}/write` | Pasa la idea a `writing`, reserva `blog_article` y encola el blog; 409 si ya se escribe, 402 sin créditos (la idea vuelve a `idea`) |
+| `GET /v1/brands/{brandId}/competitors/search?q=` | Busca anunciantes en la Ad Library (máx. 8, 20/min por usuario) |
+| `POST /v1/brands/{brandId}/competitors/advertisers` | `{advertisers}`: guarda (upsert por página de FB, tope `MAX_COMPETITORS`) y encola la lectura de anuncios; 202 |
+| `POST /v1/brands/{brandId}/competitors/{competitorId}/refresh` | Vuelve a leer sus anuncios; 202, 422 si no tiene página |
 
 Eventos SSE en [06](06-agente.md#protocolo-de-streaming).
 

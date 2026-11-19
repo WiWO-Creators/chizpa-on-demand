@@ -191,8 +191,12 @@ export const competitorAds = pgTable(
     imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
     videoUrl: text("video_url"),
     previewImageUrl: text("preview_image_url"),
+    /** Copia de la vista previa en el bucket (las URLs de Meta caducan). */
+    previewKey: text("preview_key"),
     snapshotUrl: text("snapshot_url"),
     durationDays: integer("duration_days"),
+    /** Inicio de la circulación: de aquí sale «Activo hace N días». */
+    startedAt: tstz("started_at"),
     ...timestamps(),
   },
   (t) => [uniqueIndex("competitor_ads_external_unique").on(t.competitorId, t.externalId)],

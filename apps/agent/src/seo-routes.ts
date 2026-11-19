@@ -7,17 +7,17 @@ import { release, reserve } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
 import { failArticleWriting, getSeoPlan, savePlanIdeas, seoPlanSlots, startArticleWriting } from "@chizpa/publishing";
-import { AppError, SEO_ARTICLE_FORMATS, type SeoArticleFormat, seoPlanSchema } from "@chizpa/shared";
+import { SEO_ARTICLE_FORMATS, type SeoArticleFormat, seoPlanSchema } from "@chizpa/shared";
 import { eq } from "drizzle-orm";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { loadBrandContext } from "./agent/prompt";
 import type { AgentDeps } from "./deps";
 import { hitRateLimit } from "./rate-limit";
+import { brandParams, routeParams } from "./route-params";
 
 const { creativeAssets } = schema;
 
-const brandParams = z.object({ brandId: z.uuid() });
 const articleParams = brandParams.extend({ articleId: z.uuid() });
 const PLANS_PER_MINUTE = 3;
 const WRITES_PER_MINUTE = 10;
@@ -35,16 +35,6 @@ const FORMAT_BRIEF: Record<SeoArticleFormat, string> = {
   faq: "preguntas frecuentes",
   alternatives: "alternativas a una opción conocida",
 };
-
-/**
- * Parámetros de la ruta, comprobando que la marca coincida con la del token.
- * @throws AppError FORBIDDEN si el token es de otra marca.
- */
-function routeParams<T extends z.infer<typeof brandParams>>(request: FastifyRequest, schema: z.ZodType<T>): T {
-  const params = schema.parse(request.params);
-  if (params.brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
-  return params;
-}
 
 /**
  * Pedido de redacción a partir de la idea.
