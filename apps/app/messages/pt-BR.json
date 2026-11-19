@@ -94,7 +94,8 @@
     },
     "mobileNotice": "A Chizpa fica melhor em uma tela maior. Você ainda pode usar o chat e revisar seus posts por aqui.",
     "credits": "{count} créditos",
-    "workspaceSoon": "Esta seção está a caminho."
+    "workspaceSoon": "Esta seção está a caminho.",
+    "workspaceNav": "Seções do workspace"
   },
   "account": {
     "menu": "Menu da conta",
@@ -138,7 +139,11 @@
       "invite": "Convidar",
       "inviteEmail": "Email da pessoa",
       "role": "Função",
-      "roles": { "owner": "Dono", "admin": "Admin", "member": "Membro" },
+      "roles": {
+        "owner": "Dono",
+        "admin": "Admin",
+        "member": "Membro"
+      },
       "pending": "Convites pendentes",
       "revoke": "Revogar",
       "remove": "Remover",
@@ -149,7 +154,11 @@
       "usageUnlimited": "{used} assentos · ilimitados",
       "noPermission": "Só donos e admins podem gerenciar a equipe."
     },
-    "languages": { "es": "Español", "en": "English", "pt-BR": "Português (Brasil)" }
+    "languages": {
+      "es": "Español",
+      "en": "English",
+      "pt-BR": "Português (Brasil)"
+    }
   },
   "errors": {
     "UNAUTHENTICATED": "Sua sessão expirou. Entre novamente.",

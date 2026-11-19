@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
@@ -10,6 +11,7 @@ import { loadMessages } from "@/i18n/messages";
 import { db } from "./db";
 import { actionEmailHtml, sendEmail } from "./email";
 import { env } from "./env";
+import { teamQuotas } from "./quotas";
 import { ensureTeam } from "./teams";
 
 const config = env();
@@ -88,6 +90,15 @@ export const auth = betterAuth({
             stripeCustomerId: { type: "string", required: false, input: false },
             referralCode: { type: "string", required: false, input: false },
           },
+        },
+      },
+      organizationHooks: {
+        /** Las invitaciones pendientes ocupan asiento: respeta el límite del plan. */
+        async beforeCreateInvitation({ organization: team }) {
+          const { members } = await teamQuotas(team.id);
+          if (!members.allowed) {
+            throw new APIError("FORBIDDEN", { code: "QUOTA_EXCEEDED", message: "Alcanzaste el límite de asientos de tu plan." });
+          }
         },
       },
       async sendInvitationEmail(data) {

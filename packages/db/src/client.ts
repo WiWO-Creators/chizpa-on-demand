@@ -2,7 +2,8 @@ import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-export type Database = PostgresJsDatabase<typeof schema>;
+/** Cliente tipado; `$client` expone el pool para cerrarlo en scripts y workers. */
+export type Database = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql };
 
 type ClientOptions = {
   /** Conexiones máximas del pool. En funciones serverless conviene 1. */

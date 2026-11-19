@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AppError, isValidTimezone } from "@chizpa/shared";
 import { schema } from "@chizpa/db";
 import { locales } from "@/i18n/config";
+import type { TeamSummary } from "./account-types";
 import { db } from "./db";
 
 const { member, organization, user, userUiState } = schema;
@@ -21,11 +22,7 @@ export const uiStateSchema = z.record(z.string().max(64), z.json()).refine((valu
   message: "Estado de UI demasiado grande",
 });
 
-export interface TeamSummary {
-  id: string;
-  name: string;
-  role: string;
-}
+export type { TeamSummary };
 
 /**
  * Equipos del usuario con su rol.
