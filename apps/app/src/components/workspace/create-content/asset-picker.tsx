@@ -178,7 +178,7 @@ function ProductGrid({
     mutationFn: ({ productId, ref }: { productId: string; ref: string }) =>
       apiFetch<ProductReference>(
         `/api/brands/${brandId}/products/${productId}/reference`,
-        { method: "POST", body: JSON.stringify({ ref }) },
+        { method: "POST", json: { ref } },
       ),
     onSuccess: (result, { ref }) => {
       const value = "assetId" in result ? result.assetId : result.url;

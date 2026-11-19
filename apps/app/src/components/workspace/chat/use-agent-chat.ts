@@ -2,6 +2,7 @@
 import {
   AppError,
   type AgentEvent,
+  type Attachment,
   type StructuredInput,
   type ThreadItem,
   type ThreadSummary,
@@ -23,13 +24,19 @@ import {
 const MAX_RESUME_ATTEMPTS = 5;
 const RESUME_BACKOFF_MS = 2_000;
 
+/** Extras opcionales de un mensaje: texto citado y assets adjuntos. */
+export interface SendOptions {
+  quotedText?: string;
+  attachments?: Attachment[];
+}
+
 export interface AgentChat {
   threadId: string | null;
   state: ThreadState;
   streaming: boolean;
   loading: boolean;
   threads: ThreadSummary[];
-  send(text: string, quotedText?: string): void;
+  send(text: string, options?: SendOptions): void;
   answer(itemId: string, answers: StructuredInput["answers"]): void;
   stop(): void;
   continueResponse(): void;
@@ -88,7 +95,12 @@ export function useAgentChat(
       if (event.event === "done") {
         void queryClient.invalidateQueries({ queryKey: threadsKey(brandId) });
         // El agente puede haber creado o cambiado posts, artículos, tareas o campañas.
-        for (const key of ["social-posts", "seo-articles", "scheduled-tasks", "ads"]) {
+        for (const key of [
+          "social-posts",
+          "seo-articles",
+          "scheduled-tasks",
+          "ads",
+        ]) {
           void queryClient.invalidateQueries({ queryKey: [key, brandId] });
         }
         // Tras la primera conversación puede tocar la encuesta de primeros pasos.
@@ -212,8 +224,12 @@ export function useAgentChat(
   useEffect(() => () => streamRef.current?.abort(), []);
 
   const send = useCallback(
-    (text: string, quotedText?: string) => {
-      const body = { text, quotedText, attachments: [] };
+    (text: string, options: SendOptions = {}) => {
+      const body = {
+        text,
+        quotedText: options.quotedText,
+        attachments: options.attachments ?? [],
+      };
       const id = stateRef.current.thread?.id;
       replace({ ...stateRef.current, running: true, error: null });
       void runStream(

@@ -28,6 +28,7 @@ import {
   createSeoArticleSchema,
   createSocialPostSchema,
   isSchedulable,
+  MAX_ATTACHMENTS,
   type ThreadItem,
   UGC_ACTOR_IDS,
   UGC_ASPECT_RATIOS,
@@ -380,6 +381,20 @@ export function createTools(ctx: TurnContext): ToolSet {
       execute: async ({ question, options, multiple }) => {
         const item = await appendItem(db, ctx.threadId, "structured_input", { question, options, multiple, allowSkip: true }, "in_progress");
         ctx.state.awaitingInput = true;
+        ctx.added(item);
+        return { status: "waiting_for_user" };
+      },
+    }),
+    ask_user_for_assets: tool({
+      description:
+        "Pide al usuario que adjunte imágenes o videos (subidos o de la Library) cuando los necesitas para continuar. Muestra un botón para adjuntar y el turno se detiene; los adjuntos llegan en su próximo mensaje.",
+      inputSchema: z.object({
+        message: z.string().min(1).max(300),
+        assetType: z.enum(["image", "video", "any"]).default("image"),
+        max: z.number().int().min(1).max(MAX_ATTACHMENTS).default(1),
+      }),
+      execute: async ({ message, assetType, max }) => {
+        const item = await appendItem(db, ctx.threadId, "widget", { widget: { kind: "assets.request", message, assetType, max } });
         ctx.added(item);
         return { status: "waiting_for_user" };
       },

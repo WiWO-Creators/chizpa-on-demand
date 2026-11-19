@@ -334,6 +334,22 @@
       "body": "Esto necesita {required} créditos y tienes {available}.",
       "cta": "Recargar créditos"
     },
+    "attach": {
+      "button": "Adjuntar imágenes o videos",
+      "title": "Adjuntar",
+      "cta": "Adjuntar",
+      "upload": "Subir archivos",
+      "uploading": "Subiendo…",
+      "uploadError": "No se pudo subir el archivo. Inténtalo de nuevo.",
+      "confirm": "{count, plural, =0 {Adjuntar} one {Adjuntar # archivo} other {Adjuntar # archivos}}",
+      "selected": "Adjuntos del mensaje",
+      "sent": "Adjuntos enviados",
+      "remove": "Quitar {name}",
+      "types": {
+        "image": "Imágenes",
+        "video": "Videos"
+      }
+    },
     "connect": {
       "body": "Conecta tu cuenta de {platform} para seguir.",
       "cta": "Conectar",

@@ -85,8 +85,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    sin herramienta: versiones a medida, clonar y variar video, primer y último
    frame, estudio, guion a video, video conceptual, subtítulos, personajes que
    hablan, animar actor, crear personaje, clonar email y blog desde un post.
-2. **Adjuntos en el chat** y `ask_user_for_assets` (el schema existe; falta UI,
-   subida y uso en el prompt).
+2. ~~**Adjuntos en el chat** y `ask_user_for_assets`~~ (hecho): clip del
+   composer con subida o selección de la Library, validación por marca en el
+   agente y widget `assets.request` (ver [06](06-agente.md)).
 3. **Memoria de marca** (tabla y tools CRUD por scope).
 4. **Library**: Publicar individual y masivo, editar en chat en lote, blog en
    DOCX y HTML real.

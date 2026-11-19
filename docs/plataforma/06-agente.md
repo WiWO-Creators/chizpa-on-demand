@@ -41,6 +41,12 @@ Heartbeat `: ping` cada 15 s. Nginx con `proxy_buffering off` y
 ## Tipos de ítem
 
 - `user_message`: `{ content: [{type:"input_text", text}], quotedText, attachments[] }`.
+  Los adjuntos son siempre assets de la marca (las subidas terminan como asset
+  vía `uploadFile`). El agente los valida al recibir el mensaje: descarta los
+  de otra marca, no listos, borrados o repetidos, y guarda `{ kind, id,
+  assetType, title? }`. El modelo los ve al final del mensaje como
+  `[Adjuntos de la Library: image <id> "título", …]`. La UI muestra su
+  miniatura con `GET /api/assets/{id}/thumbnail` (redirige a la URL firmada).
 - `assistant_message`: markdown.
 - `task`: `{ title, statusIndicator: "loading"|"complete"|"error", detail? }`, por ejemplo "Listing scheduled tasks" [holo].
 - `structured_input`: pregunta de `ask_user` con `{ question, options[], multiple, allowSkip }`. La respuesta llega por `/structured-input` con `{ itemId, answers: { values[], skipped } }`.
@@ -79,7 +85,7 @@ Directas en el prompt (siempre disponibles):
 | Tool | Efecto | Créditos |
 |---|---|---|
 | `ask_user {question, options[], multiple}` | Pregunta estructurada; corta el turno | 0 |
-| `ask_user_for_assets` | Pide adjuntar o elegir de la librería | 0 |
+| `ask_user_for_assets {message, assetType image\|video\|any, max 1..6}` | Widget `assets.request` que abre el selector de adjuntos; corta el turno (hilo `idle`) | 0 |
 | `get_brand_dna` · `save_brand_dna` | Leer o actualizar el perfil | 0 |
 | `search_assets {query, type}` | Busca en la librería | 0 |
 | `generate_image {prompt, aspectRatio, count, references[≤4]}` | Encola la generación | por imagen |

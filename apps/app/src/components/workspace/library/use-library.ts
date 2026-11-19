@@ -46,7 +46,10 @@ export function useLibraryAssets(brandId: string, tab: LibraryTab) {
  * @param file Archivo elegido por el usuario.
  * @throws ApiError si el servidor rechaza el archivo; Error si falla el envío.
  */
-async function uploadFile(brandId: string, file: File): Promise<AssetView> {
+export async function uploadFile(
+  brandId: string,
+  file: File,
+): Promise<AssetView> {
   const { uploadId, uploadUrl } = await apiFetch<{
     uploadId: string;
     uploadUrl: string;

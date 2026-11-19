@@ -2,7 +2,7 @@
 import { summarizeBrandDna } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import { schema, type Database } from "@chizpa/db";
-import { AppError, type ThreadItem } from "@chizpa/shared";
+import { AppError, type StoredAttachment, type ThreadItem } from "@chizpa/shared";
 import type { ModelMessage } from "ai";
 import { eq } from "drizzle-orm";
 
@@ -28,6 +28,7 @@ const RULES = [
   "Para trabajo recurrente usa create_scheduled_task: antes confirma con el usuario el horario exacto y la zona de la marca; el prompt de la tarea debe entenderse sin el resto del chat. Para editar, pausar o reanudar usa update_scheduled_task con la revisión vigente.",
   "Para Meta Ads usa list_ad_campaigns y get_ads_stats para analizar; propone campañas con create_ad_draft y entrega el enlace de revisión: nunca lances campañas, eso lo confirma el usuario en la vista Ads. Pausa o reanuda con update_ad_campaign_status solo si el usuario lo pidió explícitamente.",
   "Si falta un dato imprescindible, usa ask_user con opciones concretas en vez de suponer.",
+  "Los adjuntos del usuario llegan al final de su mensaje como [Adjuntos de la Library: tipo id]; úsalos como referencias o fuentes. Si necesitas que el usuario aporte imágenes o videos propios (fotos de producto, un video a traducir), usa ask_user_for_assets en vez de pedirlos por texto.",
   "Nunca publiques ni programes contenido sin que el usuario lo pida explícitamente.",
   "Respeta el Brand DNA: tono, palabras a evitar y uso de emojis.",
   "Tras generar contenido, resume en una o dos frases lo que hiciste; el resultado ya se ve en el chat.",
@@ -74,12 +75,23 @@ export async function systemPrompt(db: Database, brand: BrandContext, now = new 
   ].join("\n\n");
 }
 
+/**
+ * Nota con los adjuntos del mensaje para que el modelo use sus ids.
+ * @param attachments Adjuntos validados del mensaje.
+ * @returns Texto a anexar, vacío si no hay adjuntos.
+ */
+function attachmentsNote(attachments: StoredAttachment[]): string {
+  if (attachments.length === 0) return "";
+  const list = attachments.map((attachment) => `${attachment.assetType ?? "asset"} ${attachment.id}${attachment.title ? ` "${attachment.title}"` : ""}`);
+  return `\n\n[Adjuntos de la Library: ${list.join(", ")}]`;
+}
+
 /** Texto que representa un ítem en el historial, con el rol que le corresponde. */
 function itemToMessage(item: ThreadItem): ModelMessage[] {
   switch (item.type) {
     case "user_message": {
       const quote = item.payload.quotedText ? `> ${item.payload.quotedText}\n\n` : "";
-      return [{ role: "user", content: quote + item.payload.text }];
+      return [{ role: "user", content: quote + item.payload.text + attachmentsNote(item.payload.attachments ?? []) }];
     }
     case "assistant_message":
       return item.payload.text ? [{ role: "assistant", content: item.payload.text }] : [];
@@ -87,6 +99,7 @@ function itemToMessage(item: ThreadItem): ModelMessage[] {
       return [{ role: "assistant", content: item.payload.question }];
     case "widget": {
       const widget = item.payload.widget;
+      if (widget.kind === "assets.request") return [{ role: "assistant", content: widget.message }];
       if (widget.kind !== "asset.preview") return [];
       const list = widget.assets.map((asset) => `${asset.type} ${asset.id} (${asset.status})`).join(", ");
       return [{ role: "assistant", content: `[Contenido generado: ${list}]` }];

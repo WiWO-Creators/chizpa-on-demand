@@ -94,7 +94,17 @@ export interface AssetSnapshot {
 export type CompositeWidget =
   | { kind: "asset.preview"; assets: AssetSnapshot[] }
   | { kind: "topup"; required: number; available: number }
-  | { kind: "connect"; platform: string };
+  | { kind: "connect"; platform: string }
+  | { kind: "assets.request"; message: string; assetType: AssetRequestType; max: number };
+
+/** Tipo de asset que pide `ask_user_for_assets`. */
+export type AssetRequestType = "image" | "video" | "any";
+
+/** Adjunto ya validado por el agente: asset de la marca con su tipo. */
+export interface StoredAttachment extends Attachment {
+  assetType?: AssetSnapshot["type"];
+  title?: string;
+}
 
 /* ---------- Ítems ---------- */
 
@@ -103,7 +113,7 @@ export type ItemStatus = "in_progress" | "done";
 export interface UserMessagePayload {
   text: string;
   quotedText?: string;
-  attachments: Attachment[];
+  attachments: StoredAttachment[];
 }
 export interface AssistantMessagePayload {
   text: string;

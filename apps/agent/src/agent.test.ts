@@ -272,6 +272,29 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(again.status).toBe(409);
   });
 
+  it("pide adjuntos y recibe solo los assets listos de la marca", async () => {
+    const auth = await token(brandId, teamId);
+    const asked = await post(`/v1/brands/${brandId}/threads`, { text: "Pídeme fotos del producto", attachments: [] }, auth);
+    const threadId = (asked.events[0]!.data as { thread: { id: string } }).thread.id;
+    expect(items(asked.events).find((item) => item.type === "widget")?.payload).toMatchObject({ widget: { kind: "assets.request", assetType: "image", max: 3 } });
+    expect(asked.events.at(-1)).toMatchObject({ data: { status: "idle" } });
+
+    const [photo, pending, other] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "image" as const, status: "ready" as const, title: "Latte", fileKey: "p.png" },
+        { brandId, teamId, assetType: "image" as const, status: "processing" as const },
+        { brandId: poorBrandId, teamId: poorTeamId, assetType: "image" as const, status: "ready" as const, fileKey: "o.png" },
+      ])
+      .returning();
+    const attachments = [photo!, pending!, other!, photo!].map((asset) => ({ kind: "asset", id: asset.id }));
+    const sent = await post(`/v1/threads/${threadId}/messages`, { text: "Crea una imagen con esto", attachments }, auth);
+    const message = items(sent.events).find((item) => item.type === "user_message");
+    expect(message?.payload).toMatchObject({ attachments: [{ kind: "asset", id: photo!.id, assetType: "image", title: "Latte" }] });
+    const job = jobs.find((entry) => (entry.data.referenceAssetIds as string[] | undefined)?.includes(photo!.id));
+    expect(job?.data.referenceAssetIds).toEqual([photo!.id]);
+  });
+
   it("rechaza un segundo turno simultáneo, tokens inválidos y otras marcas", async () => {
     const auth = await token(brandId, teamId);
     const created = await post(`/v1/brands/${brandId}/threads`, { text: "Hola", attachments: [] }, auth);

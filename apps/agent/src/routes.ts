@@ -7,16 +7,18 @@ import { schema } from "@chizpa/db";
 import {
   AppError,
   type AgentTokenClaims,
+  type Attachment,
   BULK_MAX_ASSETS,
   resumeSchema,
   structuredInputSchema,
+  type StoredAttachment,
   type StructuredInputPayload,
   userMessageInputSchema,
   type UserMessageInput,
   widgetActionSchema,
 } from "@chizpa/shared";
 import { appendItem, itemsAfter, setThreadStatus, toThreadSummary, updateItem, toThreadItem } from "@chizpa/threads";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { loadBrandContext } from "./agent/prompt";
@@ -29,7 +31,7 @@ import type { AgentDeps } from "./deps";
 import { acquireThreadLock, type ThreadLock } from "./lock";
 import { serveThreadStream } from "./stream";
 
-const { threads, threadItems } = schema;
+const { threads, threadItems, creativeAssets } = schema;
 const TITLE_MAX_CHARS = 60;
 const THREADS_PAGE_SIZE = 50;
 const SKIPPED_ANSWER = "(omitido)";
@@ -51,6 +53,28 @@ const IDEAS_PER_MINUTE = 10;
 const exportSchema = z.object({ assetIds: z.array(z.uuid()).min(1).max(BULK_MAX_ASSETS) });
 const EXPORTS_PER_MINUTE = 5;
 const EXPORT_FILE_NAME = "chizpa-library.zip";
+
+/**
+ * Valida los adjuntos contra los assets listos y vigentes de la marca y les
+ * agrega su tipo y título; descarta en silencio los ajenos o inexistentes.
+ * @param deps Dependencias.
+ * @param brandId Marca del hilo.
+ * @param attachments Adjuntos pedidos por la UI.
+ * @returns Adjuntos válidos en el orden recibido, sin duplicados.
+ */
+async function storedAttachments(deps: AgentDeps, brandId: string, attachments: Attachment[]): Promise<StoredAttachment[]> {
+  const ids = [...new Set(attachments.map((attachment) => attachment.id))];
+  if (ids.length === 0) return [];
+  const rows = await deps.db
+    .select({ id: creativeAssets.id, assetType: creativeAssets.assetType, title: creativeAssets.title })
+    .from(creativeAssets)
+    .where(and(inArray(creativeAssets.id, ids), eq(creativeAssets.brandId, brandId), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [{ kind: "asset" as const, id, assetType: row.assetType, ...(row.title ? { title: row.title } : {}) }] : [];
+  });
+}
 
 /** Título del hilo a partir del primer mensaje. */
 function titleFrom(text: string): string {
@@ -106,7 +130,8 @@ async function startTurnStream(
 ): Promise<void> {
   let item;
   try {
-    item = await appendItem(deps.db, thread.id, "user_message", { text: input.text, quotedText: input.quotedText, attachments: input.attachments });
+    const attachments = await storedAttachments(deps, thread.brandId, input.attachments);
+    item = await appendItem(deps.db, thread.id, "user_message", { text: input.text, quotedText: input.quotedText, attachments });
     if (!thread.title) await deps.db.update(threads).set({ title: titleFrom(input.text) }).where(eq(threads.id, thread.id));
   } catch (error) {
     await lock.release();

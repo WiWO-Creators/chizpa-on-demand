@@ -54,7 +54,7 @@ async function consume(ctx: TurnContext, model: LanguageModel, signal: AbortSign
     system: await systemPrompt(deps.db, ctx.brand),
     messages: toModelMessages(items),
     tools: createTools(ctx),
-    stopWhen: [isStepCount(MAX_STEPS), hasToolCall("ask_user")],
+    stopWhen: [isStepCount(MAX_STEPS), hasToolCall("ask_user"), hasToolCall("ask_user_for_assets")],
     abortSignal: signal,
   });
   const text: TextState = { item: null, text: "" };
@@ -80,7 +80,7 @@ async function consume(ctx: TurnContext, model: LanguageModel, signal: AbortSign
           break;
         case "tool-call": {
           produced = true;
-          if (part.toolName === "ask_user") break;
+          if (part.toolName === "ask_user" || part.toolName === "ask_user_for_assets") break;
           const task = await appendItem(deps.db, threadId, "task", { title: part.toolName, statusIndicator: "loading" }, "in_progress");
           tasks.set(part.toolCallId, task);
           ctx.added(task);

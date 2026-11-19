@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { AttachmentThumb } from "./attachment-thumb";
 import { useChat } from "./chat-context";
 import { CompositeWidgetView, StructuredQuestion } from "./widgets";
 
@@ -15,7 +16,13 @@ import { CompositeWidgetView, StructuredQuestion } from "./widgets";
 const STICK_TO_BOTTOM_PX = 120;
 
 /** Texto del asistente en Markdown con botón para copiar. */
-function AssistantMessage({ text, streaming }: { text: string; streaming: boolean }) {
+function AssistantMessage({
+  text,
+  streaming,
+}: {
+  text: string;
+  streaming: boolean;
+}) {
   const t = useTranslations("chat");
   async function copy() {
     await navigator.clipboard.writeText(text);
@@ -25,7 +32,12 @@ function AssistantMessage({ text, streaming }: { text: string; streaming: boolea
     <div className="group flex flex-col gap-1">
       <div className="prose-chat text-sm leading-relaxed">
         <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
-        {streaming ? <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-primary align-text-bottom" /> : null}
+        {streaming ? (
+          <span
+            aria-hidden
+            className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-primary align-text-bottom"
+          />
+        ) : null}
       </div>
       {!streaming && text ? (
         <button
@@ -46,12 +58,30 @@ function AssistantMessage({ text, streaming }: { text: string; streaming: boolea
 function TaskLine({ item }: { item: Extract<ThreadItem, { type: "task" }> }) {
   const t = useTranslations("chat.tasks");
   const { title, statusIndicator, detail } = item.payload;
-  const state = statusIndicator === "loading" ? "loading" : statusIndicator === "error" ? "error" : "complete";
-  const label = t.has(`${title}.${state}`) ? t(`${title}.${state}`) : t(`generic.${state}`);
-  const Icon = state === "loading" ? Loader2 : state === "error" ? AlertCircle : Check;
+  const state =
+    statusIndicator === "loading"
+      ? "loading"
+      : statusIndicator === "error"
+        ? "error"
+        : "complete";
+  const label = t.has(`${title}.${state}`)
+    ? t(`${title}.${state}`)
+    : t(`generic.${state}`);
+  const Icon =
+    state === "loading" ? Loader2 : state === "error" ? AlertCircle : Check;
   return (
-    <p className={cn("flex items-center gap-2 text-sm", state === "error" ? "text-destructive" : "text-muted-foreground")} title={detail}>
-      <Icon size={14} aria-hidden className={state === "loading" ? "animate-spin" : undefined} />
+    <p
+      className={cn(
+        "flex items-center gap-2 text-sm",
+        state === "error" ? "text-destructive" : "text-muted-foreground",
+      )}
+      title={detail}
+    >
+      <Icon
+        size={14}
+        aria-hidden
+        className={state === "loading" ? "animate-spin" : undefined}
+      />
       {label}
     </p>
   );
@@ -60,22 +90,55 @@ function TaskLine({ item }: { item: Extract<ThreadItem, { type: "task" }> }) {
 /** Un ítem del hilo según su tipo. */
 function Item({ item, last }: { item: ThreadItem; last: boolean }) {
   const chat = useChat();
+  const t = useTranslations("chat");
   switch (item.type) {
     case "user_message":
       return (
         <div className="flex flex-col items-end gap-1">
-          {item.payload.quotedText ? <p className="max-w-[85%] truncate border-l-2 border-border pl-2 text-xs text-muted-foreground">{item.payload.quotedText}</p> : null}
-          <p className="max-w-[85%] rounded-3xl bg-muted px-4 py-2 text-sm whitespace-pre-wrap">{item.payload.text}</p>
+          {item.payload.quotedText ? (
+            <p className="max-w-[85%] truncate border-l-2 border-border pl-2 text-xs text-muted-foreground">
+              {item.payload.quotedText}
+            </p>
+          ) : null}
+          {item.payload.attachments?.length ? (
+            <ul
+              aria-label={t("attach.sent")}
+              className="flex max-w-[85%] flex-wrap justify-end gap-1.5"
+            >
+              {item.payload.attachments.map((attachment) => (
+                <li key={attachment.id}>
+                  <AttachmentThumb attachment={attachment} size="md" />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="max-w-[85%] rounded-3xl bg-muted px-4 py-2 text-sm whitespace-pre-wrap">
+            {item.payload.text}
+          </p>
         </div>
       );
     case "assistant_message":
-      return <AssistantMessage text={item.payload.text} streaming={item.status === "in_progress"} />;
+      return (
+        <AssistantMessage
+          text={item.payload.text}
+          streaming={item.status === "in_progress"}
+        />
+      );
     case "task":
       return <TaskLine item={item} />;
     case "structured_input":
-      return <StructuredQuestion payload={item.payload} open={item.status === "in_progress"} disabled={chat.state.running || !last} onAnswer={(answers) => chat.answer(item.id, answers)} />;
+      return (
+        <StructuredQuestion
+          payload={item.payload}
+          open={item.status === "in_progress"}
+          disabled={chat.state.running || !last}
+          onAnswer={(answers) => chat.answer(item.id, answers)}
+        />
+      );
     case "widget":
-      return item.payload.widget.kind === "tree" ? null : <CompositeWidgetView widget={item.payload.widget} />;
+      return item.payload.widget.kind === "tree" ? null : (
+        <CompositeWidgetView widget={item.payload.widget} />
+      );
   }
 }
 
@@ -101,7 +164,10 @@ function ThreadFooter() {
 function Thinking() {
   const t = useTranslations("chat");
   return (
-    <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+    <p
+      className="flex items-center gap-2 text-sm text-muted-foreground"
+      role="status"
+    >
       <Loader2 size={14} aria-hidden className="animate-spin" />
       {t("thinking")}
     </p>
@@ -114,7 +180,10 @@ export function ThreadView() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const last = state.items.at(-1);
-  const awaitingText = state.running && last?.type !== "assistant_message" && !(last?.type === "task" && last.payload.statusIndicator === "loading");
+  const awaitingText =
+    state.running &&
+    last?.type !== "assistant_message" &&
+    !(last?.type === "task" && last.payload.statusIndicator === "loading");
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -123,11 +192,20 @@ export function ThreadView() {
 
   function onScroll() {
     const node = scrollRef.current;
-    if (node) stickRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < STICK_TO_BOTTOM_PX;
+    if (node)
+      stickRef.current =
+        node.scrollHeight - node.scrollTop - node.clientHeight <
+        STICK_TO_BOTTOM_PX;
   }
 
   return (
-    <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite" aria-busy={state.running}>
+    <div
+      ref={scrollRef}
+      onScroll={onScroll}
+      className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+      aria-live="polite"
+      aria-busy={state.running}
+    >
       <div className="flex flex-col gap-5">
         {state.items.map((item) => (
           <Item key={item.id} item={item} last={item === last} />

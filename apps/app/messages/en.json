@@ -334,6 +334,22 @@
       "body": "This needs {required} credits and you have {available}.",
       "cta": "Top up credits"
     },
+    "attach": {
+      "button": "Attach images or videos",
+      "title": "Attach",
+      "cta": "Attach",
+      "upload": "Upload files",
+      "uploading": "Uploading…",
+      "uploadError": "We couldn't upload the file. Try again.",
+      "confirm": "{count, plural, =0 {Attach} one {Attach # file} other {Attach # files}}",
+      "selected": "Message attachments",
+      "sent": "Sent attachments",
+      "remove": "Remove {name}",
+      "types": {
+        "image": "Images",
+        "video": "Videos"
+      }
+    },
     "connect": {
       "body": "Connect your {platform} account to continue.",
       "cta": "Connect",
