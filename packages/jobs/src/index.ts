@@ -14,6 +14,7 @@ export const QUEUES = {
   research: "brand.research",
   publishing: "publishing.tick",
   scheduler: "agent.scheduler",
+  ads: "ads",
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -61,6 +62,27 @@ export interface JobData {
   "brand.research": ResearchJob;
   "publishing.tick": PublishingJob;
   "agent.scheduler": SchedulerJob;
+  ads: AdsJob;
+}
+
+/**
+ * Meta Ads: lanza un borrador (`launching`), pausa o reanuda una campaña (pedido
+ * por el usuario al agente) o sincroniza métricas de todas las cuentas
+ * (`brandId` acota la sincronización a una marca).
+ */
+export type AdsJob =
+  | { kind: "launch"; brandId: string; draftId: string }
+  | { kind: "status"; brandId: string; campaignId: string; status: "active" | "paused" }
+  | { kind: "sync"; brandId?: string };
+
+/**
+ * Id del job de lanzamiento: uno por borrador y estado, así un doble clic no
+ * encola dos lanzamientos.
+ * @param draftId Borrador.
+ * @param updatedAt Última actualización del borrador.
+ */
+export function adLaunchJobId(draftId: string, updatedAt: Date): string {
+  return `ad-launch-${draftId}-${updatedAt.getTime()}`;
 }
 
 /**
@@ -106,6 +128,8 @@ export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
   // Sin reintentos: la siguiente pasada retoma lo pendiente.
   "publishing.tick": { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
   "agent.scheduler": { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
+  // El lanzamiento no se reintenta solo: el usuario revisa Meta y reintenta.
+  ads: { attempts: 1, removeOnComplete: 200, removeOnFail: 1_000 },
 };
 
 /** Concurrencia global por cola en un proceso del worker. */
@@ -118,6 +142,7 @@ export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
   "brand.research": 2,
   "publishing.tick": 2,
   "agent.scheduler": 1,
+  ads: 2,
 };
 
 /**
@@ -150,6 +175,7 @@ export function createQueues(connection: Redis) {
     research: make(QUEUES.research),
     publishing: make(QUEUES.publishing),
     scheduler: make(QUEUES.scheduler),
+    ads: make(QUEUES.ads),
   };
 }
 export type Queues = ReturnType<typeof createQueues>;

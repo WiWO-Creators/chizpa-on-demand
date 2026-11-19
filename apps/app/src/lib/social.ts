@@ -2,6 +2,8 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { schema } from "@chizpa/db";
 import {
+  type ConnectablePlatform,
+  META_ADS_PLATFORM,
   type SocialProvider,
   socialProviderFromEnv,
 } from "@chizpa/integrations";
@@ -130,9 +132,11 @@ export async function ensureZernioProfile(brand: {
 interface ConnectState {
   brandId: string;
   userId: string;
-  platform: SocialPlatform;
+  platform: ConnectablePlatform;
   exp: number;
 }
+
+const CONNECTABLE: readonly string[] = [...SOCIAL_PLATFORMS, META_ADS_PLATFORM];
 
 const sign = (payload: string) =>
   createHmac("sha256", env().BETTER_AUTH_SECRET)
@@ -172,7 +176,7 @@ export function verifyConnectState(value: string | null): ConnectState {
   ) as ConnectState;
   if (
     state.exp < Date.now() ||
-    !(SOCIAL_PLATFORMS as readonly string[]).includes(state.platform)
+    !CONNECTABLE.includes(state.platform)
   )
     throw new AppError("FORBIDDEN", "La conexión venció.");
   return state;

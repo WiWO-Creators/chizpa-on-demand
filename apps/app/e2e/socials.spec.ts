@@ -1,42 +1,10 @@
-import { expect, type APIRequestContext, test } from "@playwright/test";
-import { userWithBrand } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { uploadAsset, userWithBrand } from "./helpers";
 
 // Requiere el bucket local (SeaweedFS), el agente (:4000) con AI_PROVIDER=fake
 // y SOCIAL_PROVIDER=fake (nunca publica en redes reales).
 
-/** PNG de 1×1 píxel válido. */
-const PIXEL_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64",
-);
 const DAY_MS = 86_400_000;
-
-/**
- * Sube una imagen a la Library por la API y devuelve su id.
- * @param request Contexto autenticado.
- * @param brandId Marca.
- */
-async function uploadAsset(
-  request: APIRequestContext,
-  brandId: string,
-): Promise<string> {
-  const started = await request.post(`/api/brands/${brandId}/uploads`, {
-    data: { fileName: "latte.png", mime: "image/png", size: PIXEL_PNG.length },
-  });
-  expect(started.ok()).toBeTruthy();
-  const { uploadId, uploadUrl } = (await started.json()) as {
-    uploadId: string;
-    uploadUrl: string;
-  };
-  const sent = await request.put(uploadUrl, {
-    data: PIXEL_PNG,
-    headers: { "Content-Type": "image/png" },
-  });
-  expect(sent.ok()).toBeTruthy();
-  const completed = await request.post(`/api/uploads/${uploadId}/complete`);
-  expect(completed.ok()).toBeTruthy();
-  return ((await completed.json()) as { asset: { id: string } }).asset.id;
-}
 
 test("socials: el agente crea un post, se conecta la red, se aprueba, reprograma, cancela y borra", async ({
   page,

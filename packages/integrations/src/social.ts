@@ -6,6 +6,10 @@ import { randomUUID } from "node:crypto";
 import type { SocialPlatform } from "@chizpa/shared";
 import { verifyHmac } from "./crypto";
 
+/** Nombre de Zernio para la conexión de Meta Ads. */
+export const META_ADS_PLATFORM = "metaads";
+export type ConnectablePlatform = SocialPlatform | typeof META_ADS_PLATFORM;
+
 /** Cuenta conectada en el proveedor. */
 export interface SocialAccount {
   id: string;
@@ -37,8 +41,8 @@ export interface SocialProvider {
   readonly name: "zernio" | "fake";
   /** Crea el perfil del proveedor que agrupa las cuentas de una marca. */
   createProfile(name: string, externalId: string): Promise<string>;
-  /** URL de OAuth para conectar una red; vuelve a `redirectUrl` con `accountId`. */
-  connectUrl(input: { profileId: string; platform: SocialPlatform; redirectUrl: string }): Promise<string>;
+  /** URL de OAuth para conectar una red o Meta Ads; vuelve a `redirectUrl` con `accountId`. */
+  connectUrl(input: { profileId: string; platform: ConnectablePlatform; redirectUrl: string }): Promise<string>;
   /** Cuenta del perfil, o `null` si no le pertenece. */
   getAccount(profileId: string, accountId: string): Promise<SocialAccount | null>;
   disconnect(accountId: string): Promise<void>;

@@ -30,9 +30,10 @@ publicación. Chizpa hace lo mismo.
 
 ## Meta Ads
 
-Lectura y escritura sobre la Marketing API, con la conexión hecha vía Zernio [holo]
-o directa con la app de Meta propia (decisión en la fase 5 según la cobertura
-de la API de Zernio).
+Lectura y escritura sobre la Marketing API, con la conexión hecha vía Zernio [holo].
+La fase 6 se implementó sobre la API de Ads de Zernio (conexión, cuentas,
+lanzamiento, cambio de estado y métricas diarias); falta validarla contra una
+cuenta publicitaria propia antes de descartar la app de Meta propia.
 
 - **Estado** (`ads/status`): conectado, token y vencimiento, cuenta publicitaria, página de Facebook, pixel, facturación verificada y moneda.
 - **Ads manager**: pestañas Campaigns y Analytics. Insights diarios (spend, link clicks, CPC, CPM) sincronizados por el worker cada 3 h en `ad_insights_daily`, y top ads.
@@ -42,7 +43,10 @@ de la API de Zernio).
   3. Anuncio: primary text (500 caracteres), headline (255, con "Regenerate" por IA), CTA (Learn more, Contact us, Get offer, Get quote, Shop now, Sign up, Subscribe, Watch more, Download, Book now) y URL. Previews de FB Post, IG Post y Story.
   4. Review & Launch: ubicaciones (con el aviso de EU/EEA), presupuesto diario sugerido y aviso de facturación sin verificar. "Launch" queda deshabilitado mientras la facturación no esté verificada.
   5. Ajustes: presupuesto diario (mínimo en moneda de la cuenta), optimización por conversión (requiere pixel: Lead, Purchase, Complete registration), países incluidos y excluidos.
-- **Lanzar**: job `ads` sin reintentos automáticos. Crea campaña, ad set y anuncios en estado `PAUSED`, verifica y luego activa. Ante un fallo parcial borra lo creado. Siempre requiere `agent_action_requests` aprobado o un clic explícito en Launch.
+- **Lanzar**: job `ads` (`kind: "launch"`) sin reintentos automáticos. Crea campaña, ad set y anuncios en estado `PAUSED` con una `Idempotency-Key` por versión del borrador y luego activa. Si la activación falla, la campaña queda pausada y registrada (no se pierde lo creado); un borrador atascado en `launching` pasa a fallido en el siguiente sync. Solo se lanza con un clic explícito en "Lanzar prueba".
+- **Pausar/reanudar**: desde la tabla de campañas o por la tool del agente (solo a pedido explícito). Ambos encolan `ads` `kind: "status"`; el worker llama a Meta y actualiza el estado local. Un 401/403 marca la conexión como vencida.
+- **Agente**: `list_ad_campaigns`, `get_ads_stats`, `update_ad_campaign_status` y `create_ad_draft`. El agente nunca lanza: deja un borrador y devuelve el enlace `/workspace/{brandId}/ads?draft={id}` para revisarlo en el wizard.
+- **Proveedor**: `ADS_PROVIDER=fake` por defecto (local y E2E). La implementación real usa la API de Ads de Zernio; solo se prueba contra una cuenta publicitaria propia.
 - Salir del wizard pide confirmar ("Discard launch progress?").
 
 ## WordPress

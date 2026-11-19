@@ -1,3 +1,4 @@
+export * from "./ad-copy";
 export * from "./brand";
 export * from "./config";
 export * from "./fake-agent";

@@ -109,5 +109,6 @@ describe.skipIf(!dbUrl)("tareas programadas", () => {
     for (let i = 0; i < MAX_ACTIVE_SCHEDULED_TASKS; i++) await createScheduledTask(db, brand, userId, input);
     await expect(createScheduledTask(db, brand, userId, input)).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
     await db.delete(schema.scheduledTasks).where(eq(schema.scheduledTasks.brandId, brand.id));
-  });
+    // Muchas inserciones secuenciales: bajo `npm run check` en paralelo supera los 5 s por defecto.
+  }, 20_000);
 });

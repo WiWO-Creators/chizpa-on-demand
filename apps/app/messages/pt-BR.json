@@ -676,6 +676,248 @@
       "confirm": "Confirmar novo horário"
     }
   },
+  "ads": {
+    "loading": "Carregando Ads…",
+    "loadError": "Não conseguimos carregar o Meta Ads.",
+    "retry": "Tentar de novo",
+    "connectedToast": "Meta Ads conectado. Escolha sua conta de anúncios.",
+    "connectFailedToast": "Não conseguimos conectar o Meta Ads. Tente de novo.",
+    "locked": {
+      "title": "Conecte a Meta para desbloquear Ads",
+      "body": "Crie campanhas no Facebook e Instagram com seus criativos, acompanhe gasto e cliques e deixe a Chizpa sugerir melhorias.",
+      "expiredTitle": "Reconecte o Meta Ads",
+      "expiredBody": "A conexão com a Meta expirou ou perdeu permissões. Reconecte para continuar vendo e lançando campanhas.",
+      "connect": "Conectar Meta Ads",
+      "reconnect": "Reconectar Meta Ads",
+      "startInChat": "Começar com Meta Ads",
+      "startRequest": "Quero começar a anunciar na Meta. Me guie para conectar minha conta e montar a primeira campanha."
+    },
+    "accounts": {
+      "title": "Escolha sua conta de anúncios",
+      "body": "A Chizpa vai lançar e medir as campanhas na conta que você escolher.",
+      "refresh": "Atualizar",
+      "loading": "Carregando contas…",
+      "empty": "A conexão não tem contas de anúncios. Crie uma no Meta Business e atualize.",
+      "use": "Usar esta conta",
+      "disconnect": "Desconectar Meta Ads",
+      "selectedToast": "Vamos usar a conta {name}."
+    },
+    "manager": {
+      "tabsLabel": "Seções de Ads",
+      "tabs": {
+        "campaigns": "Campanhas",
+        "analytics": "Análises"
+      },
+      "title": "Gerenciador de anúncios",
+      "dateRange": "Período",
+      "presets": {
+        "lastWeek": "Última semana",
+        "last30": "Últimos 30 dias",
+        "last90": "Últimos 90 dias"
+      },
+      "sync": "Atualizar métricas",
+      "syncQueued": "Atualizando métricas da Meta…",
+      "create": "Criar campanha",
+      "loading": "Carregando campanhas…",
+      "loadError": "Não conseguimos carregar as campanhas.",
+      "retry": "Tentar de novo",
+      "empty": {
+        "title": "Ainda não há campanhas",
+        "body": "Crie sua primeira campanha e a Chizpa vai acompanhar o desempenho, otimizar o gasto e sugerir ações.",
+        "cta": "Criar primeira campanha"
+      },
+      "columns": {
+        "name": "Nome",
+        "status": "Status",
+        "spend": "Gasto",
+        "budget": "Orçamento diário",
+        "clicks": "Cliques",
+        "actions": "Ações"
+      },
+      "pause": "Pausar {name}",
+      "resume": "Retomar {name}",
+      "pausedToast": "{name} pausada.",
+      "resumedToast": "{name} retomada.",
+      "status": {
+        "active": "Ativa",
+        "paused": "Pausada",
+        "pending_review": "Em análise",
+        "rejected": "Rejeitada",
+        "with_issues": "Com problemas",
+        "billing_required": "Falta pagamento",
+        "completed": "Concluída",
+        "archived": "Arquivada",
+        "deleted": "Excluída",
+        "unknown": "Desconhecido"
+      }
+    },
+    "analytics": {
+      "loading": "Carregando estatísticas…",
+      "statistics": "Estatísticas",
+      "totalSpend": "Gasto total",
+      "linkClicks": "Cliques no link",
+      "cpc": "CPC",
+      "cpm": "CPM",
+      "dailySpend": "Gasto diário",
+      "pixel": {
+        "title": "Adicione um Pixel da Meta para desbloquear conversões.",
+        "body": "Com o pixel você pode otimizar por leads ou compras e medir resultados reais.",
+        "cta": "Adicionar um pixel",
+        "dismiss": "Ocultar aviso do pixel"
+      },
+      "topTitle": "Campanhas com melhor desempenho",
+      "topEmpty": "Quando suas campanhas gastarem, as que mais recebem cliques aparecem aqui.",
+      "topLine": "{clicks} cliques · {spend}"
+    },
+    "wizard": {
+      "back": "Voltar",
+      "continue": "Continuar",
+      "loading": "Carregando campanha…",
+      "loadError": "Não conseguimos abrir este rascunho.",
+      "steps": {
+        "1": {
+          "title": "Estrutura da campanha",
+          "description": "Onde seus anúncios devem rodar?"
+        },
+        "2": {
+          "title": "Escolha os criativos",
+          "description": "Escolha até 5 imagens ou vídeos; cada um vira uma variante do anúncio."
+        },
+        "3": {
+          "title": "Textos do anúncio",
+          "description": "Revise o texto, o título e o link de cada variante."
+        },
+        "4": {
+          "title": "Revisar e lançar",
+          "description": "Confira os detalhes antes de lançar o teste."
+        },
+        "5": {
+          "title": "Ajustar a campanha",
+          "description": "Orçamento, otimização e países."
+        }
+      },
+      "structure": {
+        "title": "Estrutura",
+        "recommended": {
+          "title": "Recomendada",
+          "body": "Uma campanha nova com um conjunto de anúncios e uma variante por criativo."
+        },
+        "existing": {
+          "title": "Usar uma existente",
+          "body": "Adicione um conjunto de anúncios novo a uma campanha que você já tem.",
+          "none": "Ainda não há campanhas nesta conta.",
+          "select": "Campanha"
+        },
+        "name": "Nome da campanha",
+        "namePlaceholder": "Ex.: Lançamento da temporada"
+      },
+      "creatives": {
+        "tabs": {
+          "image": "Imagens",
+          "video": "Vídeos"
+        },
+        "count": "{count} de {max}",
+        "max": "Você pode escolher até {max} criativos.",
+        "uploaded": "Arquivo enviado para a Library.",
+        "loading": "Carregando criativos…",
+        "asset": "Criativo",
+        "empty": "Não há criativos prontos. Envie um ou crie no chat."
+      },
+      "copy": {
+        "variants": "Variantes",
+        "primaryText": "Texto principal",
+        "headline": "Título",
+        "characters": "{count}/{max} caracteres",
+        "regenerate": "Gerar de novo",
+        "callToAction": "Chamada para ação",
+        "url": "URL do site",
+        "urlInvalid": "Use uma URL completa que comece com https://",
+        "approve": "Aprovar",
+        "replace": "Trocar criativos"
+      },
+      "review": {
+        "tip": "Lançamos um teste: a Meta divide o orçamento entre suas variantes e em poucos dias você saberá qual funciona melhor.",
+        "structure": "Estrutura",
+        "newCampaign": "Campanha nova · {count, plural, one {# anúncio} other {# anúncios}}",
+        "location": "Localização",
+        "budget": "Orçamento diário",
+        "optimization": "Otimização",
+        "optimizations": {
+          "link_clicks": "Cliques no link",
+          "lead": "Leads",
+          "purchase": "Compras",
+          "complete_registration": "Cadastros"
+        },
+        "euNotice": "UE/EEE não será incluída: a Meta exige dados de beneficiário e pagador para anunciar lá.",
+        "billing": "A conta de anúncios não tem um método de pagamento válido. Adicione na Meta e verifique de novo.",
+        "recheck": "Verificar de novo",
+        "problems": {
+          "billing": "Falta um método de pagamento na conta de anúncios.",
+          "campaign": "Escolha a campanha existente onde adicionar os anúncios.",
+          "creatives": "Escolha pelo menos um criativo.",
+          "copy": "Preencha o texto, o título e uma URL https:// em cada variante.",
+          "budget": "O orçamento diário mínimo desta conta é {min}.",
+          "countries": "Escolha pelo menos um país.",
+          "euCountries": "Remova os países da UE/EEE.",
+          "pixel": "Essa otimização precisa de um pixel conectado."
+        },
+        "launch": "Lançar teste",
+        "adjust": "Ajustar configurações"
+      },
+      "adjust": {
+        "budget": "Orçamento diário ({currency})",
+        "decrease": "Diminuir orçamento",
+        "increase": "Aumentar orçamento",
+        "minimum": "O mínimo para esta conta é {amount}.",
+        "optimization": "Otimização de conversões",
+        "refresh": "Atualizar",
+        "noPixel": "Nenhum pixel conectado: adicione na Meta e clique em Atualizar.",
+        "locations": "Países",
+        "euExcluded": "Os países da UE/EEE não estão disponíveis.",
+        "confirm": "Confirmar alterações"
+      },
+      "preview": {
+        "formatLabel": "Formato da prévia",
+        "formats": {
+          "facebook": "Post FB",
+          "instagram": "Post IG",
+          "story": "Story"
+        },
+        "sponsored": "Patrocinado",
+        "placeholderText": "O texto principal do anúncio aparecerá aqui.",
+        "placeholderHeadline": "Título do anúncio",
+        "cta": {
+          "LEARN_MORE": "Saiba mais",
+          "SHOP_NOW": "Comprar agora",
+          "SIGN_UP": "Cadastre-se",
+          "BOOK_NOW": "Reservar",
+          "CONTACT_US": "Fale conosco",
+          "GET_OFFER": "Obter oferta",
+          "GET_QUOTE": "Pedir orçamento",
+          "SUBSCRIBE": "Assinar",
+          "WATCH_MORE": "Assistir mais",
+          "DOWNLOAD": "Baixar"
+        }
+      },
+      "discard": {
+        "title": "Descartar o progresso do lançamento?",
+        "body": "Este rascunho de campanha será excluído. Nada foi publicado na Meta.",
+        "keep": "Continuar editando",
+        "confirm": "Descartar"
+      },
+      "launch": {
+        "title": "Lançamento",
+        "launching": "Lançando sua campanha…",
+        "launchingBody": "Criamos tudo pausado e ativamos no final. Leva menos de um minuto.",
+        "launched": "Campanha lançada!",
+        "launchedBody": "A Meta revisa os anúncios antes de exibi-los; costuma levar algumas horas.",
+        "failed": "Não conseguimos lançar a campanha",
+        "failedBody": "Revise as configurações e tente de novo.",
+        "viewCampaigns": "Ver campanhas",
+        "backToReview": "Voltar para revisão"
+      }
+    }
+  },
   "integrations": {
     "title": "Suas integrações",
     "loadError": "Não conseguimos carregar as integrações.",
@@ -695,9 +937,8 @@
       "threads": "Threads",
       "pinterest": "Pinterest"
     },
-    "upcoming": {
-      "meta": "Meta"
-    },
+    "metaAds": "Meta Ads",
+    "openAds": "Abrir o gerenciador de Ads",
     "website": {
       "wordpress": {
         "name": "WordPress",

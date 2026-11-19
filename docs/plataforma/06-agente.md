@@ -92,7 +92,9 @@ Directas en el prompt (siempre disponibles):
 | `search_tools` · `call_tool` | Descubrimiento perezoso del resto | — |
 
 Por descubrimiento (para no inflar el contexto): cuentas y analytics sociales,
-crear y editar posts, cuentas, campañas, ad sets y anuncios de Meta, SEO
+crear y editar posts, Meta Ads (`list_ad_campaigns`, `get_ads_stats`,
+`update_ad_campaign_status` y `create_ad_draft`, que deja un borrador para
+revisar en el wizard y nunca lanza), SEO
 (`generate/get/schedule/cancel_seo_article`, `get_seo_context`), tareas
 (`create/update/list_scheduled_tasks`, `list_scheduled_task_executions`),
 memoria de marca (CRUD por scope), `get_integrations`, `disconnect_account`,

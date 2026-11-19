@@ -33,6 +33,30 @@ export async function createBrand(request: APIRequestContext, name: string): Pro
   return body.brand?.id ?? body.id ?? "";
 }
 
+/** PNG de 1×1 píxel válido. */
+const PIXEL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+/**
+ * Sube una imagen a la Library por la API y devuelve su id.
+ * @param request Contexto autenticado.
+ * @param brandId Marca.
+ */
+export async function uploadAsset(request: APIRequestContext, brandId: string): Promise<string> {
+  const started = await request.post(`/api/brands/${brandId}/uploads`, {
+    data: { fileName: "latte.png", mime: "image/png", size: PIXEL_PNG.length },
+  });
+  expect(started.ok()).toBeTruthy();
+  const { uploadId, uploadUrl } = (await started.json()) as { uploadId: string; uploadUrl: string };
+  const sent = await request.put(uploadUrl, { data: PIXEL_PNG, headers: { "Content-Type": "image/png" } });
+  expect(sent.ok()).toBeTruthy();
+  const completed = await request.post(`/api/uploads/${uploadId}/complete`);
+  expect(completed.ok()).toBeTruthy();
+  return ((await completed.json()) as { asset: { id: string } }).asset.id;
+}
+
 /**
  * Usuario nuevo con una marca, ya autenticado en la página.
  * @param page Página de Playwright.

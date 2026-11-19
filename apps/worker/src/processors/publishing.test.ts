@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb, schema, type Database } from "@chizpa/db";
-import { createFakeSocialProvider, SocialProviderError, type SocialProvider } from "@chizpa/integrations";
+import { createFakeAdsProvider, createFakeSocialProvider, SocialProviderError, type SocialProvider } from "@chizpa/integrations";
 import { approvePost, createSocialPost, upsertSocialAccount } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
@@ -58,6 +58,7 @@ describe.skipIf(!dbUrl)("publicación social", () => {
       ai: aiConfig({ AI_PROVIDER: "fake" }),
       fetcher: createSafeFetcher(),
       social: createFakeSocialProvider(),
+      ads: createFakeAdsProvider(),
       blog: { credentialsKey: null, publish: async () => ({ liveUrl: null }) },
       log: pino({ level: "silent" }),
     };

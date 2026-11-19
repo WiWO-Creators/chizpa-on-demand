@@ -89,6 +89,6 @@ y migración del sitio y la app a producción.
 |---|---|
 | Calidad del agente inferior a Holo | Evals desde la fase 3; prompts y tools versionados |
 | Costos de proveedores de video | Costos por segundo en `credit_costs` alineados con el costo real; tablero de margen |
-| Cobertura de la API de Zernio para Ads | Decidir en la fase 6 entre Zernio y la app de Meta propia |
+| Cobertura de la API de Zernio para Ads | Fase 6 implementada sobre Zernio; validar con una cuenta publicitaria propia antes de producción |
 | Revisión de la app de Meta y Shopify | Iniciar el trámite de revisión en la fase 4 |
 | Cuentas prestadas en pruebas | Prohibido publicar o lanzar en ellas; solo cuentas propias de prueba |

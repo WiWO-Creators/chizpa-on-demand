@@ -4,8 +4,9 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
-import { publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
+import { adsProviderFromEnv, publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
 import {
+  type AdsJob,
   createQueues,
   type ExportJob,
   type ImageJob,
@@ -23,6 +24,7 @@ import { type Job, UnrecoverableError, Worker } from "bullmq";
 import pino from "pino";
 import type { WorkerDeps } from "./deps";
 import { loadEnv } from "./env";
+import { ADS_SYNC_SCHEDULE, processAds } from "./processors/ads";
 import { processExport } from "./processors/export";
 import { failGeneration, type GenerationJob } from "./processors/generation";
 import { processImage } from "./processors/image";
@@ -66,6 +68,7 @@ async function main(): Promise<void> {
     ai: aiConfig(),
     fetcher: createSafeFetcher(),
     social: socialProviderFromEnv(),
+    ads: adsProviderFromEnv(),
     blog: {
       credentialsKey: env.CREDENTIALS_ENCRYPTION_KEY ?? null,
       publish: (destination, article) => publishBlogArticle(destination, article, { timeoutMs: env.BLOG_TIMEOUT_MS }),
@@ -117,6 +120,10 @@ async function main(): Promise<void> {
       },
       { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.publishing] },
     ),
+    new Worker<AdsJob>(QUEUES.ads, async (job) => processAds(deps, job.data), {
+      connection,
+      concurrency: QUEUE_CONCURRENCY[QUEUES.ads],
+    }),
   ];
 
   const queues = createQueues(connection);
@@ -126,7 +133,8 @@ async function main(): Promise<void> {
   for (const [task, pattern] of Object.entries(PUBLISHING_SCHEDULE)) {
     await queues.publishing.upsertJobScheduler(`publishing-${task}`, { pattern }, { name: task, data: { task: task as PublishingJob["task"] } });
   }
-  log.info({ ai: deps.ai.fake ? "fake" : "real", social: deps.social.name }, "worker listo");
+  await queues.ads.upsertJobScheduler("ads-sync", { pattern: ADS_SYNC_SCHEDULE }, { name: "sync", data: { kind: "sync" } });
+  log.info({ ai: deps.ai.fake ? "fake" : "real", social: deps.social.name, ads: deps.ads.name }, "worker listo");
 
   const shutdown = async (signal: string) => {
     log.info({ signal }, "apagando worker");

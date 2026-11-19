@@ -2,7 +2,7 @@
 import type { AiConfig } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import type { Database } from "@chizpa/db";
-import type { BlogArticle, BlogDestination, BlogPublishResult, SocialProvider } from "@chizpa/integrations";
+import type { AdsProvider, BlogArticle, BlogDestination, BlogPublishResult, SocialProvider } from "@chizpa/integrations";
 import { creditsChannel, progressChannel, type ProgressMessage } from "@chizpa/jobs";
 import type { SafeFetcher } from "@chizpa/scrape";
 import type { AssetSnapshot } from "@chizpa/shared";
@@ -21,6 +21,8 @@ export interface WorkerDeps {
   fetcher: SafeFetcher;
   /** Publicación en redes (Zernio o el falso de desarrollo). */
   social: SocialProvider;
+  /** Meta Ads (Zernio o el falso de desarrollo). */
+  ads: AdsProvider;
   /** Publicación en el blog de cada marca. */
   blog: BlogPublisher;
   log: Logger;

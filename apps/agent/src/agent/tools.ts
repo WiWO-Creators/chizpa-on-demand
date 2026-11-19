@@ -36,6 +36,7 @@ import { tool, type ToolSet } from "ai";
 import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { AgentDeps } from "../deps";
+import { adsTools } from "./ads-tools";
 import type { BrandContext } from "./prompt";
 
 const { creativeAssets, brandDna } = schema;
@@ -387,6 +388,7 @@ export function createTools(ctx: TurnContext): ToolSet {
       },
     }),
     ...scheduledTaskTools(ctx),
+    ...adsTools(ctx),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
       inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),

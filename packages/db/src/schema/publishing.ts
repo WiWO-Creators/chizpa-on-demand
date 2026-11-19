@@ -199,6 +199,8 @@ export const adAccounts = pgTable("ad_accounts", {
   name: text("name"),
   currency: text("currency").notNull().default("USD"),
   timezone: text("timezone"),
+  /** Mínimo diario de Meta, en unidades enteras de `currency`. */
+  minimumDailyBudget: integer("minimum_daily_budget").notNull().default(1),
   billingVerified: boolean("billing_verified").notNull().default(false),
   facebookPageId: text("facebook_page_id"),
   pixelId: text("pixel_id"),
@@ -217,7 +219,10 @@ export const adCampaigns = pgTable(
     name: text("name").notNull(),
     objective: text("objective"),
     status: text("status").notNull(),
-    dailyBudgetMinor: bigint("daily_budget_minor", { mode: "number" }),
+    /** Presupuesto diario en unidades enteras de la moneda de la cuenta. */
+    dailyBudget: integer("daily_budget"),
+    adSetExternalId: text("ad_set_external_id"),
+    adExternalIds: jsonb("ad_external_ids").$type<string[]>().notNull().default([]),
     createdByChizpa: boolean("created_by_chizpa").notNull().default(false),
     ...timestamps(),
   },
@@ -234,6 +239,8 @@ export const adDrafts = pgTable("ad_drafts", {
   state: jsonb("state").$type<Record<string, unknown>>().notNull().default({}),
   status: text("status").$type<"editing" | "launching" | "launched" | "failed">().notNull().default("editing"),
   error: text("error"),
+  /** Campaña creada al lanzar. */
+  campaignId: uuid("campaign_id").references(() => adCampaigns.id, { onDelete: "set null" }),
   ...timestamps(),
 });
 

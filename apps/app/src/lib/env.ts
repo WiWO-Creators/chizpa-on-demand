@@ -27,6 +27,8 @@ const schema = z.object({
   CREDENTIALS_ENCRYPTION_KEY: optional,
   /** `fake` en desarrollo: nunca contacta redes reales. */
   SOCIAL_PROVIDER: z.enum(["fake", "zernio"]).default("fake"),
+  /** `fake` en desarrollo: nunca crea campañas reales. */
+  ADS_PROVIDER: z.enum(["fake", "zernio"]).default("fake"),
   ZERNIO_API_KEY: optional,
   ZERNIO_BASE_URL: optional,
   ZERNIO_WEBHOOK_SECRET: optional,

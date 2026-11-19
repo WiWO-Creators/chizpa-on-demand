@@ -1,6 +1,6 @@
 "use client";
 import { SOCIAL_PLATFORMS, type SocialPlatform } from "@chizpa/shared";
-import { Check, Loader2, Megaphone, Plus, RefreshCw } from "lucide-react";
+import { Check, Loader2, Plus, RefreshCw } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ import {
   useSocialAccounts,
 } from "../socials/use-socials";
 import { IntegrationRow } from "./integration-row";
+import { MetaAdsRow } from "./meta-ads-row";
 import { WebsiteIntegrations } from "./website-integrations";
 
 
@@ -234,12 +235,7 @@ export function IntegrationsView() {
           ))}
         </Group>
         <Group title={t("groups.ads")}>
-          <IntegrationRow
-            icon={<Megaphone size={18} aria-hidden />}
-            name={t("upcoming.meta")}
-            status={t("soon")}
-            tone="idle"
-          />
+          <MetaAdsRow brandId={brand.id} />
         </Group>
         <Group title={t("groups.website")}>
           <WebsiteIntegrations />

@@ -29,6 +29,20 @@
       "when": 1795061303535,
       "tag": "0003_tareas_programadas_sin_rrule",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795062792655,
+      "tag": "0004_meta_ads_lanzamiento",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795062888828,
+      "tag": "0005_ad_campaigns_sin_minor",
+      "breakpoints": true
     }
   ]
 }

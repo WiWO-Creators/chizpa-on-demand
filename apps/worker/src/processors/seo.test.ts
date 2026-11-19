@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb, schema, type Database } from "@chizpa/db";
-import { BlogPublishError, createFakeSocialProvider } from "@chizpa/integrations";
+import { BlogPublishError, createFakeAdsProvider, createFakeSocialProvider } from "@chizpa/integrations";
 import { approveArticle, createSeoArticle, getSeoConnection, saveSeoConnection, sealSeoConnection } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
@@ -59,6 +59,7 @@ describe.skipIf(!dbUrl)("publicación SEO", () => {
       ai: aiConfig({ AI_PROVIDER: "fake" }),
       fetcher: createSafeFetcher(),
       social: createFakeSocialProvider(),
+      ads: createFakeAdsProvider(),
       blog: { credentialsKey: KEY, publish: async () => ({ liveUrl: "https://blog.example.com/guia-del-cafe" }) },
       log: pino({ level: "silent" }),
     };

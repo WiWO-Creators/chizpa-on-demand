@@ -7,6 +7,7 @@ import { agentModels, aiConfig } from "@chizpa/ai";
 import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
 import type { Queues } from "@chizpa/jobs";
+import { selectAdAccount, upsertAdsConnection } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
@@ -68,6 +69,8 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   };
   const researchJobs: unknown[] = [];
   const researchQueue = { add: async (_job: string, data: unknown) => void researchJobs.push(data) };
+  const adsJobs: unknown[] = [];
+  const adsQueue = { add: async (_job: string, data: unknown) => void adsJobs.push(data) };
 
   /** Sitio local con una página de producto y su imagen. */
   const siteServer = createServer((req, res) => {
@@ -114,7 +117,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: `agent-test-${teamId}` });
     await new Promise<void>((resolve) => siteServer.listen(0, "127.0.0.1", resolve));
     site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
-    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue } as unknown as Queues;
+    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
     app = await buildServer({ db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
   });
@@ -244,6 +247,30 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(ok.json().ideas.length).toBeGreaterThan(0);
     const bad = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ideas`, payload: { kind: "podcast" }, headers: { authorization: auth } });
     expect(bad.statusCode).toBe(422);
+  });
+
+  it("Ads: prepara un borrador sin lanzar y no lanza borradores incompletos", async () => {
+    const auth = await token(brandId, teamId);
+    const blocked = await post(`/v1/brands/${brandId}/threads`, { text: "¿Cómo van mis campañas?", attachments: [] }, auth);
+    expect(blocked.events.at(-1)).toMatchObject({ event: "done", data: { status: "idle" } });
+    const account = { id: `fake-metaads-${brandId}`, platform: "metaads", username: "ads", displayName: "Ads", avatarUrl: null, active: true };
+    const connection = await upsertAdsConnection(db, brandId, account);
+    const adAccount = { id: "act_1", name: "Cuenta", currency: "CLP", timezone: "America/Santiago", minimumDailyBudget: 1000, selectable: true, unusableReason: null };
+    await selectAdAccount(db, brandId, connection.id, adAccount);
+    const [asset] = await db
+      .insert(schema.creativeAssets)
+      .values({ brandId, teamId, assetType: "image", status: "ready", fileKey: "a.png" })
+      .returning({ id: schema.creativeAssets.id });
+
+    await post(`/v1/brands/${brandId}/threads`, { text: `Arma un anuncio con ${asset!.id}`, attachments: [] }, auth);
+    const drafts = await db.select().from(schema.adDrafts).where(eq(schema.adDrafts.brandId, brandId));
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).toMatchObject({ status: "editing", state: { creatives: [{ assetId: asset!.id }] } });
+    expect(adsJobs).toHaveLength(0);
+
+    const launch = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ads/drafts/${drafts[0]!.id}/launch`, headers: { authorization: auth } });
+    expect(launch.statusCode).toBe(422);
+    expect(adsJobs).toHaveLength(0);
   });
 
   it("lista hilos y pagina ítems", async () => {

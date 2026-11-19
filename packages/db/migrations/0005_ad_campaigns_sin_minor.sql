@@ -1,0 +1,1 @@
+ALTER TABLE "ad_campaigns" DROP COLUMN "daily_budget_minor";

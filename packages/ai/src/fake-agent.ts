@@ -39,6 +39,10 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const assetIds = lower.match(UUID_PATTERN) ?? [];
   const task = TASK_PATTERN.exec(text);
   if (task) return { toolName: "create_scheduled_task", input: { name: task[1], cronExpression: task[2], prompt: task[3]!.trim() } };
+  if (/\b(anuncio|ad)\b/.test(lower) && assetIds.length > 0) {
+    return { toolName: "create_ad_draft", input: { name: "Campaña de prueba", assetIds: assetIds.slice(0, 5) } };
+  }
+  if (/\b(campañas|campaigns)\b/.test(lower)) return { toolName: "list_ad_campaigns", input: { days: 7 } };
   const scheduling = /\b(programa|schedule)\b/.test(lower) && scheduledAt && assetIds.length > 0;
   if (scheduling && /\b(blog|artículo|article)/.test(lower)) {
     return { toolName: "create_seo_article", input: { blogAssetId: assetIds[0], scheduledAt } };

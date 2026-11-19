@@ -32,6 +32,8 @@ describe("modelo falso", () => {
       toolName: "create_scheduled_task",
       input: { name: "Posts semanales", cronExpression: "0 9 * * 1", prompt: "Crea una imagen del latte" },
     });
+    expect(fakeToolChoice(`Arma un anuncio con ${assetId}`)).toMatchObject({ toolName: "create_ad_draft", input: { assetIds: [assetId] } });
+    expect(fakeToolChoice("¿Cómo van mis campañas?")).toMatchObject({ toolName: "list_ad_campaigns", input: { days: 7 } });
     expect(fakeToolChoice("hola")).toBeNull();
   });
 

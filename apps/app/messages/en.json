@@ -676,6 +676,248 @@
       "confirm": "Confirm new time"
     }
   },
+  "ads": {
+    "loading": "Loading Ads…",
+    "loadError": "We couldn't load Meta Ads.",
+    "retry": "Retry",
+    "connectedToast": "Meta Ads connected. Pick your ad account.",
+    "connectFailedToast": "We couldn't connect Meta Ads. Try again.",
+    "locked": {
+      "title": "Connect Meta to unlock Ads",
+      "body": "Create Facebook and Instagram campaigns with your creatives, track spend and clicks, and let Chizpa suggest improvements.",
+      "expiredTitle": "Reconnect Meta Ads",
+      "expiredBody": "The Meta connection expired or lost permissions. Reconnect it to keep viewing and launching campaigns.",
+      "connect": "Connect Meta Ads",
+      "reconnect": "Reconnect Meta Ads",
+      "startInChat": "Start with Meta ads",
+      "startRequest": "I want to start running ads on Meta. Walk me through connecting my account and setting up the first campaign."
+    },
+    "accounts": {
+      "title": "Pick your ad account",
+      "body": "Chizpa will launch and measure campaigns in the account you choose.",
+      "refresh": "Refresh",
+      "loading": "Loading accounts…",
+      "empty": "This connection has no ad accounts. Create one in Meta Business and refresh.",
+      "use": "Use this account",
+      "disconnect": "Disconnect Meta Ads",
+      "selectedToast": "We'll use the {name} account."
+    },
+    "manager": {
+      "tabsLabel": "Ads sections",
+      "tabs": {
+        "campaigns": "Campaigns",
+        "analytics": "Analytics"
+      },
+      "title": "Ads manager",
+      "dateRange": "Date range",
+      "presets": {
+        "lastWeek": "Last week",
+        "last30": "Last 30 days",
+        "last90": "Last 90 days"
+      },
+      "sync": "Refresh metrics",
+      "syncQueued": "Refreshing metrics from Meta…",
+      "create": "Create campaign",
+      "loading": "Loading campaigns…",
+      "loadError": "We couldn't load campaigns.",
+      "retry": "Retry",
+      "empty": {
+        "title": "No campaigns yet",
+        "body": "Create your first campaign and Chizpa will start tracking performance, optimizing spend and suggesting actions for you.",
+        "cta": "Create first campaign"
+      },
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "spend": "Spend",
+        "budget": "Daily budget",
+        "clicks": "Clicks",
+        "actions": "Actions"
+      },
+      "pause": "Pause {name}",
+      "resume": "Resume {name}",
+      "pausedToast": "{name} paused.",
+      "resumedToast": "{name} resumed.",
+      "status": {
+        "active": "Active",
+        "paused": "Paused",
+        "pending_review": "In review",
+        "rejected": "Rejected",
+        "with_issues": "With issues",
+        "billing_required": "Billing required",
+        "completed": "Completed",
+        "archived": "Archived",
+        "deleted": "Deleted",
+        "unknown": "Unknown"
+      }
+    },
+    "analytics": {
+      "loading": "Loading statistics…",
+      "statistics": "Statistics",
+      "totalSpend": "Total spend",
+      "linkClicks": "Link clicks",
+      "cpc": "CPC",
+      "cpm": "CPM",
+      "dailySpend": "Daily spend",
+      "pixel": {
+        "title": "Add a Meta Pixel to unlock conversions.",
+        "body": "With a pixel you can optimize for leads or purchases and measure real results.",
+        "cta": "Add a pixel",
+        "dismiss": "Hide pixel notice"
+      },
+      "topTitle": "Top performing campaigns",
+      "topEmpty": "Once your campaigns spend, the ones getting the most clicks show up here.",
+      "topLine": "{clicks} clicks · {spend}"
+    },
+    "wizard": {
+      "back": "Back",
+      "continue": "Continue",
+      "loading": "Loading campaign…",
+      "loadError": "We couldn't open this draft.",
+      "steps": {
+        "1": {
+          "title": "Campaign structure",
+          "description": "Where should your ads run?"
+        },
+        "2": {
+          "title": "Select creatives",
+          "description": "Pick up to 5 images or videos; each one becomes an ad variant."
+        },
+        "3": {
+          "title": "Ad copy",
+          "description": "Review the text, headline and link of each variant."
+        },
+        "4": {
+          "title": "Review & Launch",
+          "description": "Check the details before launching the test."
+        },
+        "5": {
+          "title": "Adjust campaign settings",
+          "description": "Budget, optimization and countries."
+        }
+      },
+      "structure": {
+        "title": "Structure",
+        "recommended": {
+          "title": "Recommended",
+          "body": "A new campaign with one ad set and one variant per creative."
+        },
+        "existing": {
+          "title": "Use existing",
+          "body": "Add a new ad set to a campaign you already have.",
+          "none": "There are no campaigns in this account yet.",
+          "select": "Campaign"
+        },
+        "name": "Campaign name",
+        "namePlaceholder": "E.g. Seasonal launch"
+      },
+      "creatives": {
+        "tabs": {
+          "image": "Images",
+          "video": "Videos"
+        },
+        "count": "{count} of {max}",
+        "max": "You can pick up to {max} creatives.",
+        "uploaded": "File uploaded to the Library.",
+        "loading": "Loading creatives…",
+        "asset": "Creative",
+        "empty": "No creatives ready. Upload one or create it in the chat."
+      },
+      "copy": {
+        "variants": "Variants",
+        "primaryText": "Primary text",
+        "headline": "Headline",
+        "characters": "{count}/{max} characters",
+        "regenerate": "Regenerate",
+        "callToAction": "Call to action",
+        "url": "Website URL",
+        "urlInvalid": "Use a full URL starting with https://",
+        "approve": "Approve",
+        "replace": "Replace creatives"
+      },
+      "review": {
+        "tip": "We launch a test: Meta splits the budget across your variants and in a few days you'll know which works best.",
+        "structure": "Structure",
+        "newCampaign": "New campaign · {count, plural, one {# ad} other {# ads}}",
+        "location": "Location",
+        "budget": "Daily budget",
+        "optimization": "Optimization",
+        "optimizations": {
+          "link_clicks": "Link clicks",
+          "lead": "Leads",
+          "purchase": "Purchases",
+          "complete_registration": "Registrations"
+        },
+        "euNotice": "EU/EEA won't be included: Meta requires beneficiary and payer details to advertise there.",
+        "billing": "The ad account has no valid payment method. Add one in Meta and re-check.",
+        "recheck": "Re-check",
+        "problems": {
+          "billing": "The ad account is missing a payment method.",
+          "campaign": "Pick the existing campaign to add the ads to.",
+          "creatives": "Pick at least one creative.",
+          "copy": "Fill in the text, headline and an https:// URL for every variant.",
+          "budget": "The minimum daily budget for this account is {min}.",
+          "countries": "Pick at least one country.",
+          "euCountries": "Remove EU/EEA countries.",
+          "pixel": "That optimization needs a connected pixel."
+        },
+        "launch": "Launch test",
+        "adjust": "Adjust settings"
+      },
+      "adjust": {
+        "budget": "Daily budget ({currency})",
+        "decrease": "Decrease budget",
+        "increase": "Increase budget",
+        "minimum": "Minimum for this account is {amount}.",
+        "optimization": "Conversion optimization",
+        "refresh": "Refresh",
+        "noPixel": "No pixel connected — add one in Meta, then Refresh.",
+        "locations": "Countries",
+        "euExcluded": "EU/EEA countries aren't available.",
+        "confirm": "Confirm edits"
+      },
+      "preview": {
+        "formatLabel": "Preview format",
+        "formats": {
+          "facebook": "FB Post",
+          "instagram": "IG Post",
+          "story": "Story"
+        },
+        "sponsored": "Sponsored",
+        "placeholderText": "Your ad's primary text will show here.",
+        "placeholderHeadline": "Ad headline",
+        "cta": {
+          "LEARN_MORE": "Learn more",
+          "SHOP_NOW": "Shop now",
+          "SIGN_UP": "Sign up",
+          "BOOK_NOW": "Book now",
+          "CONTACT_US": "Contact us",
+          "GET_OFFER": "Get offer",
+          "GET_QUOTE": "Get quote",
+          "SUBSCRIBE": "Subscribe",
+          "WATCH_MORE": "Watch more",
+          "DOWNLOAD": "Download"
+        }
+      },
+      "discard": {
+        "title": "Discard launch progress?",
+        "body": "This campaign draft will be deleted. Nothing was published on Meta.",
+        "keep": "Keep editing",
+        "confirm": "Discard"
+      },
+      "launch": {
+        "title": "Launch",
+        "launching": "Launching your campaign…",
+        "launchingBody": "We create everything paused and activate it at the end. It takes under a minute.",
+        "launched": "Campaign launched!",
+        "launchedBody": "Meta reviews ads before showing them; it usually takes a few hours.",
+        "failed": "We couldn't launch the campaign",
+        "failedBody": "Review the settings and try again.",
+        "viewCampaigns": "View campaigns",
+        "backToReview": "Back to review"
+      }
+    }
+  },
   "integrations": {
     "title": "Your integrations",
     "loadError": "We couldn't load your integrations.",
@@ -695,9 +937,8 @@
       "threads": "Threads",
       "pinterest": "Pinterest"
     },
-    "upcoming": {
-      "meta": "Meta"
-    },
+    "metaAds": "Meta Ads",
+    "openAds": "Open Ads manager",
     "website": {
       "wordpress": {
         "name": "WordPress",

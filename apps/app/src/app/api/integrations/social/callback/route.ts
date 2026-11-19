@@ -1,4 +1,5 @@
-import { upsertSocialAccount } from "@chizpa/publishing";
+import { META_ADS_PLATFORM } from "@chizpa/integrations";
+import { upsertAdsConnection, upsertSocialAccount } from "@chizpa/publishing";
 import { AppError } from "@chizpa/shared";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireBrandAccess } from "@/lib/access";
@@ -11,13 +12,15 @@ import { socialProvider, verifyConnectState } from "@/lib/social";
  * Vuelve a Integraciones con el resultado en la query.
  * @param brandId Marca, o `null` si no se pudo leer el state.
  * @param result `connected=<red>` o `error=<código>`.
+ * @param view Vista del workspace a la que volver.
  */
 function backToIntegrations(
   brandId: string | null,
   result: Record<string, string>,
+  view: "integrations" | "ads" = "integrations",
 ): NextResponse {
   const url = new URL(
-    brandId ? `/workspace/${brandId}/integrations` : "/brands",
+    brandId ? `/workspace/${brandId}/${view}` : "/brands",
     env().APP_URL,
   );
   for (const [key, value] of Object.entries(result))
@@ -48,6 +51,10 @@ export async function GET(req: NextRequest) {
         : null;
     if (!account || account.platform !== state.platform)
       throw new AppError("FORBIDDEN", "La cuenta no corresponde a esta marca.");
+    if (account.platform === META_ADS_PLATFORM) {
+      await upsertAdsConnection(db, brand.id, account);
+      return backToIntegrations(brand.id, { connected: "meta_ads" }, "ads");
+    }
     await upsertSocialAccount(db, brand.id, account);
     return backToIntegrations(brand.id, { connected: account.platform });
   } catch (error) {

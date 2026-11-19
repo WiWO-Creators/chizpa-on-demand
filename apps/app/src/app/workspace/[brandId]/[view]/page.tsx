@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { type WorkspaceView, workspaceViews } from "@chizpa/shared";
+import { AdsView } from "@/components/workspace/ads/ads-view";
 import { BrandDnaPage } from "@/components/workspace/brand/brand-dna-view";
 import { CompetitorsPage } from "@/components/workspace/brand/competitors-view";
 import { ProductsPage } from "@/components/workspace/brand/products-view";
@@ -32,6 +33,7 @@ export default async function WorkspaceViewPage({
   }
   const clientViews: Partial<Record<WorkspaceView, React.ReactNode>> = {
     socials: <SocialsView />,
+    ads: <AdsView />,
     seo: <SeoView />,
     integrations: <IntegrationsView />,
     "scheduled-tasks": <ScheduledTasksView />,
