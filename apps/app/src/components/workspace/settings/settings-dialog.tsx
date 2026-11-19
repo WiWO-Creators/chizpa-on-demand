@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { AccountSection } from "./account-section";
 import { BrandsSection } from "./brands-section";
 import { CreditsSection } from "./credits-section";
+import { ReferralsSection } from "./referrals-section";
 import { TeamSection } from "./team-section";
 import { SETTINGS_SECTIONS, type SettingsSection, useSettingsHref, useSettingsSection } from "./use-settings";
 import { WorkspaceSection } from "./workspace-section";
@@ -25,7 +26,6 @@ const ICONS: Record<SettingsSection, typeof User> = {
 export function SettingsDialog() {
   const t = useTranslations("settings");
   const tCommon = useTranslations("common");
-  const tShell = useTranslations("shell");
   const router = useRouter();
   const section = useSettingsSection();
   const href = useSettingsHref();
@@ -62,9 +62,7 @@ export function SettingsDialog() {
             {section === "brands" ? <BrandsSection /> : null}
             {section === "team" ? <TeamSection /> : null}
             {section === "credits" ? <CreditsSection /> : null}
-            {section === "referrals" ? (
-              <p className="text-muted-foreground">{tShell("workspaceSoon")}</p>
-            ) : null}
+            {section === "referrals" ? <ReferralsSection /> : null}
           </div>
         </div>
       </DialogContent>

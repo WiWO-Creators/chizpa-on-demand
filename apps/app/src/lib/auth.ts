@@ -12,6 +12,7 @@ import { db } from "./db";
 import { actionEmailHtml, sendEmail } from "./email";
 import { env } from "./env";
 import { teamQuotas } from "./quotas";
+import { REFERRAL_COOKIE } from "./referral-code";
 import { ensureTeam } from "./teams";
 
 const config = env();
@@ -72,8 +73,11 @@ export const auth = betterAuth({
     // de usuario corren después de crear la sesión del registro.
     session: {
       create: {
-        before: async (session) => ({
-          data: { ...session, activeOrganizationId: await ensureTeam(session.userId, defaultTeamName) },
+        before: async (session, context) => ({
+          data: {
+            ...session,
+            activeOrganizationId: await ensureTeam(session.userId, defaultTeamName, context?.getCookie(REFERRAL_COOKIE)),
+          },
         }),
       },
     },

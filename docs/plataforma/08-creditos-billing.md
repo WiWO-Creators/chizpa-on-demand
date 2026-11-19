@@ -23,7 +23,7 @@ operación de IA consume créditos según `credit_costs`. Los créditos llegan c
 - Precios, créditos y límites viven en `plans` y `plan_prices`. **El texto del plan y la cuota de la API leen la misma fila** (Holo muestra 3 marcas y permite 5).
 - Top-ups [holo]: 110 créditos por $25, 240 por $49 y 540 por $99; monto custom entre $10 y $100 en pasos de $5, a 4 créditos por dólar. Vencen al año.
 - Créditos recurrentes extra: un slider que suma créditos mensuales y aumenta el precio de renovación (Stripe: segundo ítem de la suscripción con `quantity`). No disponible en Starter.
-- Referidos: `chizpa.com/pricing?ref=CODE`; 75 créditos para cada lado cuando el referido paga su primera factura.
+- Referidos: `APP_URL/signup?ref=CODE` (código de 8 caracteres sin 0/O/1/I por equipo). Cualquier ruta con `?ref=` deja una cookie `chizpa_ref` de 30 días; al crear el equipo personal del usuario nuevo se registra en `referrals` como `pending`. Un código desconocido se ignora y el registro nunca falla por él. 75 créditos para cada lado cuando el referido paga su primera factura; Ajustes → Referidos muestra el enlace, atajos para compartir y los invitados pendientes y premiados.
 - Trial [holo: "Your first day is on us"]: 24 h de uso con un tope configurable (no "ilimitado" real) mediante un grant `trial`.
 
 ## Costos por operación

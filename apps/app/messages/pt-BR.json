@@ -158,6 +158,32 @@
       "es": "Español",
       "en": "English",
       "pt-BR": "Português (Brasil)"
+    },
+    "referrals": {
+      "badge": "Ganhe {credits} créditos",
+      "title": "Compartilhe a Chizpa",
+      "subtitle": "e ganhe créditos grátis",
+      "steps": {
+        "share": { "title": "Compartilhe seu link", "body": "Envie seu link pessoal para um amigo ou colega." },
+        "subscribe": { "title": "Ele assina", "body": "Seu amigo se cadastra e começa um plano pago da Chizpa." },
+        "earn": { "title": "Vocês dois ganham créditos", "body": "Você recebe {credits} créditos e seu amigo também." }
+      },
+      "linkLabel": "Seu link de indicação",
+      "copy": "Copiar link",
+      "copied": "Link copiado",
+      "copyError": "Não conseguimos copiar o link. Copie manualmente.",
+      "shareVia": "Ou compartilhe por",
+      "share": {
+        "x": "Compartilhar no X",
+        "facebook": "Compartilhar no Facebook",
+        "linkedin": "Compartilhar no LinkedIn",
+        "whatsapp": "Compartilhar no WhatsApp",
+        "email": "Compartilhar por email"
+      },
+      "shareText": "Estou usando a Chizpa no marketing da minha marca. Cadastre-se com meu link e nós dois ganhamos {credits} créditos.",
+      "emailSubject": "Venha para a Chizpa",
+      "stats": "{pending, plural, =0 {Nenhum convite pendente ainda} one {# convite pendente} other {# convites pendentes}} · {rewarded, plural, =0 {nenhuma recompensa ainda} one {# recompensa recebida} other {# recompensas recebidas}}",
+      "loadError": "Não conseguimos carregar seu link de indicação."
     }
   },
   "chat": {

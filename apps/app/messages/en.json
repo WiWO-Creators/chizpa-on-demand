@@ -158,6 +158,32 @@
       "es": "Español",
       "en": "English",
       "pt-BR": "Português (Brasil)"
+    },
+    "referrals": {
+      "badge": "Earn {credits} credits",
+      "title": "Spread the love",
+      "subtitle": "and earn free credits",
+      "steps": {
+        "share": { "title": "Share your link", "body": "Send your personal invite link to a friend or teammate." },
+        "subscribe": { "title": "They subscribe", "body": "Your friend signs up and starts a paid Chizpa plan." },
+        "earn": { "title": "You both earn credits", "body": "You get {credits} credits and they get {credits} credits." }
+      },
+      "linkLabel": "Your referral link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyError": "We couldn't copy the link. Copy it manually.",
+      "shareVia": "Or share via",
+      "share": {
+        "x": "Share on X",
+        "facebook": "Share on Facebook",
+        "linkedin": "Share on LinkedIn",
+        "whatsapp": "Share on WhatsApp",
+        "email": "Share by email"
+      },
+      "shareText": "I'm using Chizpa for my brand's marketing. Sign up with my link and we both get {credits} credits.",
+      "emailSubject": "Join me on Chizpa",
+      "stats": "{pending, plural, =0 {No pending invites yet} one {# pending invite} other {# pending invites}} · {rewarded, plural, =0 {no rewards yet} one {# reward earned} other {# rewards earned}}",
+      "loadError": "We couldn't load your referral link."
     }
   },
   "chat": {

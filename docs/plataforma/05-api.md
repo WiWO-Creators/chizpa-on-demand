@@ -118,7 +118,7 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `GET /api/topup-products` · `POST /api/teams/{teamId}/topups/checkout` | Top-ups |
 | `POST /api/teams/{teamId}/billing/portal` | Stripe Customer Portal (métodos de pago, datos de facturación) |
 | `GET /api/teams/{teamId}/invoices` | Facturas con link al PDF de Stripe |
-| `GET /api/teams/{teamId}/referral` | Link y estado de referidos |
+| `GET /api/teams/{teamId}/referral` | `{ code, url, rewardCredits, pending, rewarded }` |
 | `POST /api/webhooks/stripe` | Webhook (firma verificada, idempotente) |
 
 ### Agente (lado Vercel)

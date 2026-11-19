@@ -158,6 +158,32 @@
       "es": "Español",
       "en": "English",
       "pt-BR": "Português (Brasil)"
+    },
+    "referrals": {
+      "badge": "Gana {credits} créditos",
+      "title": "Comparte Chizpa",
+      "subtitle": "y gana créditos gratis",
+      "steps": {
+        "share": { "title": "Comparte tu enlace", "body": "Envía tu enlace personal a un amigo o colega." },
+        "subscribe": { "title": "Se suscribe", "body": "Tu amigo se registra y empieza un plan pagado de Chizpa." },
+        "earn": { "title": "Ambos ganan créditos", "body": "Tú recibes {credits} créditos y tu amigo también." }
+      },
+      "linkLabel": "Tu enlace de referido",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado",
+      "copyError": "No pudimos copiar el enlace. Cópialo a mano.",
+      "shareVia": "O compártelo por",
+      "share": {
+        "x": "Compartir en X",
+        "facebook": "Compartir en Facebook",
+        "linkedin": "Compartir en LinkedIn",
+        "whatsapp": "Compartir por WhatsApp",
+        "email": "Compartir por email"
+      },
+      "shareText": "Estoy usando Chizpa para el marketing de mi marca. Regístrate con mi enlace y ambos ganamos {credits} créditos.",
+      "emailSubject": "Te invito a Chizpa",
+      "stats": "{pending, plural, =0 {Aún no tienes invitados pendientes} one {# invitado pendiente} other {# invitados pendientes}} · {rewarded, plural, =0 {sin premios todavía} one {# premio recibido} other {# premios recibidos}}",
+      "loadError": "No pudimos cargar tu enlace de referido."
     }
   },
   "chat": {
