@@ -1,0 +1,246 @@
+/**
+ * API HTTP del agente. Todas las rutas `/v1` exigen el token corto de la app;
+ * las que inician un turno responden con un stream SSE.
+ */
+import { generateContentIdeas, IDEA_KINDS } from "@chizpa/ai";
+import { schema } from "@chizpa/db";
+import {
+  AppError,
+  type AgentTokenClaims,
+  resumeSchema,
+  structuredInputSchema,
+  type StructuredInputPayload,
+  userMessageInputSchema,
+  type UserMessageInput,
+  widgetActionSchema,
+} from "@chizpa/shared";
+import { appendItem, itemsAfter, setThreadStatus, toThreadSummary, updateItem, toThreadItem } from "@chizpa/threads";
+import { and, desc, eq, sql } from "drizzle-orm";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { loadBrandContext } from "./agent/prompt";
+import { runTurn } from "./agent/run-turn";
+import { hitRateLimit } from "./rate-limit";
+import { assertBrandAccess, loadThread, verifyAgentToken } from "./auth";
+import type { AgentDeps } from "./deps";
+import { acquireThreadLock, type ThreadLock } from "./lock";
+import { serveThreadStream } from "./stream";
+
+const { threads, threadItems } = schema;
+const TITLE_MAX_CHARS = 60;
+const THREADS_PAGE_SIZE = 50;
+const SKIPPED_ANSWER = "(omitido)";
+const CONTINUE_MESSAGE = "Continúa";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    claims: AgentTokenClaims;
+  }
+}
+
+type Thread = typeof threads.$inferSelect;
+const idParams = z.object({ id: z.uuid() });
+const brandParams = z.object({ brandId: z.uuid() });
+const afterSeqQuery = z.object({ afterSeq: z.coerce.number().int().min(0).default(0) });
+const renameSchema = z.object({ title: z.string().trim().min(1).max(120) });
+const ideasSchema = z.object({ kind: z.enum(IDEA_KINDS), seed: z.number().int().min(0).max(50).default(0) });
+const IDEAS_PER_MINUTE = 10;
+
+/** Título del hilo a partir del primer mensaje. */
+function titleFrom(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  return clean.length > TITLE_MAX_CHARS ? `${clean.slice(0, TITLE_MAX_CHARS - 1)}…` : clean;
+}
+
+/**
+ * Toma el lock del hilo o rechaza con 409.
+ * @throws AppError CONFLICT si ya hay un turno en curso.
+ */
+async function lockOrConflict(deps: AgentDeps, threadId: string): Promise<ThreadLock> {
+  const lock = await acquireThreadLock(deps.redis, threadId);
+  if (!lock) throw new AppError("CONFLICT", "El agente ya está respondiendo en este hilo.");
+  return lock;
+}
+
+/**
+ * Lanza el turno en segundo plano; libera el lock al terminar pase lo que pase.
+ * @param deps Dependencias.
+ * @param thread Hilo.
+ * @param userId Usuario que habló.
+ * @param userItemId Mensaje que origina el turno.
+ * @param lock Lock ya tomado.
+ */
+function launchTurn(deps: AgentDeps, thread: Thread, userId: string, userItemId: string, lock: ThreadLock): void {
+  const controller = new AbortController();
+  deps.runs.set(thread.id, controller);
+  runTurn(deps, { threadId: thread.id, brandId: thread.brandId, userId, userItemId }, controller.signal)
+    .catch(async (error) => {
+      deps.log.error({ err: error, threadId: thread.id }, "el turno terminó con error");
+      await setThreadStatus(deps.db, thread.id, "error").catch(() => undefined);
+      deps.hub.emit(thread.id, { event: "done", data: { status: "error" } });
+    })
+    .finally(() => {
+      deps.runs.delete(thread.id);
+      void lock.release().catch(() => undefined);
+    });
+}
+
+/**
+ * Persiste el mensaje del usuario, lo emite y arranca el turno en un stream.
+ * El lock debe estar tomado; si algo falla antes de lanzar, se libera.
+ */
+async function startTurnStream(
+  deps: AgentDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  thread: Thread,
+  input: UserMessageInput,
+  lock: ThreadLock,
+  initial: Parameters<typeof serveThreadStream>[3]["initial"] = [],
+): Promise<void> {
+  let item;
+  try {
+    item = await appendItem(deps.db, thread.id, "user_message", { text: input.text, quotedText: input.quotedText, attachments: input.attachments });
+    if (!thread.title) await deps.db.update(threads).set({ title: titleFrom(input.text) }).where(eq(threads.id, thread.id));
+  } catch (error) {
+    await lock.release();
+    throw error;
+  }
+  await serveThreadStream(deps, request, reply, {
+    threadId: thread.id,
+    teamId: thread.teamId,
+    turn: true,
+    initial: [...initial, { event: "thread.item.added", data: { item } }],
+    start: () => launchTurn(deps, thread, request.claims.sub, item.id, lock),
+  });
+}
+
+/** Texto que representa la respuesta a una pregunta del agente. */
+function answerText(answers: { values: string[]; skipped: boolean }): string {
+  return answers.skipped || answers.values.length === 0 ? SKIPPED_ANSWER : answers.values.join(", ");
+}
+
+/**
+ * Registra las rutas.
+ * @param app Instancia de Fastify.
+ * @param deps Dependencias.
+ * @param secret `AGENT_JWT_SECRET`.
+ */
+export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: string): void {
+  app.get("/health", async () => ({ ok: true, streams: deps.hub.size, runs: deps.runs.size }));
+
+  app.register(async (v1) => {
+    v1.decorateRequest("claims", null as unknown as AgentTokenClaims);
+    v1.addHook("onRequest", async (request) => {
+      if (request.method === "OPTIONS") return;
+      request.claims = await verifyAgentToken(request.headers.authorization, secret);
+      await assertBrandAccess(deps.db, request.claims);
+    });
+
+    v1.get("/brands/:brandId/threads", async (request) => {
+      const { brandId } = brandParams.parse(request.params);
+      if (brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
+      const rows = await deps.db
+        .select()
+        .from(threads)
+        .where(eq(threads.brandId, brandId))
+        .orderBy(desc(sql`coalesce(${threads.lastItemAt}, ${threads.createdAt})`))
+        .limit(THREADS_PAGE_SIZE);
+      return { threads: rows.map(toThreadSummary) };
+    });
+
+    v1.post("/brands/:brandId/threads", async (request, reply) => {
+      const { brandId } = brandParams.parse(request.params);
+      if (brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
+      const input = userMessageInputSchema.parse(request.body);
+      const [thread] = await deps.db
+        .insert(threads)
+        .values({ brandId, teamId: request.claims.teamId, createdBy: request.claims.sub, title: titleFrom(input.text) })
+        .returning();
+      const lock = await lockOrConflict(deps, thread!.id);
+      await startTurnStream(deps, request, reply, thread!, input, lock, [{ event: "thread.created", data: { thread: toThreadSummary(thread!) } }]);
+    });
+
+    v1.post("/brands/:brandId/ideas", async (request) => {
+      const { brandId } = brandParams.parse(request.params);
+      if (brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
+      const { kind, seed } = ideasSchema.parse(request.body);
+      await hitRateLimit(deps.redis, `ideas:${request.claims.sub}`, IDEAS_PER_MINUTE, 60);
+      const brand = await loadBrandContext(deps.db, brandId);
+      const ideas = await generateContentIdeas(deps.ai, { name: brand.name, language: brand.language, summary: brand.dnaSummary }, kind, seed);
+      return { ideas };
+    });
+
+    v1.get("/threads/:id/items", async (request) => {
+      const { id } = idParams.parse(request.params);
+      const { afterSeq } = afterSeqQuery.parse(request.query);
+      const thread = await loadThread(deps.db, request.claims, id);
+      return { thread: toThreadSummary(thread), items: await itemsAfter(deps.db, id, afterSeq) };
+    });
+
+    v1.patch("/threads/:id", async (request) => {
+      const { id } = idParams.parse(request.params);
+      const { title } = renameSchema.parse(request.body);
+      await loadThread(deps.db, request.claims, id);
+      const [thread] = await deps.db.update(threads).set({ title }).where(eq(threads.id, id)).returning();
+      return { thread: toThreadSummary(thread!) };
+    });
+
+    v1.delete("/threads/:id", async (request, reply) => {
+      const { id } = idParams.parse(request.params);
+      await loadThread(deps.db, request.claims, id);
+      deps.runs.get(id)?.abort();
+      await deps.db.delete(threads).where(eq(threads.id, id));
+      return reply.code(204).send();
+    });
+
+    v1.post("/threads/:id/messages", async (request, reply) => {
+      const { id } = idParams.parse(request.params);
+      const input = userMessageInputSchema.parse(request.body);
+      const thread = await loadThread(deps.db, request.claims, id);
+      const lock = await lockOrConflict(deps, id);
+      await startTurnStream(deps, request, reply, thread, input, lock);
+    });
+
+    v1.post("/threads/:id/structured-input", async (request, reply) => {
+      const { id } = idParams.parse(request.params);
+      const { itemId, answers } = structuredInputSchema.parse(request.body);
+      const thread = await loadThread(deps.db, request.claims, id);
+      const [row] = await deps.db.select().from(threadItems).where(and(eq(threadItems.id, itemId), eq(threadItems.threadId, id)));
+      if (!row || row.type !== "structured_input") throw new AppError("NOT_FOUND", "Pregunta inexistente.");
+      if (row.status !== "in_progress") throw new AppError("CONFLICT", "La pregunta ya fue respondida.");
+      const lock = await lockOrConflict(deps, id);
+      const question = toThreadItem(row).payload as StructuredInputPayload;
+      const answered = await updateItem(deps.db, itemId, { ...question, answers }, "done");
+      const replaced = answered ? [{ event: "thread.item.replaced" as const, data: { item: answered } }] : [];
+      // Las otras pestañas lo reciben por el hub; este stream aún no está suscrito.
+      for (const event of replaced) deps.hub.emit(id, event);
+      await startTurnStream(deps, request, reply, thread, { text: answerText(answers), attachments: [] }, lock, replaced);
+    });
+
+    v1.post("/threads/:id/actions", async (request, reply) => {
+      const { id } = idParams.parse(request.params);
+      const action = widgetActionSchema.parse(request.body);
+      if (action.type !== "chizpa.continue_stopped_response") throw new AppError("VALIDATION", `Acción no soportada: ${action.type}`);
+      const thread = await loadThread(deps.db, request.claims, id);
+      const lock = await lockOrConflict(deps, id);
+      await startTurnStream(deps, request, reply, thread, { text: CONTINUE_MESSAGE, attachments: [] }, lock);
+    });
+
+    v1.post("/threads/:id/resume", async (request, reply) => {
+      const { id } = idParams.parse(request.params);
+      const { afterSeq } = resumeSchema.parse(request.body);
+      const thread = await loadThread(deps.db, request.claims, id);
+      await serveThreadStream(deps, request, reply, { threadId: id, teamId: thread.teamId, afterSeq, turn: false });
+    });
+
+    v1.post("/threads/:id/stop", async (request) => {
+      const { id } = idParams.parse(request.params);
+      const thread = await loadThread(deps.db, request.claims, id);
+      const run = deps.runs.get(id);
+      if (run) run.abort();
+      else if (thread.status === "running") await setThreadStatus(deps.db, id, "stopped");
+      return { stopped: Boolean(run) };
+    });
+  }, { prefix: "/v1" });
+}

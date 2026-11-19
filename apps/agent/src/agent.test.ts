@@ -1,0 +1,171 @@
+/**
+ * Integración del agente contra Postgres y Redis reales con el modelo falso.
+ * Las colas son falsas: simulan al worker marcando los assets como listos.
+ * Se omite sin `TEST_DATABASE_URL` y `TEST_REDIS_URL`.
+ */
+import { agentModels, aiConfig } from "@chizpa/ai";
+import { balanceOf, grant } from "@chizpa/credits";
+import { createDb, schema, type Database } from "@chizpa/db";
+import type { Queues } from "@chizpa/jobs";
+import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
+import { updateAssetInWidget } from "@chizpa/threads";
+import { eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { Redis } from "ioredis";
+import { SignJWT } from "jose";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { EventHub } from "./hub";
+import { acquireThreadLock } from "./lock";
+import { buildServer } from "./server";
+
+const dbUrl = process.env.TEST_DATABASE_URL;
+const redisUrl = process.env.TEST_REDIS_URL;
+const SECRET = "test-secret-test-secret-test-secret-123";
+
+describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
+  let db: Database;
+  let redis: Redis;
+  let app: FastifyInstance;
+  const hub = new EventHub();
+  const jobs: { name: string; data: Record<string, unknown>; jobId?: string }[] = [];
+  const userId = `user-${crypto.randomUUID()}`;
+  const teamId = crypto.randomUUID();
+  const poorTeamId = crypto.randomUUID();
+  let brandId: string;
+  let poorBrandId: string;
+
+  /** Simula al worker: deja el asset listo y avisa al hub. */
+  function fakeQueue(name: string) {
+    return {
+      add: async (_job: string, data: Record<string, unknown>, options?: { jobId?: string }) => {
+        jobs.push({ name, data, jobId: options?.jobId });
+        setTimeout(async () => {
+          const item = await updateAssetInWidget(db, data.itemId as string, { id: data.assetId as string, type: name === "image" ? "image" : "email", status: "ready", url: "https://cdn.test/a.png" });
+          if (item) hub.emit(data.threadId as string, { event: "thread.item.replaced", data: { item } });
+        }, 20);
+      },
+    };
+  }
+
+  async function token(brand: string, team: string, sub = userId): Promise<string> {
+    const jwt = await new SignJWT({ teamId: team, brandId: brand })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(sub)
+      .setAudience(AGENT_TOKEN_AUDIENCE)
+      .setExpirationTime("5m")
+      .sign(new TextEncoder().encode(SECRET));
+    return `Bearer ${jwt}`;
+  }
+
+  /** Hace un POST que responde SSE y devuelve los eventos. */
+  async function post(path: string, body: unknown, auth: string) {
+    const response = await app.inject({ method: "POST", url: path, payload: body as object, headers: { authorization: auth } });
+    const events: AgentEvent[] = response.headers["content-type"]?.toString().startsWith("text/event-stream") ? createSseParser()(response.body + "\n\n") : [];
+    return { status: response.statusCode, events, json: () => response.json() };
+  }
+
+  const ofType = (events: AgentEvent[], name: AgentEvent["event"]) => events.filter((event) => event.event === name);
+  const items = (events: AgentEvent[]) => events.flatMap((event) => ("item" in event.data ? [event.data.item as ThreadItem] : []));
+
+  beforeAll(async () => {
+    db = createDb(dbUrl, { max: 5 });
+    redis = new Redis(redisUrl!, { maxRetriesPerRequest: null });
+    await db.insert(schema.user).values({ id: userId, name: "Agente", email: `${userId}@test.chizpa.dev` });
+    for (const [id, name] of [[teamId, "Agente"], [poorTeamId, "Sin saldo"]] as const) {
+      await db.insert(schema.organization).values({ id, name, slug: `agent-${id}` });
+      await db.insert(schema.member).values({ id: crypto.randomUUID(), organizationId: id, userId, role: "owner" });
+    }
+    [{ id: brandId }] = await db.insert(schema.brands).values({ teamId, name: "Café Test" }).returning({ id: schema.brands.id }) as [{ id: string }];
+    [{ id: poorBrandId }] = await db.insert(schema.brands).values({ teamId: poorTeamId, name: "Pobre" }).returning({ id: schema.brands.id }) as [{ id: string }];
+    await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: `agent-test-${teamId}` });
+    const queues = { image: fakeQueue("image"), text: fakeQueue("text"), maintenance: fakeQueue("maintenance") } as unknown as Queues;
+    const ai = aiConfig({ AI_PROVIDER: "fake" });
+    app = await buildServer({ db, redis, queues, hub, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await db.delete(schema.organization).where(eq(schema.organization.id, teamId));
+    await db.delete(schema.organization).where(eq(schema.organization.id, poorTeamId));
+    await db.delete(schema.user).where(eq(schema.user.id, userId));
+    redis.disconnect();
+    await db.$client.end();
+  });
+
+  it("crea un hilo, responde en streaming y cobra el mensaje", async () => {
+    const before = await balanceOf(db, teamId);
+    const { status, events } = await post(`/v1/brands/${brandId}/threads`, { text: "Hola, ¿qué puedes hacer?", attachments: [] }, await token(brandId, teamId));
+    expect(status).toBe(200);
+    expect(events[0]?.event).toBe("thread.created");
+    expect(ofType(events, "thread.item.delta").length).toBeGreaterThan(1);
+    const assistant = ofType(events, "thread.item.done").map((event) => (event.data as { item: ThreadItem }).item).find((item) => item.type === "assistant_message");
+    expect(assistant?.payload).toMatchObject({ text: expect.stringContaining("Hola") });
+    expect(events.at(-1)).toMatchObject({ event: "done", data: { status: "idle" } });
+    const after = await balanceOf(db, teamId);
+    expect(before.availableHundredths - after.availableHundredths).toBe(100);
+  });
+
+  it("genera imágenes: reserva por asset, encola y cierra al asentarse", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Crea 2 imágenes de un latte", attachments: [] }, auth);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const widgets = items(created.events).filter((item) => item.type === "widget");
+    const settled = widgets.at(-1);
+    expect(settled).toMatchObject({ status: "done", payload: { widget: { kind: "asset.preview" } } });
+    expect(jobs.filter((job) => job.data.threadId === threadId).map((job) => job.jobId)).toEqual([expect.stringMatching(/^asset-/), expect.stringMatching(/^asset-/)]);
+    const reservations = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.teamId, teamId));
+    expect(reservations.filter((r) => r.operation === "chat_image")).toHaveLength(2);
+    expect(items(created.events).some((item) => item.type === "task" && item.payload.statusIndicator === "complete")).toBe(true);
+  });
+
+  it("sin créditos muestra el widget de recarga y no ejecuta el modelo", async () => {
+    const { events } = await post(`/v1/brands/${poorBrandId}/threads`, { text: "Hola", attachments: [] }, await token(poorBrandId, poorTeamId));
+    expect(items(events).find((item) => item.type === "widget")?.payload).toMatchObject({ widget: { kind: "topup" } });
+    expect(items(events).some((item) => item.type === "assistant_message")).toBe(false);
+  });
+
+  it("pregunta al usuario y continúa con la respuesta", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Pregúntame el formato", attachments: [] }, auth);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const question = items(created.events).find((item) => item.type === "structured_input");
+    expect(created.events.at(-1)).toMatchObject({ data: { status: "awaiting_input" } });
+    const answered = await post(`/v1/threads/${threadId}/structured-input`, { itemId: question!.id, answers: { values: ["Historia"], skipped: false } }, auth);
+    expect(items(answered.events).find((item) => item.id === question!.id)?.status).toBe("done");
+    expect(answered.events.at(-1)).toMatchObject({ data: { status: "idle" } });
+    const again = await post(`/v1/threads/${threadId}/structured-input`, { itemId: question!.id, answers: { values: ["Post"], skipped: false } }, auth);
+    expect(again.status).toBe(409);
+  });
+
+  it("rechaza un segundo turno simultáneo, tokens inválidos y otras marcas", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Hola", attachments: [] }, auth);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const lock = await acquireThreadLock(redis, threadId);
+    expect((await post(`/v1/threads/${threadId}/messages`, { text: "Otra", attachments: [] }, auth)).status).toBe(409);
+    await lock!.release();
+
+    expect((await post(`/v1/threads/${threadId}/messages`, { text: "x", attachments: [] }, "Bearer nope")).status).toBe(401);
+    expect((await post(`/v1/threads/${threadId}/messages`, { text: "x", attachments: [] }, await token(poorBrandId, poorTeamId))).status).toBe(404);
+    expect((await post(`/v1/brands/${brandId}/threads`, { text: "x", attachments: [] }, await token(brandId, poorTeamId))).status).toBe(403);
+    expect((await post(`/v1/threads/${threadId}/messages`, { text: "", attachments: [] }, auth)).status).toBe(422);
+  });
+
+  it("genera ideas de contenido y valida el tipo", async () => {
+    const auth = await token(brandId, teamId);
+    const ok = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ideas`, payload: { kind: "image" }, headers: { authorization: auth } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().ideas.length).toBeGreaterThan(0);
+    const bad = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ideas`, payload: { kind: "podcast" }, headers: { authorization: auth } });
+    expect(bad.statusCode).toBe(422);
+  });
+
+  it("lista hilos y pagina ítems", async () => {
+    const auth = await token(brandId, teamId);
+    const list = await app.inject({ method: "GET", url: `/v1/brands/${brandId}/threads`, headers: { authorization: auth } });
+    const threads = list.json().threads as { id: string }[];
+    expect(threads.length).toBeGreaterThanOrEqual(3);
+    const page = await app.inject({ method: "GET", url: `/v1/threads/${threads[0]!.id}/items?afterSeq=1`, headers: { authorization: auth } });
+    expect((page.json().items as ThreadItem[]).every((item) => item.seq > 1)).toBe(true);
+  });
+});

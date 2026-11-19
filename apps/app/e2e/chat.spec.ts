@@ -1,0 +1,47 @@
+import { expect, test } from "@playwright/test";
+import { userWithBrand } from "./helpers";
+
+// Requiere el agente (:4000) y el worker con AI_PROVIDER=fake.
+
+test("el chat genera una imagen, la deja lista y descuenta créditos", async ({ page }) => {
+  const { brandId } = await userWithBrand(page);
+  await page.goto(`/workspace/${brandId}/socials`);
+
+  await page.getByPlaceholder("Escríbele a Chizpita…").fill("Crea 1 imagen de un latte de avena");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText("Crea 1 imagen de un latte de avena")).toBeVisible();
+  await expect(page.getByText("Imágenes en camino")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: /Imagen 1 Listo/ })).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("button", { name: "Menú de cuenta" }).click();
+  await expect(page.getByRole("menu")).not.toContainText("25 créditos");
+});
+
+test("«Crear contenido» arma el pedido con formato, cantidad e idea", async ({ page }) => {
+  const { brandId } = await userWithBrand(page);
+  await page.goto(`/workspace/${brandId}/socials`);
+
+  await page.getByRole("button", { name: "Crear contenido" }).click();
+  const dialog = page.getByRole("dialog", { name: "Crear contenido" });
+  await dialog.getByRole("tab", { name: "Email" }).click();
+  await expect(dialog.getByRole("button", { name: /Crear imagen/ })).toHaveCount(0);
+  await dialog.getByRole("tab", { name: "Todo" }).click();
+  await dialog.getByRole("button", { name: /Crear imagen/ }).click();
+
+  const wizard = page.getByRole("dialog", { name: "Crear imagen" });
+  await expect(wizard.getByText("Aún no tienes imágenes listas en tu Library.")).toBeVisible();
+  await wizard.getByRole("button", { name: "Continuar" }).click();
+  await wizard.getByRole("button", { name: /Historia/ }).click();
+  await wizard.getByRole("button", { name: "2", exact: true }).click();
+  await wizard.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(wizard.getByRole("button", { name: "Crear en el chat" })).toBeDisabled();
+  await wizard.getByRole("button", { name: "Generar ideas" }).click();
+  await wizard.getByRole("button", { name: /Idea 1 de Café Ana/ }).click();
+  await wizard.getByRole("button", { name: "Crear en el chat" }).click();
+
+  await expect(wizard).toBeHidden();
+  await expect(page.getByText(/Crea 2 imágenes en formato 9:16: Idea 1 de Café Ana/)).toBeVisible();
+  await expect(page.getByText("Imágenes en camino")).toBeVisible({ timeout: 30_000 });
+});

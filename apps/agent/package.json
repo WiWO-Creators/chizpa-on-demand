@@ -1,0 +1,33 @@
+{
+  "name": "@chizpa/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env.local src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@chizpa/ai": "*",
+    "@chizpa/credits": "*",
+    "@chizpa/db": "*",
+    "@chizpa/jobs": "*",
+    "@chizpa/shared": "*",
+    "@chizpa/threads": "*",
+    "@fastify/cors": "^11.4.3",
+    "ai": "^7.0.177",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "ioredis": "^6.0.0",
+    "jose": "^6.2.18",
+    "tsx": "^4.23.15",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.1"
+  }
+}

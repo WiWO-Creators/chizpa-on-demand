@@ -15,6 +15,7 @@ const USAGE = {
   outputTokens: { total: 10, text: 10, reasoning: undefined },
 };
 const CHUNK_DELAY_MS = 15;
+const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 
 /** Texto del último mensaje del usuario. */
 function lastUserText(prompt: Prompt): string {
@@ -32,7 +33,9 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const lower = text.toLowerCase();
   const count = Math.min(Number(/\b(\d{1,2})\b/.exec(lower)?.[1] ?? 1), 4);
   if (/\b(imagen|imágenes|image|images|foto|photo)/.test(lower)) {
-    return { toolName: "generate_image", input: { prompt: text, aspectRatio: /historia|story|9:16/.test(lower) ? "9:16" : "1:1", count } };
+    const ratio = /\b(1:1|4:5|9:16|16:9)\b/.exec(lower)?.[1] ?? (/historia|story/.test(lower) ? "9:16" : "1:1");
+    const referenceAssetIds = (lower.match(UUID_PATTERN) ?? []).slice(0, 4);
+    return { toolName: "generate_image", input: { prompt: text, aspectRatio: ratio, count, referenceAssetIds } };
   }
   if (/\b(email|correo|newsletter)/.test(lower)) return { toolName: "generate_email", input: { request: text } };
   if (/\b(blog|artículo|article)/.test(lower)) return { toolName: "generate_blog", input: { request: text } };

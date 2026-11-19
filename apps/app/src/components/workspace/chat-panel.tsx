@@ -1,46 +1,53 @@
 "use client";
-import { ArrowUp, Paperclip } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useChat } from "./chat/chat-context";
+import { Composer } from "./chat/composer";
+import { ThreadView } from "./chat/thread-view";
 
-/**
- * Panel del agente. La conversación real (SSE contra `apps/agent`) llega en la
- * fase 3; aquí quedan el estado vacío y el compositor.
- */
-export function ChatPanel() {
+const SUGGESTIONS = ["image", "email", "blog"] as const;
+
+/** Estado vacío con sugerencias para empezar. */
+function EmptyChat() {
   const t = useTranslations("shell");
-  const [draft, setDraft] = useState("");
+  const tChat = useTranslations("chat.suggestions");
+  const { send } = useChat();
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
+      <p className="max-w-sm text-balance text-muted-foreground">{t("chatEmpty")}</p>
+      <ul className="flex flex-wrap justify-center gap-2">
+        {SUGGESTIONS.map((key) => (
+          <li key={key}>
+            <button
+              type="button"
+              onClick={() => send(tChat(key))}
+              className="cursor-pointer rounded-pill border border-border px-3 py-1.5 text-sm transition-colors hover:border-primary hover:bg-lavender hover:text-purple-deep"
+            >
+              {tChat(key)}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
+/** Panel del agente: conversación activa y compositor. */
+export function ChatPanel() {
+  const { state, loading } = useChat();
+  const empty = state.items.length === 0 && !state.running;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-1 items-center justify-center px-8 text-center">
-        <p className="max-w-sm text-balance text-muted-foreground">{t("chatEmpty")}</p>
-      </div>
-      <form
-        className="m-3 rounded-card border border-border bg-card p-2 shadow-sm focus-within:border-primary"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <label htmlFor="chat-composer" className="sr-only">
-          {t("chatPlaceholder")}
-        </label>
-        <textarea
-          id="chat-composer"
-          rows={2}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t("chatPlaceholder")}
-          className="block w-full resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
-        />
-        <div className="flex items-center justify-between">
-          <Button variant="ghost" size="icon" aria-label={t("attach")} title={t("attach")}>
-            <Paperclip size={16} aria-hidden />
-          </Button>
-          <Button type="submit" size="icon" aria-label={t("send")} disabled={!draft.trim()}>
-            <ArrowUp size={16} aria-hidden />
-          </Button>
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center text-muted-foreground" role="status">
+          <Loader2 size={20} aria-hidden className="animate-spin" />
         </div>
-      </form>
+      ) : empty ? (
+        <EmptyChat />
+      ) : (
+        <ThreadView />
+      )}
+      <Composer />
     </div>
   );
 }

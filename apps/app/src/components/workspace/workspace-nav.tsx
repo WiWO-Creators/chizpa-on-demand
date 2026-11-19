@@ -7,6 +7,7 @@ import type { WorkspaceView } from "@chizpa/shared";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
+import { CREATE_CONTENT_EVENT } from "@/lib/create-content";
 import { useWorkspace } from "./context";
 
 const PRIMARY_VIEWS = ["socials", "ads", "seo", "library"] as const satisfies readonly WorkspaceView[];
@@ -63,7 +64,7 @@ export function WorkspaceNav() {
         variant="gradient"
         size="sm"
         className="ml-2"
-        onClick={() => window.dispatchEvent(new CustomEvent("chizpa:create-content"))}
+        onClick={() => window.dispatchEvent(new CustomEvent(CREATE_CONTENT_EVENT))}
       >
         <Sparkles size={14} aria-hidden />
         {t("createContent")}

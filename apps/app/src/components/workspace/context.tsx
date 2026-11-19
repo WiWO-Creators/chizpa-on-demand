@@ -38,7 +38,12 @@ export interface WorkspaceValue {
   credits: { available: number; reserved: number };
 }
 
-const WorkspaceContext = createContext<WorkspaceValue | null>(null);
+export interface WorkspaceContextValue extends WorkspaceValue {
+  /** Actualiza el saldo mostrado (lo informa el agente en vivo). */
+  setCredits(credits: WorkspaceValue["credits"]): void;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export const WorkspaceProvider = WorkspaceContext.Provider;
 
@@ -46,7 +51,7 @@ export const WorkspaceProvider = WorkspaceContext.Provider;
  * Datos de la marca, usuario y equipo del workspace actual.
  * @throws Error si se usa fuera de WorkspaceShell.
  */
-export function useWorkspace(): WorkspaceValue {
+export function useWorkspace(): WorkspaceContextValue {
   const value = useContext(WorkspaceContext);
   if (!value) throw new Error("useWorkspace debe usarse dentro de WorkspaceShell");
   return value;

@@ -1,0 +1,109 @@
+/** Prompt de sistema e historial del hilo en formato del modelo. */
+import { summarizeBrandDna } from "@chizpa/ai";
+import { balanceOf, fromHundredths } from "@chizpa/credits";
+import { schema, type Database } from "@chizpa/db";
+import { AppError, type ThreadItem } from "@chizpa/shared";
+import type { ModelMessage } from "ai";
+import { eq } from "drizzle-orm";
+
+/** Ítems recientes que se envían al modelo como contexto. */
+export const HISTORY_LIMIT = 40;
+
+export interface BrandContext {
+  id: string;
+  teamId: string;
+  name: string;
+  language: string;
+  timezone: string;
+  dnaSummary: string;
+}
+
+const RULES = [
+  "Eres Chizpa, el agente de marketing de la marca. Respondes breve, claro y en el idioma de la marca.",
+  "Usa las herramientas para crear contenido: generate_image para imágenes, generate_email para emails y generate_blog para artículos.",
+  "Si falta un dato imprescindible, usa ask_user con opciones concretas en vez de suponer.",
+  "Nunca publiques ni programes contenido sin que el usuario lo pida explícitamente.",
+  "Respeta el Brand DNA: tono, palabras a evitar y uso de emojis.",
+  "Tras generar contenido, resume en una o dos frases lo que hiciste; el resultado ya se ve en el chat.",
+].join("\n");
+
+/**
+ * Carga la marca con su Brand DNA resumido.
+ * @param db Cliente.
+ * @param brandId Marca.
+ * @throws AppError NOT_FOUND si no existe.
+ */
+export async function loadBrandContext(db: Database, brandId: string): Promise<BrandContext> {
+  const [row] = await db
+    .select({ brand: schema.brands, dna: schema.brandDna })
+    .from(schema.brands)
+    .leftJoin(schema.brandDna, eq(schema.brandDna.brandId, schema.brands.id))
+    .where(eq(schema.brands.id, brandId));
+  if (!row) throw new AppError("NOT_FOUND", "Marca inexistente.");
+  const { brand, dna } = row;
+  return {
+    id: brand.id,
+    teamId: brand.teamId,
+    name: brand.name,
+    language: brand.contentLanguage,
+    timezone: brand.timezone,
+    dnaSummary: summarizeBrandDna(dna),
+  };
+}
+
+/**
+ * Arma el prompt de sistema del turno.
+ * @param db Cliente (para el saldo).
+ * @param brand Marca.
+ * @param now Fecha del turno.
+ */
+export async function systemPrompt(db: Database, brand: BrandContext, now = new Date()): Promise<string> {
+  const balance = await balanceOf(db, brand.teamId);
+  const date = new Intl.DateTimeFormat("es", { dateStyle: "full", timeStyle: "short", timeZone: brand.timezone }).format(now);
+  return [
+    RULES,
+    `Marca: ${brand.name}. Idioma del contenido: ${brand.language}. Zona horaria: ${brand.timezone}. Fecha actual: ${date}.`,
+    `Créditos disponibles: ${fromHundredths(balance.availableHundredths)}.`,
+    brand.dnaSummary ? `Brand DNA:\n${brand.dnaSummary}` : "La marca aún no tiene Brand DNA; pide lo esencial si hace falta.",
+  ].join("\n\n");
+}
+
+/** Texto que representa un ítem en el historial, con el rol que le corresponde. */
+function itemToMessage(item: ThreadItem): ModelMessage[] {
+  switch (item.type) {
+    case "user_message": {
+      const quote = item.payload.quotedText ? `> ${item.payload.quotedText}\n\n` : "";
+      return [{ role: "user", content: quote + item.payload.text }];
+    }
+    case "assistant_message":
+      return item.payload.text ? [{ role: "assistant", content: item.payload.text }] : [];
+    case "structured_input":
+      return [{ role: "assistant", content: item.payload.question }];
+    case "widget": {
+      const widget = item.payload.widget;
+      if (widget.kind !== "asset.preview") return [];
+      const list = widget.assets.map((asset) => `${asset.type} ${asset.id} (${asset.status})`).join(", ");
+      return [{ role: "assistant", content: `[Contenido generado: ${list}]` }];
+    }
+    default:
+      return [];
+  }
+}
+
+/**
+ * Convierte los ítems del hilo en mensajes del modelo, uniendo mensajes
+ * consecutivos del mismo rol.
+ * @param items Ítems en orden cronológico.
+ */
+export function toModelMessages(items: ThreadItem[]): ModelMessage[] {
+  const merged: { role: "user" | "assistant"; content: string }[] = [];
+  for (const message of items.flatMap(itemToMessage)) {
+    const role = message.role as "user" | "assistant";
+    const content = message.content as string;
+    const last = merged.at(-1);
+    if (last?.role === role) last.content += `\n\n${content}`;
+    else merged.push({ role, content });
+  }
+  while (merged[0]?.role === "assistant") merged.shift();
+  return merged;
+}

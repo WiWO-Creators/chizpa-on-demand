@@ -160,6 +160,126 @@
       "pt-BR": "Português (Brasil)"
     }
   },
+  "chat": {
+    "copy": "Copiar resposta",
+    "copied": "Copiado",
+    "stop": "Parar",
+    "thinking": "Pensando…",
+    "stopped": "Você parou a resposta.",
+    "continue": "Continuar",
+    "conversations": "Conversas",
+    "noConversations": "Ainda não há conversas.",
+    "untitled": "Conversa sem título",
+    "suggestions": {
+      "image": "Crie uma imagem para meu próximo post",
+      "email": "Escreva um email para meus clientes",
+      "blog": "Escreva um artigo de blog sobre minha marca"
+    },
+    "assets": {
+      "count": "{count, plural, one {# criativo} other {# criativos}}",
+      "type": {
+        "image": "Imagem {index}",
+        "carousel": "Carrossel {index}",
+        "video": "Vídeo {index}",
+        "email": "Email {index}",
+        "blog": "Artigo {index}"
+      },
+      "status": {
+        "pending": "Na fila",
+        "processing": "Gerando…",
+        "ready": "Pronto",
+        "failed": "Falhou"
+      }
+    },
+    "topup": {
+      "title": "Faltam créditos",
+      "body": "Isto precisa de {required} créditos e você tem {available}.",
+      "cta": "Recarregar créditos"
+    },
+    "connect": {
+      "body": "Conecte sua conta de {platform} para continuar.",
+      "cta": "Conectar",
+      "platforms": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "linkedin": "LinkedIn",
+        "x": "X",
+        "youtube": "YouTube",
+        "pinterest": "Pinterest",
+        "threads": "Threads",
+        "meta_ads": "Meta Ads",
+        "wordpress": "WordPress",
+        "shopify": "Shopify"
+      }
+    },
+    "question": {
+      "send": "Responder",
+      "skip": "Pular",
+      "skipped": "Pergunta pulada"
+    },
+    "tasks": {
+      "get_brand_dna": { "loading": "Revisando seu Brand DNA…", "complete": "Brand DNA revisado", "error": "Não consegui ler seu Brand DNA" },
+      "save_brand_dna": { "loading": "Salvando seu Brand DNA…", "complete": "Brand DNA atualizado", "error": "Não consegui salvar seu Brand DNA" },
+      "search_assets": { "loading": "Buscando na sua Library…", "complete": "Library revisada", "error": "Não consegui buscar na sua Library" },
+      "generate_image": { "loading": "Preparando imagens…", "complete": "Imagens a caminho", "error": "Não consegui criar as imagens" },
+      "generate_email": { "loading": "Preparando o email…", "complete": "Email a caminho", "error": "Não consegui criar o email" },
+      "generate_blog": { "loading": "Preparando o artigo…", "complete": "Artigo a caminho", "error": "Não consegui criar o artigo" },
+      "connect_account": { "loading": "Verificando suas contas…", "complete": "Contas verificadas", "error": "Não consegui verificar suas contas" },
+      "generic": { "loading": "Trabalhando…", "complete": "Pronto", "error": "Algo falhou" }
+    }
+  },
+  "createContent": {
+    "title": "Criar conteúdo",
+    "tabsLabel": "Tipo de conteúdo",
+    "tabs": { "all": "Tudo", "image": "Imagem", "video": "Vídeo", "blog": "Blog", "email": "Email" },
+    "bannerTitle": "Sempre com a sua marca",
+    "bannerBody": "Conteúdo consistente e de qualidade, sempre.",
+    "soon": "Em breve",
+    "options": {
+      "image": { "title": "Criar imagem", "body": "Visuais de marketing profissionais na hora." },
+      "video": { "title": "Criar vídeo", "body": "Vídeos da sua marca que mantêm o que funciona." },
+      "variations": { "title": "Variações de imagem", "body": "Várias versões criativas a partir de uma imagem." },
+      "blog": { "title": "Escrever blog", "body": "Artigos otimizados para SEO com a voz da sua marca." },
+      "email": { "title": "Escrever email", "body": "Campanhas de email prontas para enviar." }
+    },
+    "stepOf": "Passo {current} de {total}",
+    "steps": { "references": "Referências", "format": "Formato", "brief": "Ideia" },
+    "references": {
+      "hint": "Escolha até {max} imagens da sua Library ({count} escolhidas).",
+      "empty": "Você ainda não tem imagens prontas na sua Library.",
+      "error": "Não conseguimos carregar sua Library.",
+      "loading": "Carregando imagens",
+      "image": "Imagem da Library"
+    },
+    "format": {
+      "ratio": "Formato",
+      "count": "Quantidade",
+      "ratios": { "square": "Quadrado", "feed": "Feed", "story": "Story", "landscape": "Horizontal" }
+    },
+    "brief": {
+      "ideas": "Ideias para sua marca",
+      "generateIdeas": "Gerar ideias",
+      "moreIdeas": "Gerar novas ideias",
+      "ideasError": "Não conseguimos gerar ideias. Tente de novo.",
+      "own": "Ou escreva sua própria ideia",
+      "placeholder": {
+        "image": "Ex.: um latte de aveia numa mesa de madeira com luz da manhã",
+        "video": "Ex.: um vídeo curto mostrando como preparamos nosso café",
+        "email": "Ex.: anuncie o novo menu de outono com 10% de desconto",
+        "blog": "Ex.: guia para escolher o melhor grão de café em casa"
+      }
+    },
+    "submit": "Criar no chat",
+    "request": {
+      "image": "Crie {count} {count, plural, one {imagem} other {imagens}} no formato {ratio}: {brief}",
+      "imageWithReferences": "Crie {count} {count, plural, one {imagem} other {imagens}} no formato {ratio} usando estas imagens de referência ({references}): {brief}",
+      "video": "Crie um vídeo: {brief}",
+      "variations": "Crie variações de imagem: {brief}",
+      "blog": "Escreva um artigo de blog: {brief}",
+      "email": "Escreva um email: {brief}"
+    }
+  },
   "errors": {
     "UNAUTHENTICATED": "Sua sessão expirou. Entre novamente.",
     "FORBIDDEN": "Você não tem permissão para isto.",

@@ -1,0 +1,240 @@
+/**
+ * Herramientas del agente. Las de generación reservan créditos por asset,
+ * crean el widget de vista previa y encolan el trabajo para el worker; el
+ * resultado llega luego por Redis (`progress:{threadId}`).
+ */
+import { ASPECT_RATIOS } from "@chizpa/ai";
+import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
+import { schema } from "@chizpa/db";
+import { assetJobId } from "@chizpa/jobs";
+import { AppError, type AssetSnapshot, type ThreadItem } from "@chizpa/shared";
+import { appendItem, updateAssetInWidget } from "@chizpa/threads";
+import { tool, type ToolSet } from "ai";
+import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { z } from "zod";
+import type { AgentDeps } from "../deps";
+import type { BrandContext } from "./prompt";
+
+const { creativeAssets, brandDna } = schema;
+
+export const MAX_IMAGES_PER_CALL = 4;
+const MAX_REFERENCES = 4;
+const SEARCH_LIMIT = 12;
+const PROMPT_PREVIEW_CHARS = 200;
+export const CONNECT_PLATFORMS = ["instagram", "facebook", "tiktok", "linkedin", "x", "youtube", "pinterest", "threads", "meta_ads", "wordpress", "shopify"] as const;
+
+export interface TurnContext {
+  deps: AgentDeps;
+  threadId: string;
+  userId: string;
+  brand: BrandContext;
+  /** Se marca cuando el agente pide datos y el turno debe esperar al usuario. */
+  state: { awaitingInput: boolean };
+  /** Avisa a los streams abiertos de un ítem nuevo. */
+  added(item: ThreadItem): void;
+}
+
+type AssetType = "image" | "email" | "blog";
+type AssetRow = typeof creativeAssets.$inferSelect;
+interface GenerationSpec {
+  assetType: AssetType;
+  operation: string;
+  prompt: string;
+  aspectRatio?: string;
+  title?: string;
+}
+
+/** Resultado que ve el modelo cuando no hay saldo. */
+const NO_CREDITS = { status: "insufficient_credits", message: "El usuario no tiene créditos suficientes; ya se le mostró cómo recargar." } as const;
+
+/**
+ * Reserva créditos para cada asset. Si no alcanza, deshace lo reservado y
+ * devuelve el monto que faltaba para mostrar el widget de recarga.
+ */
+async function reserveEach(ctx: TurnContext, assets: AssetRow[], operation: string) {
+  const reservations: { assetId: string; id: string }[] = [];
+  try {
+    for (const asset of assets) {
+      const reservation = await reserve(ctx.deps.db, { teamId: ctx.brand.teamId, operation, ref: `asset:${asset.id}`, userId: ctx.userId });
+      reservations.push({ assetId: asset.id, id: reservation.id });
+    }
+    return { reservations };
+  } catch (error) {
+    if (!(error instanceof AppError && error.code === "CREDITS_INSUFFICIENT")) throw error;
+    await Promise.all(reservations.map((r) => release(ctx.deps.db, r.id)));
+    const unit = Number((error.details as { requiredHundredths?: number } | undefined)?.requiredHundredths ?? 0);
+    return { insufficientHundredths: unit * assets.length };
+  }
+}
+
+/** Muestra el widget de recarga con el saldo actual. */
+async function showTopup(ctx: TurnContext, requiredHundredths: number): Promise<void> {
+  const balance = await balanceOf(ctx.deps.db, ctx.brand.teamId);
+  const item = await appendItem(ctx.deps.db, ctx.threadId, "widget", {
+    widget: { kind: "topup", required: fromHundredths(requiredHundredths), available: fromHundredths(balance.availableHundredths) },
+  });
+  ctx.added(item);
+}
+
+/** Encola el job del asset; si Redis falla, marca el asset fallido y libera. */
+async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string, itemId: string, spec: GenerationSpec, references: string[]) {
+  const base = { assetId: asset.id, reservationId, teamId: ctx.brand.teamId, brandId: ctx.brand.id, threadId: ctx.threadId, itemId };
+  const options = { jobId: assetJobId(asset.id) };
+  try {
+    if (spec.assetType === "image") {
+      await ctx.deps.queues.image.add("generate", { ...base, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "1:1", referenceAssetIds: references }, options);
+    } else {
+      await ctx.deps.queues.text.add("generate", { ...base, kind: spec.assetType, request: spec.prompt }, options);
+    }
+  } catch (error) {
+    ctx.deps.log.error({ err: error, assetId: asset.id }, "no se pudo encolar la generación");
+    await release(ctx.deps.db, reservationId).catch(() => undefined);
+    await ctx.deps.db.update(creativeAssets).set({ status: "failed", error: "No se pudo encolar" }).where(eq(creativeAssets.id, asset.id));
+    await updateAssetInWidget(ctx.deps.db, itemId, { id: asset.id, type: spec.assetType, status: "failed", error: "No se pudo encolar" });
+  }
+}
+
+/**
+ * Crea assets pendientes, reserva créditos, agrega el widget y encola.
+ * @param ctx Contexto del turno.
+ * @param specs Un elemento por asset.
+ * @param references Assets de referencia (solo imágenes).
+ * @returns Resumen para el modelo.
+ */
+async function startGeneration(ctx: TurnContext, specs: GenerationSpec[], references: string[] = []) {
+  const { db } = ctx.deps;
+  const assets = await db
+    .insert(creativeAssets)
+    .values(
+      specs.map((spec) => ({
+        brandId: ctx.brand.id,
+        teamId: ctx.brand.teamId,
+        createdBy: ctx.userId,
+        assetType: spec.assetType,
+        title: spec.title ?? null,
+        prompt: spec.prompt,
+        aspectRatio: spec.aspectRatio ?? null,
+        sourceThreadId: ctx.threadId,
+        generationParams: { referenceAssetIds: references },
+      })),
+    )
+    .returning();
+  const outcome = await reserveEach(ctx, assets, specs[0]!.operation);
+  if (!outcome.reservations) {
+    await db.delete(creativeAssets).where(inArray(creativeAssets.id, assets.map((a) => a.id)));
+    await showTopup(ctx, outcome.insufficientHundredths);
+    return NO_CREDITS;
+  }
+  const snapshots: AssetSnapshot[] = assets.map((a) => ({ id: a.id, type: a.assetType, status: "pending", aspectRatio: a.aspectRatio ?? undefined, title: a.title ?? undefined }));
+  const item = await appendItem(db, ctx.threadId, "widget", { widget: { kind: "asset.preview", assets: snapshots } }, "in_progress");
+  ctx.added(item);
+  await Promise.all(assets.map((asset, i) => enqueue(ctx, asset, outcome.reservations[i]!.id, item.id, specs[i]!, references)));
+  return { status: "queued", assetIds: assets.map((a) => a.id) };
+}
+
+/** Filtra referencias a imágenes listas de la misma marca. */
+async function validReferences(ctx: TurnContext, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await ctx.deps.db
+    .select({ id: creativeAssets.id })
+    .from(creativeAssets)
+    .where(and(inArray(creativeAssets.id, ids), eq(creativeAssets.brandId, ctx.brand.id), eq(creativeAssets.assetType, "image"), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  return rows.map((r) => r.id);
+}
+
+const dnaUpdateSchema = z
+  .object({
+    toneOfVoice: z.string().max(1_000),
+    slogan: z.string().max(300),
+    mission: z.string().max(1_000),
+    whatYouSell: z.string().max(1_000),
+    idealCustomer: z.string().max(1_000),
+    targetAudience: z.string().max(1_000),
+    differentiator: z.string().max(1_000),
+    useEmojis: z.boolean(),
+    keywords: z.array(z.string().max(80)).max(30),
+    keywordsToAvoid: z.array(z.string().max(80)).max(30),
+  })
+  .partial();
+
+/**
+ * Herramientas disponibles en un turno.
+ * @param ctx Contexto del turno.
+ */
+export function createTools(ctx: TurnContext): ToolSet {
+  const { db } = ctx.deps;
+  return {
+    ask_user: tool({
+      description: "Pregunta al usuario con opciones concretas cuando falta información imprescindible. El turno se detiene hasta que responda.",
+      inputSchema: z.object({
+        question: z.string().min(1).max(300),
+        options: z.array(z.string().min(1).max(80)).min(1).max(6),
+        multiple: z.boolean().default(false),
+      }),
+      execute: async ({ question, options, multiple }) => {
+        const item = await appendItem(db, ctx.threadId, "structured_input", { question, options, multiple, allowSkip: true }, "in_progress");
+        ctx.state.awaitingInput = true;
+        ctx.added(item);
+        return { status: "waiting_for_user" };
+      },
+    }),
+    get_brand_dna: tool({
+      description: "Devuelve el Brand DNA actual de la marca.",
+      inputSchema: z.object({}),
+      execute: async () => ({ brand: ctx.brand.name, dna: ctx.brand.dnaSummary || "(vacío)" }),
+    }),
+    save_brand_dna: tool({
+      description: "Guarda datos del Brand DNA que el usuario confirmó explícitamente.",
+      inputSchema: dnaUpdateSchema,
+      execute: async (input) => {
+        if (Object.keys(input).length === 0) return { status: "nothing_to_save" };
+        await db.insert(brandDna).values({ brandId: ctx.brand.id, ...input }).onConflictDoUpdate({ target: brandDna.brandId, set: { ...input, updatedAt: new Date() } });
+        return { status: "saved", fields: Object.keys(input) };
+      },
+    }),
+    search_assets: tool({
+      description: "Busca contenido ya creado de la marca (para reutilizarlo o usarlo como referencia).",
+      inputSchema: z.object({ query: z.string().max(120).optional(), type: z.enum(["image", "carousel", "video", "email", "blog"]).optional() }),
+      execute: async ({ query, type }) => {
+        const filters = [eq(creativeAssets.brandId, ctx.brand.id), isNull(creativeAssets.deletedAt)];
+        if (type) filters.push(eq(creativeAssets.assetType, type));
+        if (query) filters.push(or(ilike(creativeAssets.title, `%${query}%`), ilike(creativeAssets.prompt, `%${query}%`))!);
+        const rows = await db.select().from(creativeAssets).where(and(...filters)).orderBy(desc(creativeAssets.createdAt)).limit(SEARCH_LIMIT);
+        return rows.map((r) => ({ id: r.id, type: r.assetType, status: r.status, title: r.title, prompt: r.prompt?.slice(0, PROMPT_PREVIEW_CHARS) }));
+      },
+    }),
+    generate_image: tool({
+      description: "Genera imágenes para la marca. Usa un prompt visual detallado y en inglés si mejora el resultado.",
+      inputSchema: z.object({
+        prompt: z.string().min(3).max(4_000),
+        aspectRatio: z.enum(ASPECT_RATIOS).default("1:1"),
+        count: z.number().int().min(1).max(MAX_IMAGES_PER_CALL).default(1),
+        referenceAssetIds: z.array(z.uuid()).max(MAX_REFERENCES).default([]),
+      }),
+      execute: async ({ prompt, aspectRatio, count, referenceAssetIds }) => {
+        const references = await validReferences(ctx, referenceAssetIds);
+        const specs = Array.from({ length: count }, () => ({ assetType: "image" as const, operation: "chat_image", prompt, aspectRatio }));
+        return startGeneration(ctx, specs, references);
+      },
+    }),
+    generate_email: tool({
+      description: "Redacta un email de marketing (asunto, preheader y HTML) a partir del pedido.",
+      inputSchema: z.object({ request: z.string().min(3).max(4_000) }),
+      execute: async ({ request }) => startGeneration(ctx, [{ assetType: "email", operation: "email_concept", prompt: request }]),
+    }),
+    generate_blog: tool({
+      description: "Escribe un artículo de blog optimizado para SEO a partir del pedido.",
+      inputSchema: z.object({ request: z.string().min(3).max(4_000) }),
+      execute: async ({ request }) => startGeneration(ctx, [{ assetType: "blog", operation: "blog_article", prompt: request }]),
+    }),
+    connect_account: tool({
+      description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
+      inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),
+      execute: async ({ platform }) => {
+        const item = await appendItem(db, ctx.threadId, "widget", { widget: { kind: "connect", platform } });
+        ctx.added(item);
+        return { status: "shown" };
+      },
+    }),
+  };
+}
