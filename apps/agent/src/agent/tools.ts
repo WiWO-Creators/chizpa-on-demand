@@ -29,6 +29,7 @@ import {
   createSocialPostSchema,
   isSchedulable,
   MAX_ATTACHMENTS,
+  type Pillar,
   type ThreadItem,
   UGC_ACTOR_IDS,
   UGC_ASPECT_RATIOS,
@@ -62,6 +63,8 @@ export interface TurnContext {
   threadId: string;
   userId: string;
   brand: BrandContext;
+  /** Pilar del primer chat guiado tras el onboarding; null u omitido en hilos normales. */
+  firstChatPillar?: Pillar | null;
   /**
    * `awaitingInput` se marca cuando el agente pide datos o una aprobación y el
    * turno debe esperar al usuario; `spentHundredths` acumula el gasto del turno.

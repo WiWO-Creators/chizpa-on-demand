@@ -5,6 +5,7 @@ import {
   type AgentEvent,
   type ApprovalDecision,
   type Attachment,
+  type Pillar,
   type StructuredInput,
   type ThreadItem,
   type ThreadSummary,
@@ -26,10 +27,12 @@ import {
 const MAX_RESUME_ATTEMPTS = 5;
 const RESUME_BACKOFF_MS = 2_000;
 
-/** Extras opcionales de un mensaje: texto citado y assets adjuntos. */
+/** Extras opcionales de un mensaje: texto citado, assets adjuntos y pilar del primer chat. */
 export interface SendOptions {
   quotedText?: string;
   attachments?: Attachment[];
+  /** Solo al crear un hilo: lo marca como el primer chat guiado tras el onboarding. */
+  firstChatPillar?: Pillar;
 }
 
 export interface AgentChat {
@@ -229,12 +232,13 @@ export function useAgentChat(
 
   const send = useCallback(
     (text: string, options: SendOptions = {}) => {
+      const id = stateRef.current.thread?.id;
       const body = {
         text,
         quotedText: options.quotedText,
         attachments: options.attachments ?? [],
+        ...(id ? {} : { firstChatPillar: options.firstChatPillar }),
       };
-      const id = stateRef.current.thread?.id;
       replace({ ...stateRef.current, running: true, error: null });
       void runStream(
         id ? `/v1/threads/${id}/messages` : `/v1/brands/${brandId}/threads`,

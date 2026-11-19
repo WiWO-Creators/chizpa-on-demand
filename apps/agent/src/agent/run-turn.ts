@@ -9,7 +9,7 @@ import { AppError, type ThreadItem, type ThreadSummary } from "@chizpa/shared";
 import { appendItem, recentItems, setThreadStatus, updateItem } from "@chizpa/threads";
 import { hasToolCall, isStepCount, streamText, type LanguageModel } from "ai";
 import type { AgentDeps } from "../deps";
-import { HISTORY_LIMIT, loadBrandContext, systemPrompt, toModelMessages } from "./prompt";
+import { HISTORY_LIMIT, loadBrandContext, systemPrompt, threadFirstChatPillar, toModelMessages } from "./prompt";
 import { createTools, type TurnContext } from "./tools";
 
 export const MAX_STEPS = 12;
@@ -51,7 +51,7 @@ async function consume(ctx: TurnContext, model: LanguageModel, signal: AbortSign
   const items = await recentItems(deps.db, threadId, HISTORY_LIMIT);
   const result = streamText({
     model,
-    system: await systemPrompt(deps.db, ctx.brand),
+    system: await systemPrompt(deps.db, ctx.brand, { firstChatPillar: ctx.firstChatPillar }),
     messages: toModelMessages(items),
     tools: createTools(ctx),
     // Un pedido de aprobación también deja el turno esperando al usuario.
@@ -163,12 +163,13 @@ async function chargeMessage(ctx: TurnContext, userItemId: string): Promise<stri
  * @returns Estado final del hilo.
  */
 export async function runTurn(deps: AgentDeps, input: TurnInput, signal: AbortSignal): Promise<ThreadSummary["status"]> {
-  const brand = await loadBrandContext(deps.db, input.brandId);
+  const [brand, pillar] = await Promise.all([loadBrandContext(deps.db, input.brandId), threadFirstChatPillar(deps.db, input.threadId)]);
   const ctx: TurnContext = {
     deps,
     threadId: input.threadId,
     userId: input.userId,
     brand,
+    firstChatPillar: pillar,
     state: { awaitingInput: false, spentHundredths: 0 },
     added: (item) => deps.hub.emit(input.threadId, { event: "thread.item.added", data: { item } }),
   };

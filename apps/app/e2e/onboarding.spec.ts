@@ -93,7 +93,19 @@ test("el onboarding manual crea la marca, confirma el Brand DNA e invita al equi
     page.getByText("Alcanzaste el límite de tu plan."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page).toHaveURL(new RegExp(`/workspace/${brandId}/library$`));
+  // El pilar elegido abre su vista y arranca solo el primer chat guiado.
+  await expect(page).toHaveURL(new RegExp(`/workspace/${brandId}/socials$`));
+  const chat = page.getByRole("complementary", { name: "Chizpita" });
+  await expect(
+    chat.getByText("Ayúdame a crear mi primer post en redes", { exact: true }),
+  ).toBeVisible();
+  // Se consume al arrancar: recargar no lo repite.
+  expect(
+    await page.evaluate(
+      (key) => sessionStorage.getItem(key),
+      `chizpa:first-chat:${brandId}`,
+    ),
+  ).toBeNull();
 
   // Con el onboarding cerrado, sus rutas llevan al workspace.
   await page.goto(`/onboarding/${brandId}/select-pillars`);

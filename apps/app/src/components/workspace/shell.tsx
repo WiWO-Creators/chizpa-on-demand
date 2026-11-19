@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { AccountMenu } from "./account-menu";
 import { BrandSwitcher } from "./brand-switcher";
 import { ChatProvider } from "./chat/chat-context";
+import { FirstChatStarter } from "./chat/first-chat-starter";
 import { ChatsMenu } from "./chat/chats-menu";
 import { CreateContentDialog } from "./create-content/create-content-dialog";
 import { NotificationsMenu } from "./notifications-menu";
@@ -80,6 +81,7 @@ export function WorkspaceShell({ layout, children, ...value }: ShellProps) {
     <WorkspaceProvider value={context}>
       {/* La clave reinicia el chat al cambiar de marca. */}
       <ChatProvider key={value.brand.id}>
+        <FirstChatStarter />
         <div className="flex h-dvh flex-col bg-card lg:flex-row lg:gap-3 lg:p-3 lg:pt-0">
           {chatHidden ? null : (
             <aside
@@ -154,7 +156,8 @@ export function WorkspaceShell({ layout, children, ...value }: ShellProps) {
           </p>
         </div>
         <SettingsDialog />
-        <CreateContentDialog />      </ChatProvider>
+        <CreateContentDialog />
+      </ChatProvider>
     </WorkspaceProvider>
   );
 }

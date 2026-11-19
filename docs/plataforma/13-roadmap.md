@@ -120,9 +120,11 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    red en `SOCIAL_PLATFORM_LIMITS`, validados en esquemas, edición y diálogo de
    publicar), ~~estadísticas de Workspace (nivel, racha, ahorro)~~ (hecho:
    `GET /api/teams/:id/stats` con racha y heatmap en la zona del usuario, niveles
-   y tarifas de agencia en `@chizpa/shared`), primer hilo
-   guiado por pilar, puntaje de calidad por producto, revisión de email por
-   prompt.
+   y tarifas de agencia en `@chizpa/shared`), ~~primer hilo guiado por pilar~~
+   (hecho: al terminar el onboarding se abre la vista del primer pilar elegido y
+   arranca un hilo con `origin = onboarding:<pilar>`, cuyo brief se suma al
+   prompt de sistema en todos sus turnos), puntaje de calidad por producto,
+   revisión de email por prompt.
 
 ## Fase 8. Endurecimiento y salida
 

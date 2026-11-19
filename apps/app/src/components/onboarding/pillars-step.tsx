@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/components/workspace/settings/use-error-message";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
+import { rememberFirstChat } from "@/lib/first-chat";
 import { stepAfterPillars } from "@/lib/onboarding";
 import { StepShell } from "./step-shell";
 import { useOnboardingNav } from "./use-onboarding";
@@ -137,6 +138,7 @@ export function PillarsStep({ view: initial }: { view: BrandDnaView }) {
         method: "PUT",
         json: { pillars: choice },
       });
+      rememberFirstChat(brandId, choice);
       await advance(brandId, stepAfterPillars(view.brand.researchStatus));
     } catch (error) {
       toast.error(errorMessage(error));

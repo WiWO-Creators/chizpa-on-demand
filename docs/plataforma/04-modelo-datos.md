@@ -49,7 +49,7 @@ cuenta.
 
 | Tabla | Columnas clave |
 |---|---|
-| `threads` | `brand_id`, `team_id`, `created_by`, `title`, `status` (`idle`, `running`, `awaiting_input`, `stopped`, `error`), `origin` (`chat`, `tool:<id>`, `scheduled_task`, `integration`), `last_item_at` |
+| `threads` | `brand_id`, `team_id`, `created_by`, `title`, `status` (`idle`, `running`, `awaiting_input`, `stopped`, `error`), `origin` (`chat`, `onboarding:<pilar>`, `tool:<id>`, `scheduled_task`, `integration`), `last_item_at` |
 | `thread_items` | `thread_id`, `seq` (orden monotónico), `type` (`user_message`, `assistant_message`, `task`, `widget`, `structured_input`, `tool_call`, `tool_result`), `payload jsonb`, `status` |
 | `thread_attachments` | `thread_id`, `item_id`, `asset_id` o `upload_key`, `mime` |
 | `agent_action_requests` | `thread_id`, `kind` (`publish`, `schedule`, `launch_ad`, `spend_credits`, `create_task`, `disconnect`), `payload` (`tool`, `args` canónicos, `summary`, `itemId`), `status` (`pending`, `approved`, `rejected`, `expired`, `executed`: la tool ya usó la aprobación) |

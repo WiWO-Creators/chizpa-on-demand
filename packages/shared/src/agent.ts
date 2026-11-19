@@ -3,6 +3,7 @@
  * cuerpos de las peticiones. Ver docs/plataforma/06-agente.md.
  */
 import { z } from "zod";
+import { type Pillar, pillars } from "./brands";
 
 export const MAX_MESSAGE_CHARS = 8_000;
 export const MAX_ATTACHMENTS = 6;
@@ -23,6 +24,35 @@ export const userMessageInputSchema = z.object({
   inferenceOptions: z.record(z.string(), z.unknown()).optional(),
 });
 export type UserMessageInput = z.infer<typeof userMessageInputSchema>;
+
+/** Prefijo de `threads.origin` del primer chat guiado tras el onboarding. */
+const FIRST_CHAT_ORIGIN = "onboarding:";
+
+/** Cuerpo de un hilo nuevo; `firstChatPillar` lo marca como el primer chat guiado por pilar. */
+export const newThreadInputSchema = userMessageInputSchema.extend({
+  firstChatPillar: z.enum(pillars).optional(),
+});
+export type NewThreadInput = z.infer<typeof newThreadInputSchema>;
+
+/**
+ * Origen del hilo según cómo se creó.
+ * @param pillar Pilar del primer chat guiado, si corresponde.
+ * @returns `onboarding:<pilar>` o `chat`.
+ */
+export function threadOrigin(pillar: Pillar | undefined): string {
+  return pillar ? `${FIRST_CHAT_ORIGIN}${pillar}` : "chat";
+}
+
+/**
+ * Pilar del primer chat guiado a partir del origen del hilo.
+ * @param origin Valor de `threads.origin`.
+ * @returns El pilar o null si el hilo no es el primer chat.
+ */
+export function firstChatPillar(origin: string): Pillar | null {
+  if (!origin.startsWith(FIRST_CHAT_ORIGIN)) return null;
+  const pillar = origin.slice(FIRST_CHAT_ORIGIN.length);
+  return (pillars as readonly string[]).includes(pillar) ? (pillar as Pillar) : null;
+}
 
 /** Respuesta a un `structured_input` de `ask_user`. */
 export const structuredInputSchema = z.object({

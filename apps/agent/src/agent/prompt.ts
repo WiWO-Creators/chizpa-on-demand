@@ -3,9 +3,18 @@ import { summarizeBrandDna } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import { schema, type Database } from "@chizpa/db";
 import { searchMemories } from "@chizpa/brand/memories";
-import { AppError, type ApprovalWidget, type MemoryView, type StoredAttachment, type ThreadItem } from "@chizpa/shared";
+import {
+  AppError,
+  firstChatPillar,
+  type ApprovalWidget,
+  type MemoryView,
+  type Pillar,
+  type StoredAttachment,
+  type ThreadItem,
+} from "@chizpa/shared";
 import type { ModelMessage } from "ai";
 import { eq } from "drizzle-orm";
+import { firstChatBrief } from "./first-chat";
 
 /** Ítems recientes que se envían al modelo como contexto. */
 export const HISTORY_LIMIT = 40;
@@ -63,12 +72,30 @@ export async function loadBrandContext(db: Database, brandId: string): Promise<B
 }
 
 /**
+ * Pilar del primer chat guiado, leído del origen del hilo.
+ * @param db Cliente.
+ * @param threadId Hilo.
+ * @returns El pilar o null si es un hilo normal.
+ */
+export async function threadFirstChatPillar(db: Database, threadId: string): Promise<Pillar | null> {
+  const [row] = await db.select({ origin: schema.threads.origin }).from(schema.threads).where(eq(schema.threads.id, threadId));
+  return row ? firstChatPillar(row.origin) : null;
+}
+
+export interface SystemPromptOptions {
+  /** Añade el brief del primer chat tras el onboarding. */
+  firstChatPillar?: Pillar | null;
+  now?: Date;
+}
+
+/**
  * Arma el prompt de sistema del turno.
  * @param db Cliente (para el saldo).
  * @param brand Marca.
- * @param now Fecha del turno.
+ * @param options Primer chat guiado y fecha del turno.
  */
-export async function systemPrompt(db: Database, brand: BrandContext, now = new Date()): Promise<string> {
+export async function systemPrompt(db: Database, brand: BrandContext, options: SystemPromptOptions = {}): Promise<string> {
+  const { firstChatPillar: pillar, now = new Date() } = options;
   const [balance, memories] = await Promise.all([balanceOf(db, brand.teamId), searchMemories(db, brand.id, { limit: PROMPT_MEMORIES })]);
   const date = new Intl.DateTimeFormat("es", { dateStyle: "full", timeStyle: "short", timeZone: brand.timezone }).format(now);
   return [
@@ -77,6 +104,7 @@ export async function systemPrompt(db: Database, brand: BrandContext, now = new 
     `Créditos disponibles: ${fromHundredths(balance.availableHundredths)}.`,
     brand.dnaSummary ? `Brand DNA:\n${brand.dnaSummary}` : "La marca aún no tiene Brand DNA; pide lo esencial si hace falta.",
     memoriesSection(memories),
+    pillar ? `Primer chat guiado:\n${firstChatBrief(pillar)}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");

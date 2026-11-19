@@ -2012,6 +2012,12 @@
   "onboarding": {
     "metaTitle": "Nueva marca",
     "back": "Volver",
+    "firstChat": {
+      "ads": "Ayúdame a lanzar mi primer anuncio en Meta",
+      "socials": "Ayúdame a crear mi primer post en redes",
+      "emails": "Ayúdame a crear mi primer email de marketing",
+      "seo": "Ayúdame a escribir mi primer artículo de blog"
+    },
     "progress": "Avance del onboarding",
     "skip": {
       "trigger": "Saltar",

@@ -16,6 +16,8 @@ import {
   type StoredAttachment,
   type StructuredInputPayload,
   userMessageInputSchema,
+  newThreadInputSchema,
+  threadOrigin,
   type UserMessageInput,
   widgetActionSchema,
 } from "@chizpa/shared";
@@ -193,10 +195,16 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
     v1.post("/brands/:brandId/threads", async (request, reply) => {
       const { brandId } = brandParams.parse(request.params);
       if (brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
-      const input = userMessageInputSchema.parse(request.body);
+      const input = newThreadInputSchema.parse(request.body);
       const [thread] = await deps.db
         .insert(threads)
-        .values({ brandId, teamId: request.claims.teamId, createdBy: request.claims.sub, title: titleFrom(input.text) })
+        .values({
+          brandId,
+          teamId: request.claims.teamId,
+          createdBy: request.claims.sub,
+          title: titleFrom(input.text),
+          origin: threadOrigin(input.firstChatPillar),
+        })
         .returning();
       const lock = await lockOrConflict(deps, thread!.id);
       await startTurnStream(deps, request, reply, thread!, input, lock, [{ event: "thread.created", data: { thread: toThreadSummary(thread!) } }]);

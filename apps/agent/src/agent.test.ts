@@ -20,6 +20,7 @@ import { SignJWT } from "jose";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadBrandContext, systemPrompt, threadFirstChatPillar } from "./agent/prompt";
 import { EventHub } from "./hub";
 import { acquireThreadLock } from "./lock";
 import { buildServer } from "./server";
@@ -170,6 +171,25 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(events.at(-1)).toMatchObject({ event: "done", data: { status: "idle" } });
     const after = await balanceOf(db, teamId);
     expect(before.availableHundredths - after.availableHundredths).toBe(100);
+  });
+
+  it("el primer chat tras el onboarding guarda su pilar y suma el brief al prompt", async () => {
+    const created = await post(
+      `/v1/brands/${brandId}/threads`,
+      { text: "Ayúdame a crear mi primer email de marketing", attachments: [], firstChatPillar: "emails" },
+      await token(brandId, teamId),
+    );
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const [thread] = await db.select({ origin: schema.threads.origin }).from(schema.threads).where(eq(schema.threads.id, threadId));
+    expect(thread?.origin).toBe("onboarding:emails");
+    expect(await threadFirstChatPillar(db, threadId)).toBe("emails");
+    const brand = await loadBrandContext(db, brandId);
+    const prompt = await systemPrompt(db, brand, { firstChatPillar: "emails" });
+    expect(prompt).toContain("Primer chat guiado");
+    expect(prompt).toContain("primer email de marketing");
+    expect(await systemPrompt(db, brand)).not.toContain("Primer chat guiado");
+    const invalid = await post(`/v1/brands/${brandId}/threads`, { text: "Hola", attachments: [], firstChatPillar: "tv" }, await token(brandId, teamId));
+    expect(invalid.status).toBe(422);
   });
 
   it("genera imágenes: reserva por asset, encola y cierra al asentarse", async () => {

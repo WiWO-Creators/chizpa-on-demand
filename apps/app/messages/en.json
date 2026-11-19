@@ -2006,6 +2006,12 @@
   "onboarding": {
     "metaTitle": "New brand",
     "back": "Back",
+    "firstChat": {
+      "ads": "Help me launch my first Meta ad",
+      "socials": "Help me create my first social post",
+      "emails": "Help me create my first marketing email",
+      "seo": "Help me write my first blog post"
+    },
     "progress": "Onboarding progress",
     "skip": {
       "trigger": "Skip",
