@@ -5,6 +5,7 @@
 import { SocialProviderError, type PublishRequest } from "@chizpa/integrations";
 import type { PublishingJob } from "@chizpa/jobs";
 import {
+  accountDestination,
   claimDueArticles,
   claimDuePosts,
   expireSocialAccount,
@@ -29,6 +30,11 @@ export const PUBLISHING_SCHEDULE: Record<PublishingJob["task"], string> = {
 const CLAIM_BATCH = 20;
 /** Status HTTP de Zernio que indican credenciales vencidas. */
 const AUTH_STATUSES = new Set([401, 403]);
+/** Redes que no publican sin un destino elegido, con el error que ve el usuario. */
+const DESTINATION_REQUIRED: Partial<Record<string, string>> = {
+  facebook: "Elige la página de Facebook en Integraciones y vuelve a programar el post.",
+  pinterest: "Elige el tablero de Pinterest en Integraciones y vuelve a programar el post.",
+};
 
 /**
  * Arma el pedido al proveedor con URLs de lectura de cada asset.
@@ -39,6 +45,7 @@ const AUTH_STATUSES = new Set([401, 403]);
 async function buildRequest(deps: WorkerDeps, post: SocialPostRow): Promise<PublishRequest | { error: string }> {
   const { account, media } = await getPost(deps.db, post.brandId, post.id);
   if (!account?.externalAccountId || account.status !== "connected") return { error: "La cuenta se desconectó. Reconéctala y vuelve a programar el post." };
+  if (DESTINATION_REQUIRED[post.platform] && !accountDestination(account)) return { error: DESTINATION_REQUIRED[post.platform]! };
   const files = media.filter((entry) => entry.fileKey);
   if (files.length === 0) return { error: "El post no tiene imágenes ni videos disponibles." };
   return {

@@ -1457,6 +1457,39 @@
     },
     "metaAds": "Meta Ads",
     "openAds": "Abrir el gestor de Ads",
+    "destination": {
+      "choose": "Elegir",
+      "back": "Volver",
+      "loading": "Cargando opciones",
+      "loadingTitle": "Elige dónde publicar",
+      "loadError": "No pudimos traer las opciones de esta cuenta.",
+      "retry": "Reintentar",
+      "personal": "Mi perfil personal",
+      "save": "Guardar",
+      "saved": "Listo, publicaremos en {name}",
+      "savedPersonal": "Listo, publicaremos en tu perfil personal",
+      "facebookPage": {
+        "title": "Elige tu página de Facebook",
+        "subtitle": "Publicaremos en esta página. Puedes cambiarla cuando quieras.",
+        "pending": "Falta elegir la página",
+        "change": "Cambiar la página de Facebook",
+        "empty": "Tu cuenta no administra ninguna página. Crea una en Facebook y vuelve a conectar."
+      },
+      "linkedinOrganization": {
+        "title": "¿Dónde publicamos en LinkedIn?",
+        "subtitle": "En tu perfil personal o en una página de empresa que administres.",
+        "pending": "Falta elegir dónde publicar",
+        "change": "Cambiar dónde publicamos en LinkedIn",
+        "empty": "No encontramos páginas de empresa que administres."
+      },
+      "pinterestBoard": {
+        "title": "Elige un tablero de Pinterest",
+        "subtitle": "Los pines se guardarán en este tablero.",
+        "pending": "Falta elegir el tablero",
+        "change": "Cambiar el tablero de Pinterest",
+        "empty": "Tu cuenta no tiene tableros. Crea uno en Pinterest y vuelve a intentarlo."
+      }
+    },
     "website": {
       "wordpress": {
         "name": "WordPress",

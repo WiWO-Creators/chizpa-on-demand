@@ -1,6 +1,10 @@
 "use client";
-import { SOCIAL_PLATFORMS, type SocialPlatform } from "@chizpa/shared";
-import { Check, Loader2, Plus, RefreshCw } from "lucide-react";
+import {
+  destinationKindOf,
+  SOCIAL_PLATFORMS,
+  type SocialPlatform,
+} from "@chizpa/shared";
+import { ArrowLeftRight, Check, Loader2, Plus, RefreshCw } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -14,10 +18,10 @@ import {
   useAccountActions,
   useSocialAccounts,
 } from "../socials/use-socials";
+import { DESTINATION_COPY, DestinationPanel } from "./destination-panel";
 import { IntegrationRow } from "./integration-row";
 import { MetaAdsRow } from "./meta-ads-row";
 import { WebsiteIntegrations } from "./website-integrations";
-
 
 /**
  * Fila de una red social con conectar, reconectar o desconectar.
@@ -30,6 +34,7 @@ function SocialRow({
   disconnecting,
   onConnect,
   onDisconnect,
+  onChooseDestination,
 }: {
   platform: SocialPlatform;
   account: SocialAccountView | undefined;
@@ -37,6 +42,7 @@ function SocialRow({
   disconnecting: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
+  onChooseDestination: () => void;
 }) {
   const t = useTranslations("integrations");
   const name = t(`platforms.${platform}`);
@@ -86,9 +92,25 @@ function SocialRow({
       </IntegrationRow>
     );
   }
-  const handle = account.username
-    ? `@${account.username}`
-    : (account.displayName ?? "");
+  const kind = destinationKindOf(platform);
+  const copy = kind ? DESTINATION_COPY[kind] : null;
+  if (account.needsDestination && copy) {
+    return (
+      <IntegrationRow
+        icon={icon}
+        name={name}
+        status={t(`destination.${copy}.pending`)}
+        tone="warn"
+      >
+        <Button variant="outline" size="sm" onClick={onChooseDestination}>
+          {t("destination.choose")}
+        </Button>
+      </IntegrationRow>
+    );
+  }
+  const handle =
+    account.destination?.name ??
+    (account.username ? `@${account.username}` : (account.displayName ?? ""));
   return (
     <IntegrationRow
       icon={icon}
@@ -96,6 +118,16 @@ function SocialRow({
       status={`${t("connected")}${handle ? ` • ${handle}` : ""}`}
       tone="ok"
     >
+      {copy && !confirming ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t(`destination.${copy}.change`)}
+          onClick={onChooseDestination}
+        >
+          <ArrowLeftRight size={16} aria-hidden />
+        </Button>
+      ) : null}
       {confirming ? (
         <span className="flex items-center gap-1">
           <Button
@@ -130,9 +162,10 @@ function SocialRow({
 
 /**
  * Muestra el resultado del OAuth (`?connected=` o `?error=`) una sola vez y
- * limpia la URL.
+ * limpia la URL. Con `?select=` abre el selector de destino de esa cuenta.
+ * @param onSelect Recibe la cuenta a la que le falta el destino.
  */
-function useConnectResult() {
+function useConnectResult(onSelect: (accountId: string) => void) {
   const t = useTranslations("integrations");
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -142,6 +175,8 @@ function useConnectResult() {
     const error = searchParams.get("error");
     if (shown.current || (!connected && !error)) return;
     shown.current = true;
+    const select = searchParams.get("select");
+    if (select) onSelect(select);
     if (
       connected &&
       (SOCIAL_PLATFORMS as readonly string[]).includes(connected)
@@ -155,7 +190,7 @@ function useConnectResult() {
       toast.error(t(error === "denied" ? "deniedToast" : "failedToast"));
     }
     window.history.replaceState(null, "", pathname);
-  }, [searchParams, pathname, t]);
+  }, [searchParams, pathname, t, onSelect]);
 }
 
 /**
@@ -187,10 +222,13 @@ export function IntegrationsView() {
   const errorMessage = useErrorMessage();
   const accounts = useSocialAccounts(brand.id);
   const { connect, disconnect } = useAccountActions(brand.id);
-  useConnectResult();
+  const [choosingId, setChoosingId] = useState<string | null>(null);
+  useConnectResult(setChoosingId);
   const byPlatform = new Map(
     (accounts.data ?? []).map((account) => [account.platform, account]),
   );
+  const choosing =
+    accounts.data?.find((account) => account.id === choosingId) ?? null;
   const onError = (error: unknown) => toast.error(errorMessage(error));
 
   return (
@@ -218,6 +256,9 @@ export function IntegrationsView() {
               connecting={connect.isPending && connect.variables === platform}
               disconnecting={disconnect.isPending}
               onConnect={() => connect.mutate(platform, { onError })}
+              onChooseDestination={() =>
+                setChoosingId(byPlatform.get(platform)?.id ?? null)
+              }
               onDisconnect={() => {
                 const account = byPlatform.get(platform);
                 if (account)
@@ -241,6 +282,11 @@ export function IntegrationsView() {
           <WebsiteIntegrations />
         </Group>
       </div>
+      <DestinationPanel
+        brandId={brand.id}
+        account={choosing}
+        onClose={() => setChoosingId(null)}
+      />
     </div>
   );
 }

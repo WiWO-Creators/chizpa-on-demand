@@ -4,6 +4,36 @@ import { z } from "zod";
 export const SOCIAL_PLATFORMS = ["instagram", "facebook", "tiktok", "linkedin", "x", "youtube", "threads", "pinterest"] as const;
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
 
+/**
+ * Redes que, tras el OAuth, publican en un destino elegido: la página de
+ * Facebook, la organización de LinkedIn (o el perfil personal) o el tablero
+ * de Pinterest.
+ */
+export const SOCIAL_DESTINATION_KINDS = {
+  facebook: "facebook-page",
+  linkedin: "linkedin-organization",
+  pinterest: "pinterest-board",
+} as const satisfies Partial<Record<SocialPlatform, string>>;
+export type SocialDestinationKind = (typeof SOCIAL_DESTINATION_KINDS)[keyof typeof SOCIAL_DESTINATION_KINDS];
+
+/**
+ * Tipo de destino de una red, o `null` si publica en la propia cuenta.
+ * @param platform Red.
+ */
+export function destinationKindOf(platform: string): SocialDestinationKind | null {
+  return (SOCIAL_DESTINATION_KINDS as Record<string, SocialDestinationKind>)[platform] ?? null;
+}
+
+/** Destino de publicación de una cuenta (`detail`: usuario, categoría o descripción). */
+export interface SocialDestination {
+  id: string;
+  name: string;
+  detail: string | null;
+}
+
+/** Elección de destino; `null` vuelve al perfil personal (solo LinkedIn). */
+export const selectDestinationSchema = z.object({ destinationId: z.string().trim().min(1).max(200).nullable() });
+
 export const SOCIAL_POST_TYPES = ["feed", "reel", "story", "carousel"] as const;
 export type SocialPostType = (typeof SOCIAL_POST_TYPES)[number];
 

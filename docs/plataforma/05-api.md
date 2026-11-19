@@ -113,6 +113,7 @@ encolan trabajos (ver la API del agente).
 | `GET /api/integrations/{provider}/callback` | Callback de OAuth; redirige a `/integrations/{provider}/success|error` |
 | `POST /api/brands/{id}/integrations/wordpress/self-hosted` | URL, usuario, application password (se valida contra la REST API) |
 | `DELETE /api/integrations/{accountId}` | Desconectar |
+| `GET/PUT /api/brands/{id}/integrations/{accountId}/destination` | Segundo paso de Facebook, LinkedIn y Pinterest: lista páginas, organizaciones o tableros (`{kind, options, selectedId}`) y elige uno (`{destinationId}`; `null` = perfil personal de LinkedIn). El callback social vuelve con `?select={accountId}` si falta elegir |
 
 ### Créditos y billing
 | Método y ruta | Uso |

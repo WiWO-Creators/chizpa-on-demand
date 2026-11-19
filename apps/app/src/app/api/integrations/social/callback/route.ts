@@ -6,7 +6,11 @@ import { requireBrandAccess } from "@/lib/access";
 import { env } from "@/lib/env";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { socialProvider, verifyConnectState } from "@/lib/social";
+import {
+  settleDestination,
+  socialProvider,
+  verifyConnectState,
+} from "@/lib/social";
 
 /**
  * Vuelve a Integraciones con el resultado en la query.
@@ -55,8 +59,12 @@ export async function GET(req: NextRequest) {
       await upsertAdsConnection(db, brand.id, account);
       return backToIntegrations(brand.id, { connected: "meta_ads" }, "ads");
     }
-    await upsertSocialAccount(db, brand.id, account);
-    return backToIntegrations(brand.id, { connected: account.platform });
+    const row = await upsertSocialAccount(db, brand.id, account);
+    const pending = await settleDestination(row);
+    return backToIntegrations(brand.id, {
+      connected: account.platform,
+      ...(pending ? { select: row.id } : {}),
+    });
   } catch (error) {
     if (!(error instanceof AppError)) console.error(error);
     return backToIntegrations(brandId, { error: "failed" });

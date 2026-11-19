@@ -1460,6 +1460,39 @@
     },
     "metaAds": "Meta Ads",
     "openAds": "Abrir o gerenciador de Ads",
+    "destination": {
+      "choose": "Escolher",
+      "back": "Voltar",
+      "loading": "Carregando opções",
+      "loadingTitle": "Escolha onde publicar",
+      "loadError": "Não conseguimos carregar as opções desta conta.",
+      "retry": "Tentar de novo",
+      "personal": "Meu perfil pessoal",
+      "save": "Salvar",
+      "saved": "Pronto, vamos publicar em {name}",
+      "savedPersonal": "Pronto, vamos publicar no seu perfil pessoal",
+      "facebookPage": {
+        "title": "Escolha sua página do Facebook",
+        "subtitle": "Vamos publicar nesta página. Você pode trocá-la quando quiser.",
+        "pending": "Falta escolher a página",
+        "change": "Trocar a página do Facebook",
+        "empty": "Sua conta não administra nenhuma página. Crie uma no Facebook e conecte de novo."
+      },
+      "linkedinOrganization": {
+        "title": "Onde publicamos no LinkedIn?",
+        "subtitle": "No seu perfil pessoal ou em uma página de empresa que você administra.",
+        "pending": "Falta escolher onde publicar",
+        "change": "Trocar onde publicamos no LinkedIn",
+        "empty": "Não encontramos páginas de empresa que você administra."
+      },
+      "pinterestBoard": {
+        "title": "Escolha uma pasta do Pinterest",
+        "subtitle": "Os pins serão salvos nesta pasta.",
+        "pending": "Falta escolher a pasta",
+        "change": "Trocar a pasta do Pinterest",
+        "empty": "Sua conta não tem pastas. Crie uma no Pinterest e tente de novo."
+      }
+    },
     "website": {
       "wordpress": {
         "name": "WordPress",

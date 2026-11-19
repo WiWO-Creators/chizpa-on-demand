@@ -1,8 +1,8 @@
 /** Cuentas sociales conectadas de una marca (espejo local de Zernio). */
 import { type Database, schema } from "@chizpa/db";
 import type { SocialAccount } from "@chizpa/integrations";
-import { AppError, SOCIAL_PLATFORMS, type SocialPlatform } from "@chizpa/shared";
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { AppError, SOCIAL_PLATFORMS, type SocialDestination, type SocialPlatform } from "@chizpa/shared";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type BrandNotice, notifyBrands } from "./notifications";
 import type { IntegrationAccountRow } from "./social-posts";
 
@@ -40,9 +40,42 @@ export async function upsertSocialAccount(db: Database, brandId: string, account
   const [row] = await db
     .insert(integrationAccounts)
     .values({ brandId, provider: account.platform as SocialPlatform, externalAccountId: account.id, ...values })
-    .onConflictDoUpdate({ target: [integrationAccounts.brandId, integrationAccounts.provider, integrationAccounts.externalAccountId], set: values })
+    // Al reconectar se conserva el destino elegido (página, organización o tablero).
+    .onConflictDoUpdate({
+      target: [integrationAccounts.brandId, integrationAccounts.provider, integrationAccounts.externalAccountId],
+      set: { ...values, settings: sql`${integrationAccounts.settings} || ${JSON.stringify(values.settings)}::jsonb` },
+    })
     .returning();
   return row!;
+}
+
+/**
+ * Destino de publicación guardado en la cuenta, si lo hay.
+ * @param account Cuenta.
+ */
+export function accountDestination(account: Pick<IntegrationAccountRow, "settings">): SocialDestination | null {
+  const value = account.settings.destination as Partial<SocialDestination> | null | undefined;
+  if (!value || typeof value.id !== "string" || typeof value.name !== "string") return null;
+  return { id: value.id, name: value.name, detail: typeof value.detail === "string" ? value.detail : null };
+}
+
+/**
+ * Guarda el destino elegido en la cuenta.
+ * @param db Conexión.
+ * @param accountId Cuenta propia.
+ * @param destination Destino, o `null` para el perfil personal.
+ */
+export async function setAccountDestination(db: Database, accountId: string, destination: SocialDestination | null): Promise<IntegrationAccountRow> {
+  const [row] = await db
+    .update(integrationAccounts)
+    .set({
+      settings: sql`${integrationAccounts.settings} || ${JSON.stringify({ destination })}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(eq(integrationAccounts.id, accountId))
+    .returning();
+  if (!row) throw new AppError("NOT_FOUND", "Cuenta no encontrada.");
+  return row;
 }
 
 /**

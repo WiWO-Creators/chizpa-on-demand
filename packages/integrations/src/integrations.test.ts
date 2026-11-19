@@ -88,4 +88,38 @@ describe("proveedor social", () => {
     await expect(provider.disconnect("acc1")).resolves.toBeUndefined();
     await expect(provider.createProfile("Marca", "b1")).rejects.toThrow("not found");
   });
+
+  it("Zernio lista y elige la página, la organización o el tablero", async () => {
+    const replies: Record<string, unknown> = {
+      "GET /api/v1/accounts/a1/facebook-page": { pages: [{ id: "p1", name: "Café", username: "cafe" }, { id: "p2", name: "Tienda", category: "Tienda" }], selectedPageId: "p2" },
+      "GET /api/v1/accounts/a1/linkedin-organizations": { organizations: [{ id: "o1", localizedName: "Café SpA", vanityName: "cafe-spa" }] },
+      "GET /api/v1/accounts/a1/pinterest-boards": { boards: [{ id: "b1", name: "Ideas", description: "" }] },
+    };
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => Response.json(replies[`${init.method} ${new URL(url).pathname}`] ?? { message: "ok" }));
+    const provider = createZernioProvider({ apiKey: "k", baseUrl: "https://z.test/api", timeoutMs: 1_000, fetch: fetchMock as unknown as typeof fetch });
+
+    await expect(provider.listDestinations("a1", "facebook-page")).resolves.toEqual({
+      options: [
+        { id: "p1", name: "Café", detail: "@cafe" },
+        { id: "p2", name: "Tienda", detail: "Tienda" },
+      ],
+      selectedId: "p2",
+    });
+    await expect(provider.listDestinations("a1", "linkedin-organization")).resolves.toEqual({
+      options: [{ id: "o1", name: "Café SpA", detail: "cafe-spa" }],
+      selectedId: null,
+    });
+    await expect(provider.listDestinations("a1", "pinterest-board")).resolves.toEqual({ options: [{ id: "b1", name: "Ideas", detail: null }], selectedId: null });
+
+    await provider.selectDestination("a1", "facebook-page", { id: "p1", name: "Café", detail: null });
+    await provider.selectDestination("a1", "linkedin-organization", null);
+    await provider.selectDestination("a1", "pinterest-board", { id: "b1", name: "Ideas", detail: null });
+    const puts = fetchMock.mock.calls.filter(([, init]) => init.method === "PUT").map(([url, init]) => [new URL(url).pathname, JSON.parse(String(init.body))]);
+    expect(puts).toEqual([
+      ["/api/v1/accounts/a1/facebook-page", { selectedPageId: "p1" }],
+      ["/api/v1/accounts/a1/linkedin-organization", { accountType: "personal" }],
+      ["/api/v1/accounts/a1/pinterest-boards", { defaultBoardId: "b1", defaultBoardName: "Ideas" }],
+    ]);
+    await expect(provider.selectDestination("a1", "facebook-page", null)).rejects.toThrow("Falta el destino.");
+  });
 });

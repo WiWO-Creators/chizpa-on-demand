@@ -1,5 +1,7 @@
 "use client";
 import type {
+  SocialDestination,
+  SocialDestinationKind,
   SocialPlatform,
   SocialPostAction,
   UpdateSocialPostInput,
@@ -132,4 +134,48 @@ export function useAccountActions(brandId: string) {
     },
   });
   return { connect, disconnect };
+}
+
+/** Destinos de una cuenta tal como los devuelve la API. */
+export interface DestinationList {
+  kind: SocialDestinationKind;
+  options: SocialDestination[];
+  selectedId: string | null;
+}
+
+/**
+ * Páginas, organizaciones o tableros de una cuenta; solo consulta con cuenta.
+ * @param brandId Marca.
+ * @param accountId Cuenta abierta en el selector, o `null`.
+ */
+export function useDestinations(brandId: string, accountId: string | null) {
+  return useQuery({
+    queryKey: ["social-destinations", brandId, accountId],
+    queryFn: () =>
+      apiFetch<DestinationList>(
+        `/api/brands/${brandId}/integrations/${accountId}/destination`,
+      ),
+    enabled: accountId !== null,
+  });
+}
+
+/**
+ * Elige el destino de una cuenta y refresca la lista de cuentas.
+ * @param brandId Marca.
+ */
+export function useChooseDestination(brandId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { accountId: string; destinationId: string | null }) =>
+      apiFetch<{ account: SocialAccountView }>(
+        `/api/brands/${brandId}/integrations/${input.accountId}/destination`,
+        { method: "PUT", json: { destinationId: input.destinationId } },
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: accountsKey(brandId) });
+      void client.invalidateQueries({
+        queryKey: ["social-destinations", brandId],
+      });
+    },
+  });
 }

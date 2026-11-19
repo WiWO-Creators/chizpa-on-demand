@@ -1451,6 +1451,39 @@
     },
     "metaAds": "Meta Ads",
     "openAds": "Open Ads manager",
+    "destination": {
+      "choose": "Choose",
+      "back": "Back",
+      "loading": "Loading options",
+      "loadingTitle": "Choose where to post",
+      "loadError": "We couldn't load the options for this account.",
+      "retry": "Retry",
+      "personal": "My personal profile",
+      "save": "Save",
+      "saved": "Done, we'll post to {name}",
+      "savedPersonal": "Done, we'll post to your personal profile",
+      "facebookPage": {
+        "title": "Choose your Facebook page",
+        "subtitle": "We'll post to this page. You can change it anytime.",
+        "pending": "Choose a page",
+        "change": "Change Facebook page",
+        "empty": "Your account doesn't manage any pages. Create one on Facebook and reconnect."
+      },
+      "linkedinOrganization": {
+        "title": "Where should we post on LinkedIn?",
+        "subtitle": "On your personal profile or on a company page you manage.",
+        "pending": "Choose where to post",
+        "change": "Change where we post on LinkedIn",
+        "empty": "We couldn't find company pages you manage."
+      },
+      "pinterestBoard": {
+        "title": "Choose a Pinterest board",
+        "subtitle": "Pins will be saved to this board.",
+        "pending": "Choose a board",
+        "change": "Change Pinterest board",
+        "empty": "Your account has no boards. Create one on Pinterest and try again."
+      }
+    },
     "website": {
       "wordpress": {
         "name": "WordPress",

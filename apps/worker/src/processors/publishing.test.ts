@@ -5,7 +5,7 @@
 import { aiConfig } from "@chizpa/ai";
 import { createDb, schema, type Database } from "@chizpa/db";
 import { createFakeAdLibrary, createFakeAdsProvider, createFakeSocialProvider, SocialProviderError, type SocialProvider } from "@chizpa/integrations";
-import { approvePost, createSocialPost, upsertSocialAccount } from "@chizpa/publishing";
+import { approvePost, createSocialPost, setAccountDestination, upsertSocialAccount } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { eq } from "drizzle-orm";
@@ -26,9 +26,9 @@ describe.skipIf(!dbUrl)("publicación social", () => {
   const teamId = crypto.randomUUID();
 
   /** Post aprobado para dentro de una hora. */
-  async function scheduledPost(caption: string): Promise<string> {
+  async function scheduledPost(caption: string, platform: "instagram" | "pinterest" = "instagram"): Promise<string> {
     const post = await createSocialPost(db, brandId, {
-      platform: "instagram",
+      platform,
       postType: "feed",
       caption,
       scheduledAt: new Date(Date.now() + HOUR).toISOString(),
@@ -83,6 +83,20 @@ describe.skipIf(!dbUrl)("publicación social", () => {
       expect.objectContaining({ accountId: "ext-ig-pub", caption: "Listo", media: [{ type: "image", url: "https://cdn.test/brands/x/a.png" }] }),
     );
     publish.mockRestore();
+  });
+
+  it("Pinterest sin tablero falla con un aviso y con tablero publica", async () => {
+    const account = await upsertSocialAccount(db, brandId, { id: "ext-pin-pub", platform: "pinterest", username: "pin", displayName: null, avatarUrl: null, active: true });
+    const blocked = await scheduledPost("Sin tablero", "pinterest");
+    await processPublishing(deps, { task: "social" }, new Date(Date.now() + 2 * HOUR));
+    expect(await postRow(blocked)).toMatchObject({ status: "failed", error: expect.stringMatching(/tablero de Pinterest/) });
+
+    await setAccountDestination(db, account.id, { id: "fake-board-1", name: "Inspiración", detail: null });
+    // Reconectar conserva el tablero elegido.
+    await upsertSocialAccount(db, brandId, { id: "ext-pin-pub", platform: "pinterest", username: "pin2", displayName: null, avatarUrl: null, active: true });
+    const ready = await scheduledPost("Con tablero", "pinterest");
+    await processPublishing(deps, { task: "social" }, new Date(Date.now() + 2 * HOUR));
+    expect((await postRow(ready)).status).toBe("published");
   });
 
   it("un token revocado deja el post fallido y la cuenta vencida", async () => {

@@ -3,7 +3,7 @@
  * pruebas, un proveedor falso que nunca contacta redes reales.
  */
 import { randomUUID } from "node:crypto";
-import type { SocialPlatform } from "@chizpa/shared";
+import type { SocialDestination, SocialDestinationKind, SocialPlatform } from "@chizpa/shared";
 import { verifyHmac } from "./crypto";
 
 /** Nombre de Zernio para la conexión de Meta Ads. */
@@ -55,8 +55,18 @@ export interface PostAnalytics {
   metrics: Record<string, number>;
 }
 
+/** Destinos disponibles de una cuenta y el elegido en el proveedor (si lo informa). */
+export interface DestinationOptions {
+  options: SocialDestination[];
+  selectedId: string | null;
+}
+
 export interface SocialProvider {
   readonly name: "zernio" | "fake";
+  /** Páginas, organizaciones o tableros a los que puede publicar la cuenta. */
+  listDestinations(accountId: string, kind: SocialDestinationKind): Promise<DestinationOptions>;
+  /** Elige el destino; `null` vuelve al perfil personal de LinkedIn. */
+  selectDestination(accountId: string, kind: SocialDestinationKind, destination: SocialDestination | null): Promise<void>;
   /** Crea el perfil del proveedor que agrupa las cuentas de una marca. */
   createProfile(name: string, externalId: string): Promise<string>;
   /** URL de OAuth para conectar una red o Meta Ads; vuelve a `redirectUrl` con `accountId`. */
@@ -94,6 +104,26 @@ interface ZernioAccount {
   displayName?: string;
   profilePicture?: string;
   isActive?: boolean;
+}
+
+interface ZernioFacebookPage {
+  id: string;
+  name: string;
+  username?: string;
+  category?: string;
+}
+
+interface ZernioLinkedInOrganization {
+  id: string;
+  name?: string;
+  localizedName?: string;
+  vanityName?: string;
+}
+
+interface ZernioPinterestBoard {
+  id: string;
+  name: string;
+  description?: string;
 }
 
 interface ZernioAnalyticsPost {
@@ -142,6 +172,25 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
       const { authUrl } = await call<{ authUrl: string }>("GET", `/v1/connect/${platform}?${query}`);
       return authUrl;
     },
+    listDestinations(accountId, kind) {
+      return zernioDestinations(call, `/v1/accounts/${encodeURIComponent(accountId)}`, kind);
+    },
+    async selectDestination(accountId, kind, destination) {
+      const path = `/v1/accounts/${encodeURIComponent(accountId)}`;
+      if (kind === "linkedin-organization") {
+        await call(
+          "PUT",
+          `${path}/linkedin-organization`,
+          destination
+            ? { accountType: "organization", selectedOrganization: { id: destination.id, name: destination.name } }
+            : { accountType: "personal" },
+        );
+        return;
+      }
+      if (!destination) throw new SocialProviderError("Falta el destino.", 400);
+      if (kind === "facebook-page") await call("PUT", `${path}/facebook-page`, { selectedPageId: destination.id });
+      else await call("PUT", `${path}/pinterest-boards`, { defaultBoardId: destination.id, defaultBoardName: destination.name });
+    },
     async getAccount(profileId, accountId) {
       const { accounts } = await call<{ accounts: ZernioAccount[] }>("GET", `/v1/accounts?${new URLSearchParams({ profileId })}`);
       const account = accounts.find((entry) => entry._id === accountId);
@@ -183,6 +232,50 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
     },
   };
 }
+
+type ZernioCall = <T>(method: string, path: string, body?: unknown) => Promise<T>;
+
+/**
+ * Lee los destinos de una cuenta de Zernio según su tipo.
+ * @param call Cliente autenticado.
+ * @param path Ruta de la cuenta (`/v1/accounts/{id}`).
+ * @param kind Página, organización o tablero.
+ * @returns Opciones y el destino elegido si Zernio lo informa.
+ */
+async function zernioDestinations(call: ZernioCall, path: string, kind: SocialDestinationKind): Promise<DestinationOptions> {
+  if (kind === "facebook-page") {
+    const { pages, selectedPageId } = await call<{ pages?: ZernioFacebookPage[]; selectedPageId?: string | null }>("GET", `${path}/facebook-page`);
+    return {
+      options: (pages ?? []).map((page) => ({ id: page.id, name: page.name, detail: page.username ? `@${page.username}` : (page.category ?? null) })),
+      selectedId: selectedPageId ?? null,
+    };
+  }
+  if (kind === "linkedin-organization") {
+    const { organizations } = await call<{ organizations?: ZernioLinkedInOrganization[] }>("GET", `${path}/linkedin-organizations`);
+    return {
+      options: (organizations ?? []).map((org) => ({ id: org.id, name: org.localizedName ?? org.name ?? org.vanityName ?? org.id, detail: org.vanityName ?? null })),
+      selectedId: null,
+    };
+  }
+  const { boards, defaultBoardId } = await call<{ boards?: ZernioPinterestBoard[]; defaultBoardId?: string | null }>("GET", `${path}/pinterest-boards`);
+  return {
+    options: (boards ?? []).map((board) => ({ id: board.id, name: board.name, detail: board.description || null })),
+    selectedId: defaultBoardId ?? null,
+  };
+}
+
+/** Destinos de demo del proveedor falso. */
+const FAKE_DESTINATIONS: Record<SocialDestinationKind, SocialDestination[]> = {
+  "facebook-page": [
+    { id: "fake-page-1", name: "Página principal", detail: "@pagina_demo" },
+    { id: "fake-page-2", name: "Página de la tienda", detail: "Tienda" },
+  ],
+  "linkedin-organization": [{ id: "fake-org-1", name: "Empresa demo", detail: "empresa-demo" }],
+  "pinterest-board": [
+    { id: "fake-board-1", name: "Inspiración", detail: null },
+    { id: "fake-board-2", name: "Productos", detail: "Catálogo de temporada" },
+  ],
+};
 
 /**
  * Traduce un post de analytics de Zernio, conservando solo métricas numéricas.
@@ -232,6 +325,13 @@ export function createFakeSocialProvider(): SocialProvider {
       const platform = /^fake-([a-z]+)-[0-9a-f]{8}$/.exec(accountId)?.[1];
       if (!platform) return null;
       return { id: accountId, platform, username: `demo_${platform}`, displayName: `Demo ${platform}`, avatarUrl: null, active: true };
+    },
+    async listDestinations(_accountId, kind) {
+      return { options: FAKE_DESTINATIONS[kind], selectedId: null };
+    },
+    async selectDestination(_accountId, kind, destination) {
+      if (!destination && kind !== "linkedin-organization") throw new SocialProviderError("Falta el destino.", 400);
+      if (destination && !FAKE_DESTINATIONS[kind].some((entry) => entry.id === destination.id)) throw new SocialProviderError("Destino desconocido.", 400);
     },
     async disconnect() {},
     async publish(request) {
