@@ -5,7 +5,15 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   // Los paquetes del monorepo se publican como TypeScript fuente.
-  transpilePackages: ["@chizpa/shared", "@chizpa/ui", "@chizpa/db", "@chizpa/credits", "@chizpa/brand"],
+  transpilePackages: [
+    "@chizpa/shared",
+    "@chizpa/ui",
+    "@chizpa/db",
+    "@chizpa/credits",
+    "@chizpa/brand",
+    "@chizpa/integrations",
+    "@chizpa/publishing",
+  ],
   // La media se sirve desde R2; Vercel no optimiza imágenes (costo).
   images: { unoptimized: true },
 };

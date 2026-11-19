@@ -7,7 +7,8 @@ import { ASPECT_RATIOS } from "@chizpa/ai";
 import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
-import { AppError, type AssetSnapshot, type ThreadItem } from "@chizpa/shared";
+import { connectedAccount, createSocialPost, listPostsInRange } from "@chizpa/publishing";
+import { AppError, type AssetSnapshot, calendarRangeSchema, createSocialPostSchema, isSchedulable, type ThreadItem } from "@chizpa/shared";
 import { appendItem, updateAssetInWidget } from "@chizpa/threads";
 import { tool, type ToolSet } from "ai";
 import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
@@ -226,6 +227,37 @@ export function createTools(ctx: TurnContext): ToolSet {
       description: "Escribe un artículo de blog optimizado para SEO a partir del pedido.",
       inputSchema: z.object({ request: z.string().min(3).max(4_000) }),
       execute: async ({ request }) => startGeneration(ctx, [{ assetType: "blog", operation: "blog_article", prompt: request }]),
+    }),
+    create_social_post: tool({
+      description:
+        "Crea un post en el calendario social para que el usuario lo revise y apruebe. No publica nada. Usa assets listos de la marca y una fecha futura con zona horaria (ISO 8601 con offset).",
+      inputSchema: createSocialPostSchema,
+      execute: async (input) => {
+        if (!isSchedulable(input.scheduledAt)) return { status: "invalid_date", message: "La fecha debe ser futura." };
+        try {
+          const post = await createSocialPost(db, ctx.brand.id, input, ctx.threadId);
+          const account = await connectedAccount(db, ctx.brand.id, input.platform);
+          return { status: "created", postId: post.id, reviewStatus: post.status, accountConnected: Boolean(account) };
+        } catch (error) {
+          if (error instanceof AppError) return { status: "error", message: error.message };
+          throw error;
+        }
+      },
+    }),
+    list_social_posts: tool({
+      description: "Lista los posts del calendario social en un rango de fechas (máximo 62 días).",
+      inputSchema: calendarRangeSchema,
+      execute: async ({ from, to }) => {
+        const rows = await listPostsInRange(db, ctx.brand.id, new Date(from), new Date(to));
+        return rows.map(({ post, account }) => ({
+          id: post.id,
+          platform: post.platform,
+          status: post.status,
+          scheduledAt: post.scheduledAt?.toISOString(),
+          caption: post.caption.slice(0, PROMPT_PREVIEW_CHARS),
+          account: account?.displayName ?? null,
+        }));
+      },
     }),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",

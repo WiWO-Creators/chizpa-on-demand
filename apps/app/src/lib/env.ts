@@ -25,6 +25,11 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: optional,
   S3_PUBLIC_URL: optional,
   CREDENTIALS_ENCRYPTION_KEY: optional,
+  /** `fake` en desarrollo: nunca contacta redes reales. */
+  SOCIAL_PROVIDER: z.enum(["fake", "zernio"]).default("fake"),
+  ZERNIO_API_KEY: optional,
+  ZERNIO_BASE_URL: optional,
+  ZERNIO_WEBHOOK_SECRET: optional,
 });
 
 export type Env = z.infer<typeof schema>;

@@ -16,6 +16,7 @@ const USAGE = {
 };
 const CHUNK_DELAY_MS = 15;
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+const ISO_DATE_PATTERN = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/;
 
 /** Texto del último mensaje del usuario. */
 function lastUserText(prompt: Prompt): string {
@@ -32,6 +33,12 @@ function lastUserText(prompt: Prompt): string {
 export function fakeToolChoice(text: string): { toolName: string; input: Record<string, unknown> } | null {
   const lower = text.toLowerCase();
   const count = Math.min(Number(/\b(\d{1,2})\b/.exec(lower)?.[1] ?? 1), 4);
+  const scheduledAt = ISO_DATE_PATTERN.exec(text)?.[0];
+  const assetIds = lower.match(UUID_PATTERN) ?? [];
+  if (/\b(programa|schedule)\b/.test(lower) && scheduledAt && assetIds.length > 0) {
+    const platform = /\b(facebook|tiktok|linkedin|threads|pinterest|youtube)\b/.exec(lower)?.[1] ?? "instagram";
+    return { toolName: "create_social_post", input: { platform, postType: "feed", caption: text.replace(UUID_PATTERN, "").trim(), scheduledAt, assetIds } };
+  }
   if (/\b(imagen|imágenes|image|images|foto|photo)/.test(lower)) {
     const ratio = /\b(1:1|4:5|9:16|16:9)\b/.exec(lower)?.[1] ?? (/historia|story/.test(lower) ? "9:16" : "1:1");
     const referenceAssetIds = (lower.match(UUID_PATTERN) ?? []).slice(0, 4);

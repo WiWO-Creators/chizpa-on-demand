@@ -16,6 +16,8 @@
     "@chizpa/brand": "*",
     "@chizpa/credits": "*",
     "@chizpa/db": "^0.1.0",
+    "@chizpa/integrations": "*",
+    "@chizpa/publishing": "*",
     "@chizpa/shared": "*",
     "@chizpa/storage": "^0.1.0",
     "@chizpa/ui": "*",

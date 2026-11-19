@@ -15,6 +15,7 @@
     "@chizpa/credits": "*",
     "@chizpa/db": "*",
     "@chizpa/jobs": "*",
+    "@chizpa/publishing": "*",
     "@chizpa/scrape": "*",
     "@chizpa/shared": "*",
     "@chizpa/storage": "*",

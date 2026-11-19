@@ -12,6 +12,7 @@ export const QUEUES = {
   maintenance: "maintenance",
   export: "export.zip",
   research: "brand.research",
+  publishing: "publishing.tick",
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -57,6 +58,15 @@ export interface JobData {
   maintenance: MaintenanceJob;
   "export.zip": ExportJob;
   "brand.research": ResearchJob;
+  "publishing.tick": PublishingJob;
+}
+
+/**
+ * Pasada periódica que publica lo vencido. El estado vive en Postgres (los
+ * posts `scheduled`), así reprogramar o cancelar no exige tocar colas.
+ */
+export interface PublishingJob {
+  task: "social";
 }
 
 /** Análisis del sitio de una marca para llenar su Brand DNA. */
@@ -83,6 +93,8 @@ export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
   // Se conserva un día para que el cliente lea el resultado.
   "export.zip": { attempts: 2, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: { age: 86_400 }, removeOnFail: { age: 86_400 } },
   "brand.research": { attempts: 2, backoff: { type: "exponential", delay: 10_000 }, removeOnComplete: 500, removeOnFail: 2_000 },
+  // Sin reintentos: la siguiente pasada retoma lo pendiente.
+  "publishing.tick": { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
 };
 
 /** Concurrencia global por cola en un proceso del worker. */
@@ -93,6 +105,7 @@ export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
   maintenance: 1,
   "export.zip": 2,
   "brand.research": 2,
+  "publishing.tick": 2,
 };
 
 /**
@@ -123,6 +136,7 @@ export function createQueues(connection: Redis) {
     maintenance: make(QUEUES.maintenance),
     export: make(QUEUES.export),
     research: make(QUEUES.research),
+    publishing: make(QUEUES.publishing),
   };
 }
 export type Queues = ReturnType<typeof createQueues>;

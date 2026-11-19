@@ -4,6 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb, schema, type Database } from "@chizpa/db";
+import { createFakeSocialProvider } from "@chizpa/integrations";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { UnrecoverableError } from "bullmq";
@@ -78,6 +79,7 @@ describe.skipIf(!url)("research de marca", () => {
       storage,
       ai: aiConfig({ AI_PROVIDER: "fake" }),
       fetcher: createSafeFetcher({ allowHosts: ["127.0.0.1"] }),
+      social: createFakeSocialProvider(),
       log: pino({ level: "silent" }),
     };
   });

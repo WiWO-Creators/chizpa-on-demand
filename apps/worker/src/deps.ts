@@ -2,6 +2,7 @@
 import type { AiConfig } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import type { Database } from "@chizpa/db";
+import type { SocialProvider } from "@chizpa/integrations";
 import { creditsChannel, progressChannel, type ProgressMessage } from "@chizpa/jobs";
 import type { SafeFetcher } from "@chizpa/scrape";
 import type { AssetSnapshot } from "@chizpa/shared";
@@ -18,6 +19,8 @@ export interface WorkerDeps {
   ai: AiConfig;
   /** Descargas de sitios externos (research), con protección SSRF. */
   fetcher: SafeFetcher;
+  /** Publicación en redes (Zernio o el falso de desarrollo). */
+  social: SocialProvider;
   log: Logger;
 }
 

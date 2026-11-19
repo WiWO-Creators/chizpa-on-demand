@@ -60,9 +60,11 @@ async function uploadFile(brandId: string, file: File): Promise<AssetView> {
     headers: { "Content-Type": file.type },
   });
   if (!sent.ok) throw new Error(`upload ${sent.status}`);
-  return apiFetch<AssetView>(`/api/uploads/${uploadId}/complete`, {
-    method: "POST",
-  });
+  const { asset } = await apiFetch<{ asset: AssetView }>(
+    `/api/uploads/${uploadId}/complete`,
+    { method: "POST" },
+  );
+  return asset;
 }
 
 /**

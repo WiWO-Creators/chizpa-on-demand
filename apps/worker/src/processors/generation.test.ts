@@ -5,6 +5,7 @@
 import { aiConfig } from "@chizpa/ai";
 import { balanceOf, grant, reconcile, reserve } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
+import { createFakeSocialProvider } from "@chizpa/integrations";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { WidgetPayload } from "@chizpa/shared";
 import type { Storage } from "@chizpa/storage";
@@ -61,7 +62,7 @@ describe.skipIf(!url)("generación en el worker", () => {
       remove: async (keys: string[]) => keys.forEach((key) => files.delete(key)),
     } satisfies Storage;
     const publisher = { publish: async (channel: string, message: string) => published.push(`${channel} ${message}`) } as unknown as Redis;
-    deps = { db, publisher, storage, ai: aiConfig({ AI_PROVIDER: "fake" }), fetcher: createSafeFetcher(), log: pino({ level: "silent" }) };
+    deps = { db, publisher, storage, ai: aiConfig({ AI_PROVIDER: "fake" }), fetcher: createSafeFetcher(), social: createFakeSocialProvider(), log: pino({ level: "silent" }) };
   });
 
   afterAll(async () => {

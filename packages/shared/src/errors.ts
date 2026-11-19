@@ -8,6 +8,10 @@ export const errorCodes = {
   CREDITS_INSUFFICIENT: 402,
   QUOTA_EXCEEDED: 403,
   RATE_LIMITED: 429,
+  /** Falta conectar la cuenta donde se publicaría. */
+  ACCOUNT_REQUIRED: 409,
+  /** La fecha elegida ya pasó o está demasiado cerca. */
+  SCHEDULE_IN_PAST: 422,
   PROVIDER_FAILED: 502,
   INTERNAL: 500,
 } as const;

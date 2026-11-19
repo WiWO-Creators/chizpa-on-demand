@@ -1,11 +1,23 @@
 "use client";
-import { AppError, type AgentEvent, type StructuredInput, type ThreadItem, type ThreadSummary } from "@chizpa/shared";
+import {
+  AppError,
+  type AgentEvent,
+  type StructuredInput,
+  type ThreadItem,
+  type ThreadSummary,
+} from "@chizpa/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { agentFetch, agentStream } from "@/lib/agent/client";
-import { applyEvent, emptyThreadState, loadedThreadState, needsLiveUpdates, type ThreadState } from "@/lib/agent/thread-state";
+import {
+  applyEvent,
+  emptyThreadState,
+  loadedThreadState,
+  needsLiveUpdates,
+  type ThreadState,
+} from "@/lib/agent/thread-state";
 
 /** Reintentos seguidos de reconexión sin recibir eventos. */
 const MAX_RESUME_ATTEMPTS = 5;
@@ -33,7 +45,10 @@ const threadsKey = (brandId: string) => ["agent-threads", brandId] as const;
  * @param brandId Marca del workspace.
  * @param onCredits Recibe el saldo cuando el agente lo informa.
  */
-export function useAgentChat(brandId: string, onCredits: (credits: { available: number; reserved: number }) => void): AgentChat {
+export function useAgentChat(
+  brandId: string,
+  onCredits: (credits: { available: number; reserved: number }) => void,
+): AgentChat {
   const t = useTranslations("errors");
   const queryClient = useQueryClient();
   const [threadId, setThreadId] = useState<string | null>(null);
@@ -64,28 +79,40 @@ export function useAgentChat(brandId: string, onCredits: (credits: { available: 
   const handleEvent = useCallback(
     (event: AgentEvent) => {
       attemptsRef.current = 0;
-      if (event.event === "credits.updated") return onCreditsRef.current(event.data);
+      if (event.event === "credits.updated")
+        return onCreditsRef.current(event.data);
       if (event.event === "thread.created") {
         setThreadId(event.data.thread.id);
         void queryClient.invalidateQueries({ queryKey: threadsKey(brandId) });
       }
-      if (event.event === "done") void queryClient.invalidateQueries({ queryKey: threadsKey(brandId) });
+      if (event.event === "done") {
+        void queryClient.invalidateQueries({ queryKey: threadsKey(brandId) });
+        // El agente puede haber creado o cambiado posts del calendario.
+        void queryClient.invalidateQueries({
+          queryKey: ["social-posts", brandId],
+        });
+      }
       replace(applyEvent(stateRef.current, event));
     },
     [brandId, queryClient, replace],
   );
 
-  const runStreamRef = useRef<(path: string, body: unknown) => Promise<void>>(async () => undefined);
+  const runStreamRef = useRef<(path: string, body: unknown) => Promise<void>>(
+    async () => undefined,
+  );
 
   /** Si el stream se cortó con trabajo pendiente, reconecta con backoff. */
   const scheduleResume = useCallback((previous: AbortController) => {
     const id = stateRef.current.thread?.id;
-    if (previous.signal.aborted || !id || !needsLiveUpdates(stateRef.current)) return;
+    if (previous.signal.aborted || !id || !needsLiveUpdates(stateRef.current))
+      return;
     if (attemptsRef.current >= MAX_RESUME_ATTEMPTS) return;
     attemptsRef.current += 1;
     setTimeout(() => {
       if (streamRef.current || stateRef.current.thread?.id !== id) return;
-      void runStreamRef.current(`/v1/threads/${id}/resume`, { afterSeq: stateRef.current.lastSeq });
+      void runStreamRef.current(`/v1/threads/${id}/resume`, {
+        afterSeq: stateRef.current.lastSeq,
+      });
     }, RESUME_BACKOFF_MS * attemptsRef.current);
   }, []);
 
@@ -119,7 +146,11 @@ export function useAgentChat(brandId: string, onCredits: (credits: { available: 
 
   const threadsQuery = useQuery({
     queryKey: threadsKey(brandId),
-    queryFn: () => agentFetch<{ threads: ThreadSummary[] }>(brandId, `/v1/brands/${brandId}/threads`).then((data) => data.threads),
+    queryFn: () =>
+      agentFetch<{ threads: ThreadSummary[] }>(
+        brandId,
+        `/v1/brands/${brandId}/threads`,
+      ).then((data) => data.threads),
     staleTime: 30_000,
   });
 
@@ -130,11 +161,17 @@ export function useAgentChat(brandId: string, onCredits: (credits: { available: 
       replace(emptyThreadState);
       setLoading(true);
       try {
-        const data = await agentFetch<{ thread: ThreadSummary; items: ThreadItem[] }>(brandId, `/v1/threads/${id}/items`);
+        const data = await agentFetch<{
+          thread: ThreadSummary;
+          items: ThreadItem[];
+        }>(brandId, `/v1/threads/${id}/items`);
         const loaded = loadedThreadState(data.thread, data.items);
         replace(loaded);
         attemptsRef.current = 0;
-        if (needsLiveUpdates(loaded)) void runStream(`/v1/threads/${id}/resume`, { afterSeq: loaded.lastSeq });
+        if (needsLiveUpdates(loaded))
+          void runStream(`/v1/threads/${id}/resume`, {
+            afterSeq: loaded.lastSeq,
+          });
       } catch (error) {
         notifyError(error);
       } finally {
@@ -154,9 +191,17 @@ export function useAgentChat(brandId: string, onCredits: (credits: { available: 
   useEffect(() => {
     const onVisible = () => {
       const id = stateRef.current.thread?.id;
-      if (document.visibilityState !== "visible" || streamRef.current || !id || !needsLiveUpdates(stateRef.current)) return;
+      if (
+        document.visibilityState !== "visible" ||
+        streamRef.current ||
+        !id ||
+        !needsLiveUpdates(stateRef.current)
+      )
+        return;
       attemptsRef.current = 0;
-      void runStream(`/v1/threads/${id}/resume`, { afterSeq: stateRef.current.lastSeq });
+      void runStream(`/v1/threads/${id}/resume`, {
+        afterSeq: stateRef.current.lastSeq,
+      });
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -169,8 +214,12 @@ export function useAgentChat(brandId: string, onCredits: (credits: { available: 
       const body = { text, quotedText, attachments: [] };
       const id = stateRef.current.thread?.id;
       replace({ ...stateRef.current, running: true, error: null });
-      void runStream(id ? `/v1/threads/${id}/messages` : `/v1/brands/${brandId}/threads`, body).then(() => {
-        if (!streamRef.current) replace({ ...stateRef.current, running: false });
+      void runStream(
+        id ? `/v1/threads/${id}/messages` : `/v1/brands/${brandId}/threads`,
+        body,
+      ).then(() => {
+        if (!streamRef.current)
+          replace({ ...stateRef.current, running: false });
       });
     },
     [brandId, replace, runStream],
@@ -190,13 +239,20 @@ export function useAgentChat(brandId: string, onCredits: (credits: { available: 
     const id = stateRef.current.thread?.id;
     if (!id) return;
     replace({ ...stateRef.current, running: true });
-    void runStream(`/v1/threads/${id}/actions`, { itemId: stateRef.current.items.at(-1)?.id ?? id, type: "chizpa.continue_stopped_response", payload: {} });
+    void runStream(`/v1/threads/${id}/actions`, {
+      itemId: stateRef.current.items.at(-1)?.id ?? id,
+      type: "chizpa.continue_stopped_response",
+      payload: {},
+    });
   }, [replace, runStream]);
 
   const stop = useCallback(() => {
     const id = stateRef.current.thread?.id;
     if (!id) return;
-    void agentFetch(brandId, `/v1/threads/${id}/stop`, { method: "POST", body: "{}" }).catch(notifyError);
+    void agentFetch(brandId, `/v1/threads/${id}/stop`, {
+      method: "POST",
+      body: "{}",
+    }).catch(notifyError);
   }, [brandId, notifyError]);
 
   return {

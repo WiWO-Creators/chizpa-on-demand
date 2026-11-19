@@ -4,11 +4,13 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
+import { socialProviderFromEnv } from "@chizpa/integrations";
 import {
   createQueues,
   type ExportJob,
   type ImageJob,
   type MaintenanceJob,
+  type PublishingJob,
   QUEUE_CONCURRENCY,
   QUEUES,
   redisConnection,
@@ -25,6 +27,7 @@ import { processExport } from "./processors/export";
 import { failGeneration, type GenerationJob } from "./processors/generation";
 import { processImage } from "./processors/image";
 import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenance";
+import { processPublishing, PUBLISHING_SCHEDULE } from "./processors/publishing";
 import { failResearch, processResearch } from "./processors/research";
 import { processText } from "./processors/text";
 
@@ -62,6 +65,7 @@ async function main(): Promise<void> {
     }),
     ai: aiConfig(),
     fetcher: createSafeFetcher(),
+    social: socialProviderFromEnv(),
     log,
   };
   await deps.storage.ensureBucket();
@@ -101,13 +105,24 @@ async function main(): Promise<void> {
       },
       { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.research] },
     ),
+    new Worker<PublishingJob>(
+      QUEUES.publishing,
+      async (job) => {
+        const processed = await processPublishing(deps, job.data);
+        if (processed > 0) log.info({ task: job.data.task, processed }, "publicación");
+      },
+      { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.publishing] },
+    ),
   ];
 
   const queues = createQueues(connection);
   for (const [task, pattern] of Object.entries(MAINTENANCE_SCHEDULE)) {
     await queues.maintenance.upsertJobScheduler(task, { pattern }, { name: task, data: { task: task as MaintenanceJob["task"] } });
   }
-  log.info({ ai: deps.ai.fake ? "fake" : "real" }, "worker listo");
+  for (const [task, pattern] of Object.entries(PUBLISHING_SCHEDULE)) {
+    await queues.publishing.upsertJobScheduler(`publishing-${task}`, { pattern }, { name: task, data: { task: task as PublishingJob["task"] } });
+  }
+  log.info({ ai: deps.ai.fake ? "fake" : "real", social: deps.social.name }, "worker listo");
 
   const shutdown = async (signal: string) => {
     log.info({ signal }, "apagando worker");

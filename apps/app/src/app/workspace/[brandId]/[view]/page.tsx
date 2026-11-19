@@ -5,7 +5,9 @@ import { type WorkspaceView, workspaceViews } from "@chizpa/shared";
 import { BrandDnaPage } from "@/components/workspace/brand/brand-dna-view";
 import { CompetitorsPage } from "@/components/workspace/brand/competitors-view";
 import { ProductsPage } from "@/components/workspace/brand/products-view";
+import { IntegrationsView } from "@/components/workspace/integrations/integrations-view";
 import { LibraryView } from "@/components/workspace/library/library-view";
+import { SocialsView } from "@/components/workspace/socials/socials-view";
 import { brandDnaView } from "@/lib/brand-dna";
 
 /**
@@ -23,6 +25,13 @@ export default async function WorkspaceViewPage({
     return (
       <Suspense>
         <LibraryView />
+      </Suspense>
+    );
+  }
+  if (view === "socials" || view === "integrations") {
+    return (
+      <Suspense>
+        {view === "socials" ? <SocialsView /> : <IntegrationsView />}
       </Suspense>
     );
   }
