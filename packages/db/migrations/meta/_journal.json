@@ -71,6 +71,13 @@
       "when": 1795067388062,
       "tag": "0009_staff_rol",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795102510612,
+      "tag": "0010_seo_formato",
+      "breakpoints": true
     }
   ]
 }

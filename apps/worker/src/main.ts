@@ -33,7 +33,7 @@ import { processImage } from "./processors/image";
 import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenance";
 import { processPublishing, PUBLISHING_SCHEDULE } from "./processors/publishing";
 import { failResearch, processResearch } from "./processors/research";
-import { processText } from "./processors/text";
+import { failSeoWriting, processText } from "./processors/text";
 import { processVideo } from "./processors/video";
 
 /**
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
       withFailure(deps, (data, signal) => processImage(deps, data, signal), (data) => finishCarouselSlide(deps, data)),
       { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.image] },
     ),
-    new Worker<TextJob>(QUEUES.text, withFailure(deps, (data, signal) => processText(deps, data, signal)), {
+    new Worker<TextJob>(QUEUES.text, withFailure(deps, (data, signal) => processText(deps, data, signal), (data) => failSeoWriting(deps, data)), {
       connection,
       concurrency: QUEUE_CONCURRENCY[QUEUES.text],
     }),

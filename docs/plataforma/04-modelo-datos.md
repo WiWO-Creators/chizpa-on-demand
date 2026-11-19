@@ -78,7 +78,8 @@ más de 30 días (borra objetos de R2 y filas). "Empty Trash" purga ya [holo].
 | `integration_accounts` | `brand_id`, `provider` (`instagram`, `facebook`, `tiktok`, `linkedin`, `x`, `youtube`, `threads`, `pinterest`, `meta_ads`, `wordpress`, `shopify`, `webhook`, `custom`), `external_account_id`, `display_name`, `avatar_url`, `status` (`connected`, `expired`, `error`, `disconnected`), `settings jsonb`, `credentials_ref`, `token_expires_at` |
 | `social_posts` | `brand_id`, `account_id`, `platform`, `post_type` (`feed`, `reel`, `story`, `carousel`), `caption`, `status` (`draft`, `needs_review`, `scheduled`, `publishing`, `published`, `failed`, `partial`), `scheduled_at`, `published_at`, `external_post_id`, `error` |
 | `social_post_assets` | `post_id`, `asset_id`, `position` |
-| `seo_articles` | `brand_id`, `blog_asset_id`, `status` (`outline`, `draft`, `approved`, `scheduled`, `published`, `failed`), `scheduled_at`, `connection_id`, `live_url` |
+| `seo_articles` | `brand_id`, `blog_asset_id`, `topic`, `keyword`, `format` (`listicle`, `how_to`, `comparison`, `best_of`, `case_study`, `beginner`, `faq`, `alternatives`), `status` (`idea`, `writing`, `outline`, `draft`, `approved`, `scheduled`, `publishing`, `published`, `failed`), `scheduled_at`, `live_url`, `error` |
+| `seo_plans` | `brand_id` (PK), `posts_per_week` (1–7), `playbook`, `topics` (temas ya propuestos, para no repetir) |
 | `seo_connections` | `brand_id`, `provider` (`wordpress`, `shopify`, `webhook`, `custom`), `config jsonb`, `secret_ref`, `can_auto_publish` |
 | `scheduled_tasks` | `brand_id`, `created_by`, `name`, `prompt`, `cron_expression` (5 campos), `timezone`, `status` (`active`, `paused`), `revision`, `next_run_at`, `last_run_at`, `template_id` |
 | `scheduled_task_runs` | `task_id`, `thread_id`, `status`, `started_at`, `finished_at`, `error` |

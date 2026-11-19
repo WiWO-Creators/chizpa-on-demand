@@ -1,4 +1,4 @@
-import { deleteArticle, getArticle, rescheduleArticle } from "@chizpa/publishing";
+import { deleteArticle, getArticle, updateArticle } from "@chizpa/publishing";
 import { AppError, updateSeoArticleSchema } from "@chizpa/shared";
 import { isUuid, requireBrandAccess } from "@/lib/access";
 import { authed, parseBody } from "@/lib/api";
@@ -28,13 +28,13 @@ export const GET = authed<Params>(async ({ params, session }) => {
   };
 });
 
-/** Cambia la fecha del artículo. */
+/** Edita la fecha, la idea o el borrador del artículo. */
 export const PATCH = authed<Params>(async ({ req, params, session }) => {
   const brandId = await authorize(session.user.id, params);
-  const { scheduledAt } = await parseBody(req, updateSeoArticleSchema);
+  const input = await parseBody(req, updateSeoArticleSchema);
   return {
     article: await toArticleView(
-      await rescheduleArticle(db, brandId, params.articleId, scheduledAt),
+      await updateArticle(db, brandId, params.articleId, input),
     ),
   };
 });

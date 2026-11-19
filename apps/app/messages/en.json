@@ -905,11 +905,35 @@
     "title": "SEO Calendar",
     "create": "Create blog posts",
     "loading": "Loading articles",
-    "createRequest": "Help me plan and write blog articles for my website.",
+    "setupAction": "Set up your blog calendar",
     "addRequest": "Write a blog article to publish on {date}.",
     "openArticle": "Open article “{title}” ({status})",
+    "formats": {
+      "listicle": "Listicle",
+      "how_to": "How-to guide",
+      "comparison": "Comparison",
+      "best_of": "Best of",
+      "case_study": "Case study",
+      "beginner": "Beginner's guide",
+      "faq": "FAQ",
+      "alternatives": "Alternatives"
+    },
+    "wizard": {
+      "title": "Set up your blog calendar",
+      "close": "Close",
+      "stepSubtitle": "Chizpita will research keywords and propose blog post ideas for the next two weeks.",
+      "frequencyLabel": "Blog posts per week",
+      "ideasCount": "{count, plural, one {# idea} other {# ideas}} on your calendar",
+      "createIdeas": "Create ideas →",
+      "buildingSubtitle": "Finding keywords for the rest of this week and next week, matched to your brand.",
+      "readingDna": "Reading your Brand DNA and product pages",
+      "findingKeywords": "Finding keywords you can rank for",
+      "spacingArticles": "Spacing articles across the next two weeks",
+      "monthPlanned": "Your month is planned"
+    },
     "status": {
       "idea": "Idea",
+      "writing": "Writing",
       "outline": "Outline",
       "draft": "Draft",
       "approved": "Approved",
@@ -929,7 +953,8 @@
       "loading": "Loading article",
       "loadError": "We couldn't load this article.",
       "title": {
-        "idea": "Review article",
+        "idea": "Blog post idea proposal",
+        "writing": "Writing article",
         "outline": "Review article",
         "draft": "Review article",
         "approved": "Review article",
@@ -962,7 +987,40 @@
       "reschedule": "Reschedule",
       "rescheduled": "New date saved",
       "cancelSchedule": "Cancel schedule",
-      "cancelled": "Schedule cancelled. The article is back to draft."
+      "cancelled": "Schedule cancelled. The article is back to draft.",
+      "topic": "Topic",
+      "type": "Type",
+      "targetKeyword": "Target keyword",
+      "writingArticle": "Writing article: {title}",
+      "writingHint": "It usually takes less than a minute. You can close this panel.",
+      "createArticle": "Create article",
+      "discard": "Discard idea",
+      "discarded": "Idea discarded",
+      "articleInProgress": "Article is already being written.",
+      "editDraft": "Edit draft",
+      "draft": {
+        "heading": "Edit draft",
+        "title": "Title",
+        "metaTitle": "Meta title",
+        "metaDescription": "Meta description",
+        "slug": "Slug",
+        "slugHint": "Lowercase letters, numbers and hyphens.",
+        "body": "Content (Markdown)",
+        "chars": "{count}/{max} characters",
+        "save": "Save changes",
+        "cancel": "Cancel",
+        "saved": "Draft saved"
+      },
+      "markPublished": {
+        "action": "Mark as published",
+        "heading": "Mark as published",
+        "body": "Use this if you published the article yourself.",
+        "url": "Article URL",
+        "urlHint": "Optional. We use it to link to the live article.",
+        "confirm": "Mark as published",
+        "cancel": "Cancel",
+        "done": "Article marked as published"
+      }
     }
   },
   "scheduledTasks": {

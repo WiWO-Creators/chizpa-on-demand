@@ -102,8 +102,11 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    (`agent_action_requests`) antes de gastar créditos~~ (hecho: widget
    `approval` en el chat; ver 06-agente). Pendiente: `search_documentation`,
    que espera un centro de ayuda.
-6. **SEO**: ideas y plan con IA, estados Needs approval → Writing → Needs
-   review, edición del artículo, marcar como publicado.
+6. ~~**SEO**: ideas y plan con IA, estados Needs approval → Writing → Needs
+   review, edición del artículo, marcar como publicado~~ (hecho: asistente
+   «Configura tu calendario de blog», propuesta de idea → «Crear artículo» →
+   borrador editable, marcar como publicado con URL). Pendiente: automatizaciones
+   (ideas cada lunes, escritura y aprobación automáticas).
 7. **Competidores**: galería de ads activos (Ad Library) y Clone al chat.
 8. **Conexiones con segundo paso** (página de FB, organización de LinkedIn,
    tablero de Pinterest) y OAuth de WordPress.com y Shopify.

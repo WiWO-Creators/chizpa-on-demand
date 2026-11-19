@@ -28,6 +28,8 @@ export interface SeoArticleView {
   liveUrl: string | null;
   error: string | null;
   keyword: string | null;
+  format: string | null;
+  topic: string;
   blogAssetId: string | null;
   title: string;
   metaTitle: string | null;
@@ -53,6 +55,8 @@ export async function toArticleView({
     liveUrl: article.liveUrl,
     error: article.error,
     keyword: article.keyword,
+    format: article.format,
+    topic: article.topic,
     blogAssetId: article.blogAssetId,
     title: blog?.title ?? article.topic,
     metaTitle: blog?.metaTitle ?? null,

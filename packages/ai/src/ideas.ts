@@ -50,3 +50,55 @@ export async function generateContentIdeas(config: AiConfig, brand: BrandContext
   });
   return output.ideas;
 }
+
+/** Idea de artículo del plan SEO. */
+export interface SeoIdea {
+  topic: string;
+  keyword: string;
+  format: string;
+}
+
+/**
+ * Ideas fijas del modo `fake`, rotando los enfoques.
+ * @param brand Marca.
+ * @param count Cantidad.
+ * @param formats Enfoques permitidos.
+ */
+function fakeSeoIdeas(brand: BrandContext, count: number, formats: readonly string[]): SeoIdea[] {
+  return Array.from({ length: count }, (_, i) => ({
+    topic: `Guía ${i + 1} de ${brand.name} para elegir mejor`,
+    keyword: `${brand.name.toLowerCase()} guía ${i + 1}`,
+    format: formats[i % formats.length]!,
+  }));
+}
+
+/**
+ * Propone temas de blog con su keyword objetivo y enfoque para el calendario
+ * SEO, evitando repetir temas ya planificados.
+ * @param config Configuración de IA.
+ * @param brand Marca.
+ * @param count Cantidad de ideas (1 a 14).
+ * @param formats Enfoques permitidos (`SEO_ARTICLE_FORMATS`).
+ * @param avoid Temas ya planificados.
+ * @param signal Cancelación.
+ */
+export async function generateSeoIdeas(config: AiConfig, brand: BrandContext, count: number, formats: readonly string[], avoid: string[] = [], signal?: AbortSignal): Promise<SeoIdea[]> {
+  if (config.fake) return fakeSeoIdeas(brand, count, formats);
+  const schema = z.object({
+    ideas: z
+      .array(z.object({ topic: z.string().min(3).max(200), keyword: z.string().max(120), format: z.enum(formats as [string, ...string[]]) }))
+      .length(count),
+  });
+  const { output } = await generateText({
+    model: languageModel(config.text),
+    output: Output.object({ schema }),
+    system: `Marca: ${brand.name}. Idioma de salida: ${brand.language}. ${brand.summary ?? ""}`.trim(),
+    prompt: [
+      `Propón ${count} artículos de blog SEO distintos que esta marca pueda posicionar en Google.`,
+      "Para cada uno: tema como título tentativo, una keyword long-tail realista y el enfoque.",
+      avoid.length > 0 ? `No repitas estos temas: ${avoid.slice(0, 40).join("; ")}.` : "",
+    ].join(" "),
+    abortSignal: signal,
+  });
+  return output.ideas;
+}

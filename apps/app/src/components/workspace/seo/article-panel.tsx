@@ -1,5 +1,6 @@
 "use client";
 import {
+  AppError,
   EDITABLE_ARTICLE_STATUSES,
   type SeoArticleAction,
   type SeoArticleStatus,
@@ -9,6 +10,7 @@ import {
   CalendarDays,
   ExternalLink,
   Loader2,
+  MessageSquare,
   Pencil,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +24,13 @@ import { useChat } from "../chat/chat-context";
 import { useWorkspace } from "../context";
 import { useErrorMessage } from "../settings/use-error-message";
 import { RescheduleForm } from "../socials/reschedule-form";
+import {
+  DraftForm,
+  IdeaDetails,
+  InfoCard,
+  MarkPublishedForm,
+  WritingState,
+} from "./article-forms";
 import { ArticlePreview } from "./article-preview";
 import {
   type PublicSeoConnection,
@@ -29,25 +38,10 @@ import {
   useArticleActions,
 } from "./use-seo";
 
-type Mode = "review" | "reschedule";
+type Mode = "review" | "reschedule" | "draft" | "markPublished";
 
 const isEditable = (article: SeoArticleView) =>
   EDITABLE_ARTICLE_STATUSES.includes(article.status as SeoArticleStatus);
-
-/**
- * Tarjeta de un dato del artículo.
- * @param props Título y valor.
- */
-function Field({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div className="rounded-card bg-muted p-4 text-sm">
-      <p className="font-semibold">{label}</p>
-      <p className="mt-1.5 break-words text-muted-foreground">
-        {value || "—"}
-      </p>
-    </div>
-  );
-}
 
 /**
  * Estado y fecha, con acceso a reprogramar.
@@ -113,6 +107,8 @@ function ArticleNotices({
 }) {
   const t = useTranslations("seo.panel");
   const { brand } = useWorkspace();
+  const needsConnection =
+    !connection && article.blogAssetId && article.status !== "published";
   return (
     <>
       {article.error ? (
@@ -124,7 +120,7 @@ function ArticleNotices({
           {article.error}
         </p>
       ) : null}
-      {!connection && article.status !== "published" ? (
+      {needsConnection ? (
         <p className="flex flex-wrap items-center gap-2 rounded-card bg-blush/60 p-3 text-sm">
           {t("connectionMissing")}
           <Link
@@ -150,9 +146,111 @@ function ArticleNotices({
   );
 }
 
+/** Acciones disponibles según el estado del artículo. */
+interface ArticleHandlers {
+  pending: boolean;
+  act: (action: SeoArticleAction, message: string) => void;
+  write: () => void;
+  discard: () => void;
+  askChat: () => void;
+  setMode: (mode: Mode) => void;
+}
+
 /**
- * Panel de un artículo SEO: vista previa del blog, datos, aprobar, publicar
- * ahora, reprogramar, cancelar y borrar.
+ * Botones del pie del panel en modo revisión.
+ * @param props Artículo y acciones.
+ */
+function ArticleActions({
+  article,
+  handlers,
+}: {
+  article: SeoArticleView;
+  handlers: ArticleHandlers;
+}) {
+  const t = useTranslations("seo.panel");
+  const { pending, act, setMode } = handlers;
+  if (article.status === "idea") {
+    return (
+      <>
+        <Button variant="gradient" disabled={pending} onClick={handlers.write}>
+          {t("createArticle")}
+        </Button>
+        <Button variant="ghost" disabled={pending} onClick={handlers.discard}>
+          {t("discard")}
+        </Button>
+      </>
+    );
+  }
+  const editable = isEditable(article) && article.blogAssetId !== null;
+  const scheduled = article.status === "scheduled";
+  if (!editable && !scheduled) return null;
+  return (
+    <>
+      {editable ? (
+        <Button
+          variant="gradient"
+          disabled={pending}
+          onClick={() => act("approve", t("approved"))}
+        >
+          {t("approve")}
+        </Button>
+      ) : null}
+      <Button
+        variant={editable ? "outline" : "gradient"}
+        disabled={pending}
+        onClick={() => act("publish_now", t("publishing"))}
+      >
+        {t("publishNow")}
+      </Button>
+      {editable ? (
+        <>
+          <Button variant="secondary" onClick={() => setMode("draft")}>
+            <Pencil size={14} aria-hidden />
+            {t("editDraft")}
+          </Button>
+          <Button variant="ghost" onClick={handlers.askChat}>
+            <MessageSquare size={14} aria-hidden />
+            {t("edit")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button variant="secondary" onClick={() => setMode("reschedule")}>
+            {t("reschedule")}
+          </Button>
+          <Button
+            variant="ghost"
+            className="text-destructive"
+            disabled={pending}
+            onClick={() => act("cancel", t("cancelled"))}
+          >
+            {t("cancelSchedule")}
+          </Button>
+        </>
+      )}
+      <Button variant="ghost" onClick={() => setMode("markPublished")}>
+        {t("markPublished.action")}
+      </Button>
+    </>
+  );
+}
+
+/**
+ * Título del panel según el modo y el estado.
+ * @param mode Modo del panel.
+ * @param status Estado del artículo.
+ */
+function panelTitleKey(mode: Mode, status: string | undefined) {
+  if (mode === "reschedule") return "rescheduleTitle";
+  if (mode === "draft") return "draft.heading";
+  if (mode === "markPublished") return "markPublished.heading";
+  return `title.${status ?? "draft"}`;
+}
+
+/**
+ * Panel de un artículo SEO: propuesta de idea, escritura, vista previa del
+ * blog, edición del borrador, aprobar, publicar, reprogramar, cancelar,
+ * marcar como publicado y borrar.
  * @param props Apertura, artículo, conexión, error de carga, zona, hoy y cierre.
  */
 export function ArticlePanel({
@@ -184,52 +282,65 @@ export function ArticlePanel({
     onClose();
   };
   const onError = (error: unknown) => toast.error(errorMessage(error));
-  const editable = article ? isEditable(article) : false;
-  const scheduled = article?.status === "scheduled";
+  const backToReview = (message: string) => () => {
+    setMode("review");
+    toast.success(message);
+  };
+  const hasBlog = article?.blogAssetId != null;
   const description =
     mode === "reschedule"
       ? t("rescheduleBody")
-      : connection && article?.status !== "published"
-        ? t("destination", {
-            provider: tProviders(`${connection.provider}.name`),
-          })
-        : undefined;
+      : mode === "markPublished"
+        ? t("markPublished.body")
+        : connection && hasBlog && article?.status !== "published"
+          ? t("destination", {
+              provider: tProviders(`${connection.provider}.name`),
+            })
+          : undefined;
 
-  function act(action: SeoArticleAction, message: string) {
-    if (!article) return;
-    actions.act.mutate(
-      { id: article.id, action },
-      { onSuccess: () => toast.success(message), onError },
-    );
-  }
-
-  function reschedule(scheduledAt: string) {
-    if (!article) return;
-    actions.reschedule.mutate(
-      { id: article.id, scheduledAt },
-      {
+  const handlers: ArticleHandlers | null = article && {
+    pending:
+      actions.act.isPending ||
+      actions.write.isPending ||
+      actions.remove.isPending,
+    act: (action, message) =>
+      actions.act.mutate(
+        { id: article.id, action },
+        { onSuccess: () => toast.success(message), onError },
+      ),
+    write: () =>
+      actions.write.mutate(article.id, {
+        onError: (error) =>
+          toast.error(
+            error instanceof AppError && error.code === "CONFLICT"
+              ? t("articleInProgress")
+              : errorMessage(error),
+          ),
+      }),
+    discard: () =>
+      actions.remove.mutate(article.id, {
         onSuccess: () => {
-          setMode("review");
-          toast.success(t("rescheduled"));
+          close();
+          toast.success(t("discarded"));
         },
         onError,
-      },
-    );
-  }
+      }),
+    askChat: () => {
+      chat.send(t("editRequest", { title: article.title }));
+      close();
+    },
+    setMode,
+  };
 
   return (
     <SidePanel
       open={open}
       onOpenChange={(next) => !next && close()}
-      title={
-        mode === "reschedule"
-          ? t("rescheduleTitle")
-          : t(`title.${article?.status ?? "draft"}`)
-      }
+      title={t(panelTitleKey(mode, article?.status) as "rescheduleTitle")}
       description={description}
       backLabel={t("back")}
       aside={
-        article && mode === "review" ? (
+        article && hasBlog && mode === "review" ? (
           <ArticlePreview
             article={article}
             connection={connection}
@@ -239,7 +350,7 @@ export function ArticlePanel({
         ) : undefined
       }
     >
-      {!article ? (
+      {!article || !handlers ? (
         failed ? (
           <p className="text-sm text-destructive">{t("loadError")}</p>
         ) : (
@@ -254,12 +365,42 @@ export function ArticlePanel({
           scheduledAt={article.scheduledAt}
           timeZone={timeZone}
           today={today}
-          pending={actions.reschedule.isPending}
-          onConfirm={reschedule}
+          pending={actions.update.isPending}
+          onConfirm={(scheduledAt) =>
+            actions.update.mutate(
+              { id: article.id, scheduledAt },
+              { onSuccess: backToReview(t("rescheduled")), onError },
+            )
+          }
+        />
+      ) : mode === "draft" ? (
+        <DraftForm
+          article={article}
+          pending={actions.update.isPending}
+          onCancel={() => setMode("review")}
+          onSave={(changes) =>
+            actions.update.mutate(
+              { id: article.id, ...changes },
+              { onSuccess: backToReview(t("draft.saved")), onError },
+            )
+          }
+        />
+      ) : mode === "markPublished" ? (
+        <MarkPublishedForm
+          pending={actions.act.isPending}
+          onCancel={() => setMode("review")}
+          onConfirm={(liveUrl) =>
+            actions.act.mutate(
+              { id: article.id, action: "mark_published", liveUrl },
+              { onSuccess: backToReview(t("markPublished.done")), onError },
+            )
+          }
         />
       ) : (
         <div className="flex flex-1 flex-col gap-3">
-          {article.status === "publishing" ? null : (
+          {article.status === "publishing" ||
+          article.status === "writing" ||
+          article.status === "idea" ? null : (
             <div className="-mt-12 flex justify-end">
               <ConfirmDelete
                 labels={{
@@ -285,69 +426,28 @@ export function ArticlePanel({
             article={article}
             timeZone={timeZone}
             onReschedule={
-              editable || scheduled ? () => setMode("reschedule") : null
+              isEditable(article) || article.status === "scheduled"
+                ? () => setMode("reschedule")
+                : null
             }
           />
-          <Field label={t("metaTitle")} value={article.metaTitle} />
-          <Field label={t("slug")} value={article.slug} />
-          {article.keyword ? (
-            <Field label={t("keyword")} value={article.keyword} />
+          {article.status === "writing" ? (
+            <WritingState article={article} />
           ) : null}
+          {article.status === "idea" || article.status === "writing" ? (
+            <IdeaDetails article={article} />
+          ) : (
+            <>
+              <InfoCard label={t("metaTitle")} value={article.metaTitle} />
+              <InfoCard label={t("slug")} value={article.slug} />
+              {article.keyword ? (
+                <InfoCard label={t("keyword")} value={article.keyword} />
+              ) : null}
+            </>
+          )}
           <ArticleNotices article={article} connection={connection} />
           <div className="mt-auto flex flex-col gap-2 pt-2">
-            {editable ? (
-              <>
-                <Button
-                  variant="gradient"
-                  disabled={actions.act.isPending}
-                  onClick={() => act("approve", t("approved"))}
-                >
-                  {t("approve")}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={actions.act.isPending}
-                  onClick={() => act("publish_now", t("publishing"))}
-                >
-                  {t("publishNow")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    chat.send(t("editRequest", { title: article.title }));
-                    close();
-                  }}
-                >
-                  <Pencil size={14} aria-hidden />
-                  {t("edit")}
-                </Button>
-              </>
-            ) : null}
-            {scheduled ? (
-              <>
-                <Button
-                  variant="gradient"
-                  disabled={actions.act.isPending}
-                  onClick={() => act("publish_now", t("publishing"))}
-                >
-                  {t("publishNow")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setMode("reschedule")}
-                >
-                  {t("reschedule")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="text-destructive"
-                  disabled={actions.act.isPending}
-                  onClick={() => act("cancel", t("cancelled"))}
-                >
-                  {t("cancelSchedule")}
-                </Button>
-              </>
-            ) : null}
+            <ArticleActions article={article} handlers={handlers} />
           </div>
         </div>
       )}

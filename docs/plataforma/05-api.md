@@ -79,10 +79,14 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 ### SEO
 | Método y ruta | Uso |
 |---|---|
-| `GET /api/brands/{id}/seo/calendar?from=&to=` | Artículos por fecha |
-| `GET/PUT /api/brands/{id}/seo/plan` | Plan y playbook |
-| `GET/PUT /api/brands/{id}/seo/connection` | Conexión de publicación (WordPress, Shopify, webhook, custom) |
-| `POST /api/seo/articles/{id}/publish` · `…/reschedule` · `…/cancel` | |
+| `GET /api/brands/{id}/seo/articles?from=&to=` | Artículos por fecha (con `topic`, `format` y el blog si existe) |
+| `GET /api/brands/{id}/seo/plan` | Ritmo semanal del plan, o `null` si falta configurarlo |
+| `GET/PATCH/DELETE /api/brands/{id}/seo/articles/{articleId}` | Detalle; editar fecha, idea (`topic`, `keyword`, `format`, solo en `idea`) o borrador (`title`, `metaTitle`, `metaDescription`, `slug`, `bodyMd`); quitar del calendario |
+| `POST /api/brands/{id}/seo/articles/{articleId}/actions` | `approve`, `cancel`, `publish_now` o `mark_published` (con `liveUrl` opcional) |
+| `GET/PUT/DELETE /api/brands/{id}/integrations/seo` | Conexión de publicación (WordPress, Shopify, webhook, custom) |
+
+El plan con IA y la escritura viven en el agente porque reservan créditos y
+encolan trabajos (ver la API del agente).
 
 ### Ads
 | Método y ruta | Uso |
@@ -155,6 +159,8 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `POST /v1/threads/{threadId}/resume` | Reenvía los ítems desde `afterSeq` y retoma el stream si sigue corriendo |
 | `POST /v1/threads/{threadId}/stop` | Detiene la respuesta en curso |
 | `GET /v1/threads/{threadId}/items?afterSeq=` | Ítems persistidos |
+| `POST /v1/brands/{brandId}/seo/plan` | `{postsPerWeek}` (1–7): crea con IA `postsPerWeek × 2` ideas (tema, keyword, enfoque) a las 10:00 locales de las próximas dos semanas, sin repetir temas del plan |
+| `POST /v1/brands/{brandId}/seo/articles/{articleId}/write` | Pasa la idea a `writing`, reserva `blog_article` y encola el blog; 409 si ya se escribe, 402 sin créditos (la idea vuelve a `idea`) |
 
 Eventos SSE en [06](06-agente.md#protocolo-de-streaming).
 

@@ -4,8 +4,13 @@ import { z } from "zod";
 export const SEO_PROVIDERS = ["wordpress", "shopify", "webhook", "custom"] as const;
 export type SeoProvider = (typeof SEO_PROVIDERS)[number];
 
+/**
+ * Ciclo del calendario: `idea` (propuesta por aprobar) → `writing` (la IA
+ * redacta) → `draft` (por revisar) → `scheduled` → `publishing` → `published`.
+ */
 export const SEO_ARTICLE_STATUSES = [
   "idea",
+  "writing",
   "outline",
   "draft",
   "approved",
@@ -35,12 +40,52 @@ export const createSeoArticleSchema = z.object({
 });
 export type CreateSeoArticleInput = z.infer<typeof createSeoArticleSchema>;
 
-/** Cambio de fecha de un artículo. */
-export const updateSeoArticleSchema = z.object({ scheduledAt: z.iso.datetime({ offset: true }) });
+/** Enfoques de un artículo SEO (Holo: `seo.create.wizard.format.angles`). */
+export const SEO_ARTICLE_FORMATS = ["listicle", "how_to", "comparison", "best_of", "case_study", "beginner", "faq", "alternatives"] as const;
+export type SeoArticleFormat = (typeof SEO_ARTICLE_FORMATS)[number];
+
+/** Artículos por semana que propone el plan. */
+export const SEO_POSTS_PER_WEEK_MAX = 7;
+/** Semanas que cubre cada plan de ideas. */
+export const SEO_PLAN_WEEKS = 2;
+
+/** Configuración del plan: cuántos artículos por semana. */
+export const seoPlanSchema = z.object({ postsPerWeek: z.number().int().min(1).max(SEO_POSTS_PER_WEEK_MAX) });
+export type SeoPlanInput = z.infer<typeof seoPlanSchema>;
+
+/**
+ * Cambios de un artículo: fecha, datos de la idea o contenido del blog. Los
+ * campos del blog solo aplican cuando ya está escrito.
+ */
+export const updateSeoArticleSchema = z
+  .object({
+    scheduledAt: z.iso.datetime({ offset: true }),
+    topic: z.string().trim().min(3).max(200),
+    keyword: z.string().trim().max(120),
+    format: z.enum(SEO_ARTICLE_FORMATS),
+    title: z.string().trim().min(1).max(200),
+    metaTitle: z.string().trim().max(70),
+    metaDescription: z.string().trim().max(170),
+    slug: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    bodyMd: z.string().min(1).max(100_000),
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: "Nada que cambiar." });
 export type UpdateSeoArticleInput = z.infer<typeof updateSeoArticleSchema>;
 
-/** Acciones de estado sobre un artículo. */
-export const seoArticleActionSchema = z.object({ action: z.enum(["approve", "cancel", "publish_now"]) });
+/** Campos de `updateSeoArticleSchema` que editan el blog escrito. */
+export const SEO_BLOG_FIELDS = ["title", "metaTitle", "metaDescription", "slug", "bodyMd"] as const;
+
+/** Acciones de estado sobre un artículo. `mark_published` acepta la URL publicada. */
+export const seoArticleActionSchema = z.object({
+  action: z.enum(["approve", "cancel", "publish_now", "mark_published"]),
+  liveUrl: z.url({ protocol: /^https?$/ }).max(2_000).optional(),
+});
 export type SeoArticleAction = z.infer<typeof seoArticleActionSchema>["action"];
 
 /** Conexión del blog de la marca (una por marca). */

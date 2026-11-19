@@ -13,7 +13,7 @@ Todo el trabajo pesado corre en `apps/worker` (VPS) con BullMQ sobre Redis.
 |---|---|---|---|
 | `generate.image` | imagen, variaciones, carrusel | 8 global; por equipo = `plans.max_parallel_jobs` | 2, backoff exponencial |
 | `generate.video` | video, clone, UGC, traducción, edición, subtítulos | 3 global | 1 |
-| `generate.text` | email, blog, captions, ideas y guiones del wizard | 10 | 2 |
+| `generate.text` | email, blog (también los artículos SEO, con `seoArticleId`), captions, ideas y guiones del wizard | 10 | 2 |
 | `research` | crawl de la web, extracción de Brand DNA, productos, competidores | 2 | 1 |
 | `scrape` | anuncios de competidores (Meta Ad Library), import de producto por URL | 2 | 2 |
 | `publish` | posts sociales, artículos SEO | 5 | 3 (solo errores transitorios) |
@@ -95,6 +95,9 @@ producto tiene que ser una imagen lista de la misma marca.
 - **Email y blog**: job `generate.text` con `translation: {sourceAssetId,
   language}`; el worker lee el origen de la misma marca y lo traduce con salida
   estructurada (el blog recibe un slug nuevo).
+- **Artículo SEO**: el job de blog lleva `seoArticleId`. Al terminar, el worker
+  enlaza el blog y pasa la idea de `writing` a `draft`; si falla el último
+  intento, la idea vuelve a `idea` con el error para reintentar.
 - **Video**: job `generate.video` con `kind: "translate"`. Envía la URL firmada
   del original a `VIDEO_TRANSLATE_MODEL` (`video_url` + `output_language`) y
   guarda el MP4 doblado con el formato del original. En modo fake copia el

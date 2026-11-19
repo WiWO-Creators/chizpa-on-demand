@@ -121,9 +121,11 @@ export const seoArticles = pgTable(
     blogAssetId: uuid("blog_asset_id").references(() => blogAssets.assetId, { onDelete: "set null" }),
     topic: text("topic").notNull(),
     keyword: text("keyword"),
+    /** Enfoque del artículo (`SEO_ARTICLE_FORMATS`). */
+    format: text("format"),
     outline: jsonb("outline").$type<string[]>().notNull().default([]),
     status: text("status")
-      .$type<"idea" | "outline" | "draft" | "approved" | "scheduled" | "publishing" | "published" | "failed">()
+      .$type<"idea" | "writing" | "outline" | "draft" | "approved" | "scheduled" | "publishing" | "published" | "failed">()
       .notNull()
       .default("idea"),
     scheduledAt: tstz("scheduled_at"),

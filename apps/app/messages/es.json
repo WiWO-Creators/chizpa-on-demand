@@ -911,11 +911,35 @@
     "title": "Calendario SEO",
     "create": "Crear posts de blog",
     "loading": "Cargando artículos",
-    "createRequest": "Ayúdame a planificar y escribir artículos de blog para mi sitio.",
+    "setupAction": "Configura tu calendario de blog",
     "addRequest": "Escribe un artículo de blog para publicar el {date}.",
     "openArticle": "Abrir artículo «{title}» ({status})",
+    "formats": {
+      "listicle": "Lista",
+      "how_to": "Guía paso a paso",
+      "comparison": "Comparación",
+      "best_of": "Los mejores",
+      "case_study": "Caso de estudio",
+      "beginner": "Para principiantes",
+      "faq": "Preguntas frecuentes",
+      "alternatives": "Alternativas"
+    },
+    "wizard": {
+      "title": "Configura tu calendario de blog",
+      "close": "Cerrar",
+      "stepSubtitle": "Chizpita investigará keywords y te propondrá ideas de artículos para las próximas dos semanas.",
+      "frequencyLabel": "Artículos de blog por semana",
+      "ideasCount": "{count, plural, one {# idea} other {# ideas}} en tu calendario",
+      "createIdeas": "Crear ideas →",
+      "buildingSubtitle": "Buscando keywords para esta semana y la próxima, a la medida de tu marca.",
+      "readingDna": "Leyendo tu Brand DNA y tus productos",
+      "findingKeywords": "Buscando keywords en las que puedes posicionar",
+      "spacingArticles": "Repartiendo los artículos en las próximas dos semanas",
+      "monthPlanned": "Tu mes está planificado"
+    },
     "status": {
       "idea": "Idea",
+      "writing": "Escribiendo",
       "outline": "Esquema",
       "draft": "Borrador",
       "approved": "Aprobado",
@@ -935,7 +959,8 @@
       "loading": "Cargando artículo",
       "loadError": "No pudimos cargar este artículo.",
       "title": {
-        "idea": "Revisar artículo",
+        "idea": "Propuesta de artículo",
+        "writing": "Escribiendo artículo",
         "outline": "Revisar artículo",
         "draft": "Revisar artículo",
         "approved": "Revisar artículo",
@@ -968,7 +993,40 @@
       "reschedule": "Reprogramar",
       "rescheduled": "Nueva fecha guardada",
       "cancelSchedule": "Cancelar programación",
-      "cancelled": "Programación cancelada. El artículo volvió a borrador."
+      "cancelled": "Programación cancelada. El artículo volvió a borrador.",
+      "topic": "Tema",
+      "type": "Tipo",
+      "targetKeyword": "Keyword objetivo",
+      "writingArticle": "Escribiendo artículo: {title}",
+      "writingHint": "Suele tardar menos de un minuto. Puedes cerrar este panel.",
+      "createArticle": "Crear artículo",
+      "discard": "Descartar idea",
+      "discarded": "Idea descartada",
+      "articleInProgress": "El artículo ya se está escribiendo.",
+      "editDraft": "Editar borrador",
+      "draft": {
+        "heading": "Editar borrador",
+        "title": "Título",
+        "metaTitle": "Meta título",
+        "metaDescription": "Meta descripción",
+        "slug": "Slug",
+        "slugHint": "Minúsculas, números y guiones.",
+        "body": "Contenido (Markdown)",
+        "chars": "{count}/{max} caracteres",
+        "save": "Guardar cambios",
+        "cancel": "Cancelar",
+        "saved": "Borrador guardado"
+      },
+      "markPublished": {
+        "action": "Marcar como publicado",
+        "heading": "Marcar como publicado",
+        "body": "Úsalo si publicaste el artículo por tu cuenta.",
+        "url": "URL del artículo",
+        "urlHint": "Opcional. La usamos para enlazar al artículo en vivo.",
+        "confirm": "Marcar como publicado",
+        "cancel": "Cancelar",
+        "done": "Artículo marcado como publicado"
+      }
     }
   },
   "scheduledTasks": {

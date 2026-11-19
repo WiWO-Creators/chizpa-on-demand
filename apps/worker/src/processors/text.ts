@@ -11,6 +11,7 @@ import {
 } from "@chizpa/ai";
 import { schema } from "@chizpa/db";
 import type { TextJob } from "@chizpa/jobs";
+import { failArticleWriting, finishArticleWriting } from "@chizpa/publishing";
 import { and, eq } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
 import { runGeneration } from "./generation";
@@ -103,6 +104,16 @@ export async function processText(deps: WorkerDeps, job: TextJob, signal?: Abort
       await tx.insert(blogAssets).values({ assetId: asset.id, ...blog }).onConflictDoUpdate({ target: blogAssets.assetId, set: blog });
       await tx.update(creativeAssets).set({ status: "ready", title: blog.title, mime: "text/markdown", error: null }).where(eq(creativeAssets.id, asset.id));
     });
+    if (job.seoArticleId) await finishArticleWriting(deps.db, job.seoArticleId, asset.id);
     return { title: blog.title };
   });
+}
+
+/**
+ * Tras el último intento fallido, devuelve la idea SEO a su estado para reintentar.
+ * @param deps Dependencias.
+ * @param job Datos del job.
+ */
+export async function failSeoWriting(deps: WorkerDeps, job: TextJob): Promise<void> {
+  if (job.seoArticleId) await failArticleWriting(deps.db, job.seoArticleId, "No se pudo escribir el artículo. Inténtalo de nuevo.");
 }

@@ -4,14 +4,18 @@ import {
   type CreateSeoArticleInput,
   EDITABLE_ARTICLE_STATUSES,
   isSchedulable,
+  SEO_BLOG_FIELDS,
+  SEO_PLAN_WEEKS,
   type SeoArticleStatus,
   type SeoProvider,
+  type UpdateSeoArticleInput,
 } from "@chizpa/shared";
-import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { type BrandNotice, notifyBrands } from "./notifications";
+import { nextCronRun } from "./scheduled-tasks";
 import { STUCK_PUBLISHING_MS } from "./social-posts";
 
-const { seoArticles, seoConnections, blogAssets, creativeAssets } = schema;
+const { seoArticles, seoConnections, seoPlans, blogAssets, creativeAssets } = schema;
 
 export type SeoArticleRow = typeof seoArticles.$inferSelect;
 export type SeoConnectionRow = typeof seoConnections.$inferSelect;
@@ -144,10 +148,8 @@ async function transition(
  * Cambia la fecha (borrador o programado).
  * @throws AppError SCHEDULE_IN_PAST o CONFLICT.
  */
-export async function rescheduleArticle(db: Database, brandId: string, articleId: string, scheduledAt: string): Promise<ArticleWithBlog> {
-  if (!isSchedulable(scheduledAt)) throw new AppError("SCHEDULE_IN_PAST", "Elige una fecha futura.");
-  const current = await getArticle(db, brandId, articleId);
-  return transition(db, current, [...editable, "scheduled"], { scheduledAt: new Date(scheduledAt) }, "El artículo ya no se puede mover.");
+export function rescheduleArticle(db: Database, brandId: string, articleId: string, scheduledAt: string): Promise<ArticleWithBlog> {
+  return updateArticle(db, brandId, articleId, { scheduledAt });
 }
 
 /**
@@ -161,11 +163,20 @@ async function requireConnection(db: Database, brandId: string): Promise<SeoConn
 }
 
 /**
+ * Exige que la idea ya esté escrita.
+ * @throws AppError VALIDATION si todavía no tiene blog.
+ */
+function requireBlog(current: ArticleWithBlog): void {
+  if (!current.blog) throw new AppError("VALIDATION", "Escribe el artículo antes de programarlo.", { reason: "notWritten" });
+}
+
+/**
  * Aprueba y programa el artículo en su fecha.
- * @throws AppError ACCOUNT_REQUIRED, SCHEDULE_IN_PAST o CONFLICT.
+ * @throws AppError VALIDATION si no está escrito; ACCOUNT_REQUIRED, SCHEDULE_IN_PAST o CONFLICT.
  */
 export async function approveArticle(db: Database, brandId: string, articleId: string): Promise<ArticleWithBlog> {
   const current = await getArticle(db, brandId, articleId);
+  requireBlog(current);
   await requireConnection(db, brandId);
   if (!current.article.scheduledAt || !isSchedulable(current.article.scheduledAt)) throw new AppError("SCHEDULE_IN_PAST", "Elige una fecha futura.");
   return transition(db, current, editable, { status: "scheduled", error: null }, "El artículo ya no se puede programar.");
@@ -178,6 +189,7 @@ export async function approveArticle(db: Database, brandId: string, articleId: s
  */
 export async function publishArticleNow(db: Database, brandId: string, articleId: string, now = new Date()): Promise<ArticleWithBlog> {
   const current = await getArticle(db, brandId, articleId);
+  requireBlog(current);
   await requireConnection(db, brandId);
   return transition(db, current, [...editable, "scheduled"], { status: "scheduled", scheduledAt: now, error: null }, "El artículo ya no se puede publicar.");
 }
@@ -189,6 +201,133 @@ export async function publishArticleNow(db: Database, brandId: string, articleId
 export async function cancelArticle(db: Database, brandId: string, articleId: string): Promise<ArticleWithBlog> {
   const current = await getArticle(db, brandId, articleId);
   return transition(db, current, ["scheduled"], { status: "draft" }, "El artículo ya no está programado.");
+}
+
+/**
+ * Marca como publicado un artículo que el usuario subió por su cuenta.
+ * @param liveUrl URL pública, si la conoce.
+ * @throws AppError VALIDATION si no está escrito; CONFLICT si ya se publica o publicó.
+ */
+export async function markArticlePublished(db: Database, brandId: string, articleId: string, liveUrl: string | null, now = new Date()): Promise<ArticleWithBlog> {
+  const current = await getArticle(db, brandId, articleId);
+  requireBlog(current);
+  return transition(db, current, [...editable, "scheduled"], { status: "published", publishedAt: now, liveUrl, error: null }, "El artículo ya no se puede marcar como publicado.");
+}
+
+/** Estados en los que se edita la idea (tema, keyword y enfoque). */
+const IDEA_STATUSES: SeoArticleStatus[] = ["idea"];
+
+/**
+ * Edita la fecha, los datos de la idea o el contenido del blog escrito.
+ * @param input Cambios validados con `updateSeoArticleSchema`.
+ * @throws AppError SCHEDULE_IN_PAST, VALIDATION (campos que no aplican al estado) o CONFLICT.
+ */
+export async function updateArticle(db: Database, brandId: string, articleId: string, input: UpdateSeoArticleInput): Promise<ArticleWithBlog> {
+  if (input.scheduledAt && !isSchedulable(input.scheduledAt)) throw new AppError("SCHEDULE_IN_PAST", "Elige una fecha futura.");
+  let current = await getArticle(db, brandId, articleId);
+  const ideaChanges = { topic: input.topic, keyword: input.keyword, format: input.format };
+  const blogChanges = Object.fromEntries(SEO_BLOG_FIELDS.flatMap((field) => (input[field] === undefined ? [] : [[field, input[field]]])));
+  const editsIdea = Object.values(ideaChanges).some((value) => value !== undefined);
+  if (editsIdea && !IDEA_STATUSES.includes(current.article.status)) throw new AppError("VALIDATION", "La idea ya se escribió; edita el artículo.");
+  if (Object.keys(blogChanges).length > 0) {
+    if (!current.blog || !editable.includes(current.article.status)) throw new AppError("VALIDATION", "El artículo no se puede editar en este estado.");
+    await db.update(blogAssets).set(blogChanges).where(eq(blogAssets.assetId, current.blog.assetId));
+    current = { ...current, blog: { ...current.blog, ...blogChanges } };
+  }
+  const set = { ...ideaChanges, ...(input.scheduledAt ? { scheduledAt: new Date(input.scheduledAt) } : {}) };
+  if (!editsIdea && !input.scheduledAt) return current;
+  return transition(db, current, [...editable, "scheduled"], set, "El artículo ya no se puede editar.");
+}
+
+/**
+ * Pasa una idea a `writing` para que la IA la redacte. Es atómico: si dos
+ * pedidos llegan juntos, solo uno escribe.
+ * @throws AppError CONFLICT si ya se está escribiendo o no es una idea.
+ */
+export async function startArticleWriting(db: Database, brandId: string, articleId: string): Promise<ArticleWithBlog> {
+  const current = await getArticle(db, brandId, articleId);
+  if (current.article.status === "writing") throw new AppError("CONFLICT", "El artículo ya se está escribiendo.", { reason: "writing" });
+  return transition(db, current, IDEA_STATUSES, { status: "writing", error: null }, "Solo las ideas se pueden escribir.");
+}
+
+/**
+ * Asocia el blog escrito y deja el artículo por revisar (`draft`).
+ * @param blogAssetId Blog listo.
+ */
+export async function finishArticleWriting(db: Database, articleId: string, blogAssetId: string): Promise<void> {
+  await db
+    .update(seoArticles)
+    .set({ status: "draft", blogAssetId, error: null, updatedAt: new Date() })
+    .where(and(eq(seoArticles.id, articleId), eq(seoArticles.status, "writing")));
+}
+
+/**
+ * Devuelve el artículo a idea con el error, para reintentar.
+ * @param error Causa visible.
+ */
+export async function failArticleWriting(db: Database, articleId: string, error: string): Promise<void> {
+  await db
+    .update(seoArticles)
+    .set({ status: "idea", error: error.slice(0, 500), updatedAt: new Date() })
+    .where(and(eq(seoArticles.id, articleId), eq(seoArticles.status, "writing")));
+}
+
+/** Hora local en la que se proponen los artículos del plan. */
+const PLAN_PUBLISH_CRON = "0 10 * * *";
+const DAYS_PER_WEEK = 7;
+
+/**
+ * Fechas repartidas en las próximas semanas, a las 10:00 de la marca.
+ * @param timeZone Zona de la marca.
+ * @param postsPerWeek Artículos por semana.
+ * @param now Momento actual.
+ * @returns `postsPerWeek × SEO_PLAN_WEEKS` fechas en orden.
+ */
+export function seoPlanSlots(timeZone: string, postsPerWeek: number, now = new Date()): Date[] {
+  const days: Date[] = [];
+  for (let day = 0, after = now; day < DAYS_PER_WEEK * SEO_PLAN_WEEKS; day++) {
+    after = nextCronRun(PLAN_PUBLISH_CRON, timeZone, after);
+    days.push(after);
+  }
+  const count = postsPerWeek * SEO_PLAN_WEEKS;
+  return Array.from({ length: count }, (_, i) => days[Math.floor((i * days.length) / count)]!);
+}
+
+/**
+ * Guarda la frecuencia del plan y agrega las ideas al calendario.
+ * @param ideas Tema, keyword y enfoque, en el orden de `slots`.
+ * @param slots Fechas de `seoPlanSlots`.
+ * @returns Ideas creadas.
+ */
+export async function savePlanIdeas(
+  db: Database,
+  brandId: string,
+  postsPerWeek: number,
+  ideas: { topic: string; keyword: string; format: string }[],
+  slots: Date[],
+): Promise<SeoArticleRow[]> {
+  return db.transaction(async (tx) => {
+    await tx
+      .insert(seoPlans)
+      .values({ brandId, postsPerWeek })
+      .onConflictDoUpdate({ target: seoPlans.brandId, set: { postsPerWeek, updatedAt: new Date() } });
+    if (ideas.length === 0) return [];
+    return tx
+      .insert(seoArticles)
+      .values(ideas.slice(0, slots.length).map((idea, i) => ({ brandId, topic: idea.topic, keyword: idea.keyword || null, format: idea.format, status: "idea" as const, scheduledAt: slots[i]! })))
+      .returning();
+  });
+}
+
+/**
+ * Plan SEO de la marca y temas que ya tiene en el calendario.
+ * @returns `null` si nunca lo configuró.
+ */
+export async function getSeoPlan(db: Database, brandId: string): Promise<{ postsPerWeek: number; topics: string[] } | null> {
+  const [plan] = await db.select().from(seoPlans).where(eq(seoPlans.brandId, brandId));
+  if (!plan) return null;
+  const rows = await db.select({ topic: seoArticles.topic }).from(seoArticles).where(eq(seoArticles.brandId, brandId)).orderBy(desc(seoArticles.createdAt)).limit(40);
+  return { postsPerWeek: plan.postsPerWeek, topics: rows.map((row) => row.topic) };
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
-import { FileText } from "lucide-react";
+import { FileText, Lightbulb, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { useChat } from "../chat/chat-context";
 import {
@@ -10,16 +11,19 @@ import {
 } from "../calendar/month-calendar";
 import { useWorkspace } from "../context";
 import { ArticlePanel } from "./article-panel";
+import { PlanWizard } from "./plan-wizard";
 import {
   type SeoArticleView,
   useSeoArticle,
   useSeoArticles,
   useSeoConnection,
+  useSeoPlan,
 } from "./use-seo";
 
 /** Color del rótulo de estado de cada artículo. */
 const STATUS_TONE: Record<string, string> = {
   idea: "text-muted-foreground",
+  writing: "text-primary",
   outline: "text-muted-foreground",
   draft: "text-rose",
   approved: "text-primary",
@@ -64,7 +68,12 @@ function ArticleChip({
         title: article.title,
         status: t(`status.${article.status}`),
       })}
-      className="flex w-full cursor-pointer flex-col gap-1 rounded-xl bg-success/10 p-1.5 text-left transition-colors hover:bg-success/15"
+      className={cn(
+        "flex w-full cursor-pointer flex-col gap-1 rounded-xl p-1.5 text-left transition-colors",
+        article.blogAssetId
+          ? "bg-success/10 hover:bg-success/15"
+          : "border border-dashed border-border bg-card hover:bg-muted",
+      )}
     >
       <span
         className={cn(
@@ -80,6 +89,18 @@ function ArticleChip({
             src={article.coverUrl}
             alt=""
             className="absolute inset-0 size-full object-cover"
+          />
+        ) : article.status === "writing" ? (
+          <Loader2
+            size={18}
+            aria-hidden
+            className="absolute top-2 animate-spin text-primary"
+          />
+        ) : article.status === "idea" ? (
+          <Lightbulb
+            size={18}
+            aria-hidden
+            className="absolute top-2 text-muted-foreground"
           />
         ) : (
           <FileText
@@ -102,8 +123,9 @@ function ArticleChip({
 }
 
 /**
- * Calendario SEO de la marca: artículos de blog programados, alta vía chat y
- * panel de revisión con vista previa (`?article=`).
+ * Calendario SEO de la marca: ideas creadas con IA según el ritmo semanal,
+ * artículos de blog programados, alta vía chat y panel de revisión con vista
+ * previa (`?article=`).
  */
 export function SeoView() {
   const t = useTranslations("seo");
@@ -113,6 +135,8 @@ export function SeoView() {
   const { today, month, setMonth } = useCalendarMonth(timeZone);
   const articles = useSeoArticles(brand.id, month, timeZone);
   const connection = useSeoConnection(brand.id);
+  const plan = useSeoPlan(brand.id);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const { openId, setOpenId } = useOpenItem("article");
   const openArticle = useSeoArticle(
     brand.id,
@@ -124,7 +148,7 @@ export function SeoView() {
     <>
       <MonthCalendar
         title={t("title")}
-        createLabel={t("create")}
+        createLabel={plan.data ? t("create") : t("setupAction")}
         loadingLabel={t("loading")}
         timeZone={timeZone}
         today={today}
@@ -143,7 +167,7 @@ export function SeoView() {
         isFetching={articles.isFetching}
         isError={articles.isError}
         onRetry={() => void articles.refetch()}
-        onCreate={() => chat.send(t("createRequest"))}
+        onCreate={() => setWizardOpen(true)}
         onAdd={(date) => chat.send(t("addRequest", { date }))}
       />
       <ArticlePanel
@@ -154,6 +178,12 @@ export function SeoView() {
         timeZone={timeZone}
         today={today}
         onClose={() => setOpenId(null)}
+      />
+      <PlanWizard
+        key={plan.data?.postsPerWeek ?? 0}
+        open={wizardOpen}
+        postsPerWeek={plan.data?.postsPerWeek ?? null}
+        onOpenChange={setWizardOpen}
       />
     </>
   );

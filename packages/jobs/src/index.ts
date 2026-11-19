@@ -49,6 +49,8 @@ export interface TextJob {
   request: string;
   /** Si existe, traduce ese email o blog de la marca en vez de generar. */
   translation?: { sourceAssetId: string; language: string } | null;
+  /** Idea del calendario SEO que se está escribiendo con este blog. */
+  seoArticleId?: string | null;
 }
 
 /**

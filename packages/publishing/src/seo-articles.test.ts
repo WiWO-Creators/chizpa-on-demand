@@ -10,16 +10,25 @@ import {
   claimDueArticles,
   createSeoArticle,
   deleteArticle,
+  failArticleWriting,
   failStuckArticles,
+  finishArticleWriting,
+  getArticle,
   getSeoConnection,
+  getSeoPlan,
   listArticlesInRange,
+  markArticlePublished,
   publishArticleNow,
   publishedArticlesByKey,
   recordArticlePublished,
   removeSeoConnection,
   rescheduleArticle,
+  savePlanIdeas,
   saveSeoConnection,
+  seoPlanSlots,
   setSeoConnectionError,
+  startArticleWriting,
+  updateArticle,
 } from "./seo-articles";
 import { STUCK_PUBLISHING_MS } from "./social-posts";
 
@@ -98,6 +107,46 @@ describe.skipIf(!dbUrl)("artículos SEO", () => {
       .set({ status: "publishing", updatedAt: new Date(Date.now() - STUCK_PUBLISHING_MS - 1_000) })
       .where(eq(schema.seoArticles.id, article.id));
     expect(await failStuckArticles(db, new Date())).toBeGreaterThanOrEqual(1);
+  });
+
+  it("plan: reparte las ideas en dos semanas a las 10:00 de la marca", async () => {
+    const now = new Date("2026-11-19T15:00:00Z");
+    const slots = seoPlanSlots("America/Santiago", 2, now);
+    expect(slots).toHaveLength(4);
+    expect(slots.every((slot) => slot > now && slot.getTime() - now.getTime() <= 14 * 24 * HOUR)).toBe(true);
+    expect(new Set(slots.map((slot) => slot.toISOString())).size).toBe(4);
+    expect(slots[0]!.toISOString()).toBe("2026-11-20T13:00:00.000Z");
+
+    const ideas = slots.map((_, i) => ({ topic: `Tema ${i}`, keyword: `kw ${i}`, format: "how_to" }));
+    const created = await savePlanIdeas(db, brandId, 2, ideas, slots);
+    expect(created.every((row) => row.status === "idea" && row.format === "how_to")).toBe(true);
+    expect(await getSeoPlan(db, brandId)).toMatchObject({ postsPerWeek: 2, topics: expect.arrayContaining(["Tema 0"]) });
+  });
+
+  it("idea: se edita, se escribe una sola vez, vuelve a idea si falla y queda por revisar", async () => {
+    const [idea] = await savePlanIdeas(db, brandId, 1, [{ topic: "Cómo moler café", keyword: "moler café", format: "how_to" }], [new Date(Date.now() + 48 * HOUR)]);
+    const edited = await updateArticle(db, brandId, idea!.id, { topic: "Cómo moler café en casa", format: "faq" });
+    expect(edited.article).toMatchObject({ topic: "Cómo moler café en casa", format: "faq" });
+    await expect(updateArticle(db, brandId, idea!.id, { bodyMd: "# x" })).rejects.toMatchObject({ code: "VALIDATION" });
+    await expect(approveArticle(db, brandId, idea!.id)).rejects.toMatchObject({ code: "VALIDATION" });
+
+    expect((await startArticleWriting(db, brandId, idea!.id)).article.status).toBe("writing");
+    await expect(startArticleWriting(db, brandId, idea!.id)).rejects.toMatchObject({ code: "CONFLICT", details: { reason: "writing" } });
+    await failArticleWriting(db, idea!.id, "Proveedor caído");
+    expect((await getArticle(db, brandId, idea!.id)).article).toMatchObject({ status: "idea", error: "Proveedor caído" });
+
+    await startArticleWriting(db, brandId, idea!.id);
+    await finishArticleWriting(db, idea!.id, blogAssetId);
+    const draft = await getArticle(db, brandId, idea!.id);
+    expect(draft.article).toMatchObject({ status: "draft", error: null });
+    await expect(updateArticle(db, brandId, idea!.id, { topic: "Otro" })).rejects.toMatchObject({ code: "VALIDATION" });
+
+    const rewritten = await updateArticle(db, brandId, idea!.id, { title: "Moler café", slug: "moler-cafe", bodyMd: "# Moler café" });
+    expect(rewritten.blog).toMatchObject({ title: "Moler café", slug: "moler-cafe", bodyMd: "# Moler café" });
+
+    const published = await markArticlePublished(db, brandId, idea!.id, "https://example.com/blog/moler-cafe");
+    expect(published.article).toMatchObject({ status: "published", liveUrl: "https://example.com/blog/moler-cafe" });
+    await expect(markArticlePublished(db, brandId, idea!.id, null)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
   it("guarda errores de la conexión y la quita", async () => {

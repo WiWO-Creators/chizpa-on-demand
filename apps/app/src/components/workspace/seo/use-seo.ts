@@ -1,7 +1,13 @@
 "use client";
-import type { SeoArticleAction, SeoConnectionInput } from "@chizpa/shared";
+import type {
+  SeoArticleAction,
+  SeoConnectionInput,
+  SeoPlanInput,
+  UpdateSeoArticleInput,
+} from "@chizpa/shared";
 import type { PublicSeoConnection } from "@chizpa/publishing";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { agentFetch } from "@/lib/agent/client";
 import { apiFetch } from "@/lib/api-client";
 import { type CalendarMonth, gridRange } from "@/lib/social-calendar";
 import type { SeoArticleView } from "@/lib/seo";
@@ -10,6 +16,7 @@ export type { PublicSeoConnection, SeoArticleView };
 
 const articlesKey = (brandId: string) => ["seo-articles", brandId] as const;
 const connectionKey = (brandId: string) => ["seo-connection", brandId] as const;
+const planKey = (brandId: string) => ["seo-plan", brandId] as const;
 
 /** Cada cuánto refrescar mientras el worker tiene un artículo en curso. */
 const IN_FLIGHT_POLL_MS = 5_000;
@@ -19,6 +26,7 @@ const IN_FLIGHT_POLL_MS = 5_000;
  * @param article Artículo.
  */
 const inFlight = (article: SeoArticleView) =>
+  article.status === "writing" ||
   article.status === "publishing" ||
   (article.status === "scheduled" &&
     article.scheduledAt !== null &&
@@ -88,19 +96,27 @@ export function useArticleActions(brandId: string) {
   const base = `/api/brands/${brandId}/seo/articles`;
   const refresh = () =>
     client.invalidateQueries({ queryKey: articlesKey(brandId) });
-  const reschedule = useMutation({
-    mutationFn: ({ id, scheduledAt }: { id: string; scheduledAt: string }) =>
+  const update = useMutation({
+    mutationFn: ({ id, ...input }: { id: string } & UpdateSeoArticleInput) =>
       apiFetch<{ article: SeoArticleView }>(`${base}/${id}`, {
         method: "PATCH",
-        json: { scheduledAt },
+        json: input,
       }).then((data) => data.article),
     onSuccess: refresh,
   });
   const act = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: SeoArticleAction }) =>
+    mutationFn: ({
+      id,
+      action,
+      liveUrl,
+    }: {
+      id: string;
+      action: SeoArticleAction;
+      liveUrl?: string;
+    }) =>
       apiFetch<{ article: SeoArticleView }>(`${base}/${id}/actions`, {
         method: "POST",
-        json: { action },
+        json: { action, liveUrl },
       }).then((data) => data.article),
     onSuccess: refresh,
   });
@@ -109,7 +125,51 @@ export function useArticleActions(brandId: string) {
       apiFetch<{ ok: true }>(`${base}/${id}`, { method: "DELETE" }),
     onSuccess: refresh,
   });
-  return { reschedule, act, remove };
+  // La redacción la encola el agente: reserva los créditos del artículo.
+  const write = useMutation({
+    mutationFn: (id: string) =>
+      agentFetch<{ status: "writing" }>(
+        brandId,
+        `/v1/brands/${brandId}/seo/articles/${id}/write`,
+        { method: "POST" },
+      ),
+    onSettled: refresh,
+  });
+  return { update, act, remove, write };
+}
+
+/**
+ * Plan del calendario de blog (`null` si la marca no lo configuró).
+ * @param brandId Marca.
+ */
+export function useSeoPlan(brandId: string) {
+  return useQuery({
+    queryKey: planKey(brandId),
+    queryFn: () =>
+      apiFetch<{ plan: { postsPerWeek: number } | null }>(
+        `/api/brands/${brandId}/seo/plan`,
+      ).then((data) => data.plan),
+  });
+}
+
+/**
+ * Crea ideas con IA para las próximas dos semanas y guarda el ritmo semanal.
+ * @param brandId Marca.
+ */
+export function useCreatePlan(brandId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SeoPlanInput) =>
+      agentFetch<{ postsPerWeek: number; created: number }>(
+        brandId,
+        `/v1/brands/${brandId}/seo/plan`,
+        { method: "POST", body: JSON.stringify(input) },
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: planKey(brandId) });
+      void client.invalidateQueries({ queryKey: articlesKey(brandId) });
+    },
+  });
 }
 
 /**

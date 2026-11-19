@@ -49,6 +49,8 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
         const carousel = data.carousel as { assetId: string; itemId: string } | undefined;
         const itemId = (carousel?.itemId ?? data.itemId) as string;
         const assetId = carousel?.assetId ?? (data.assetId as string);
+        // Fuera de un hilo (p. ej. artículos SEO) no hay widget que actualizar.
+        if (!itemId) return;
         const type = carousel ? "carousel" : name === "text" ? "email" : (name as "image" | "video");
         setTimeout(async () => {
           const item = await updateAssetInWidget(db, itemId, { id: assetId, type, status: "ready", url: "https://cdn.test/a.png" });
@@ -388,6 +390,45 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(ok.json().ideas.length).toBeGreaterThan(0);
     const bad = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ideas`, payload: { kind: "podcast" }, headers: { authorization: auth } });
     expect(bad.statusCode).toBe(422);
+  });
+
+  it("SEO: planifica ideas con IA y escribe una idea cobrando el artículo", async () => {
+    const auth = await token(brandId, teamId);
+    const bad = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/seo/plan`, payload: { postsPerWeek: 9 }, headers: { authorization: auth } });
+    expect(bad.statusCode).toBe(422);
+    const plan = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/seo/plan`, payload: { postsPerWeek: 2 }, headers: { authorization: auth } });
+    expect(plan.statusCode).toBe(200);
+    expect(plan.json()).toEqual({ postsPerWeek: 2, created: 4 });
+    const ideas = await db.select().from(schema.seoArticles).where(eq(schema.seoArticles.brandId, brandId));
+    expect(ideas).toHaveLength(4);
+    expect(ideas.every((idea) => idea.status === "idea" && idea.format && idea.keyword)).toBe(true);
+
+    const idea = ideas[0]!;
+    const before = await balanceOf(db, teamId);
+    const write = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/seo/articles/${idea.id}/write`, headers: { authorization: auth } });
+    expect(write.statusCode).toBe(202);
+    const job = jobs.find((entry) => entry.data.seoArticleId === idea.id);
+    expect(job).toMatchObject({ name: "text", data: { kind: "blog", threadId: null } });
+    expect(String(job!.data.request)).toContain(idea.topic);
+    expect((await balanceOf(db, teamId)).reservedHundredths).toBeGreaterThan(before.reservedHundredths);
+    const again = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/seo/articles/${idea.id}/write`, headers: { authorization: auth } });
+    expect(again.statusCode).toBe(409);
+    const [writing] = await db.select({ status: schema.seoArticles.status }).from(schema.seoArticles).where(eq(schema.seoArticles.id, idea.id));
+    expect(writing!.status).toBe("writing");
+  });
+
+  it("SEO: sin créditos la idea vuelve a quedar disponible", async () => {
+    const auth = await token(poorBrandId, poorTeamId);
+    const [idea] = await db
+      .insert(schema.seoArticles)
+      .values({ brandId: poorBrandId, topic: "Cómo elegir café", status: "idea", scheduledAt: new Date(Date.now() + 86_400_000) })
+      .returning();
+    const write = await app.inject({ method: "POST", url: `/v1/brands/${poorBrandId}/seo/articles/${idea!.id}/write`, headers: { authorization: auth } });
+    expect(write.statusCode).toBe(402);
+    const [after] = await db.select({ status: schema.seoArticles.status }).from(schema.seoArticles).where(eq(schema.seoArticles.id, idea!.id));
+    expect(after!.status).toBe("idea");
+    const assets = await db.select({ type: schema.creativeAssets.assetType }).from(schema.creativeAssets).where(eq(schema.creativeAssets.brandId, poorBrandId));
+    expect(assets.filter((asset) => asset.type === "blog")).toHaveLength(0);
   });
 
   it("Ads: prepara un borrador sin lanzar y no lanza borradores incompletos", async () => {

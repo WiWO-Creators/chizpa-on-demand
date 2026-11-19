@@ -58,6 +58,73 @@ async function openSeo(page: Page, brandId: string, target: Date) {
   }
 }
 
+test("seo: el asistente planifica ideas, se escribe una, se edita el borrador y se marca publicada", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const { brandId } = await userWithBrand(page);
+  await page.goto(`/workspace/${brandId}/seo`);
+  await page
+    .getByRole("button", { name: "Configura tu calendario de blog" })
+    .click();
+  const wizard = page.getByRole("dialog", {
+    name: "Configura tu calendario de blog",
+  });
+  await wizard.getByRole("button", { name: "1", exact: true }).click();
+  await expect(wizard.getByText("2 ideas en tu calendario")).toBeVisible();
+  await wizard.getByRole("button", { name: "Crear ideas →" }).click();
+  await expect(page.getByText("Tu mes está planificado")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Crear posts de blog" }),
+  ).toBeVisible();
+
+  const range = new URLSearchParams({
+    from: new Date().toISOString(),
+    to: new Date(Date.now() + 20 * DAY_MS).toISOString(),
+  });
+  const listed = await page.request.get(
+    `/api/brands/${brandId}/seo/articles?${range.toString()}`,
+  );
+  const { articles } = (await listed.json()) as {
+    articles: { id: string; status: string; topic: string }[];
+  };
+  expect(articles).toHaveLength(2);
+  expect(articles.every((article) => article.status === "idea")).toBe(true);
+  const idea = articles[0]!;
+
+  await page.goto(`/workspace/${brandId}/seo?article=${idea.id}`);
+  const proposal = page.getByRole("dialog", { name: "Propuesta de artículo" });
+  await expect(proposal.getByText("Keyword objetivo")).toBeVisible();
+  await expect(proposal.getByText(idea.topic)).toBeVisible();
+  await proposal.getByRole("button", { name: "Crear artículo" }).click();
+
+  const review = page.getByRole("dialog", { name: "Revisar artículo" });
+  await expect(review).toBeVisible({ timeout: 60_000 });
+  await review.getByRole("button", { name: "Editar borrador" }).click();
+  const draft = page.getByRole("dialog", { name: "Editar borrador" });
+  await draft
+    .getByLabel("Título", { exact: true })
+    .fill("Guía del latte de temporada");
+  await draft.getByLabel("Slug", { exact: true }).fill("guia-latte-temporada");
+  await draft.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText("Borrador guardado")).toBeVisible();
+  await expect(
+    review.getByText("guia-latte-temporada", { exact: true }),
+  ).toBeVisible();
+
+  await review.getByRole("button", { name: "Marcar como publicado" }).click();
+  const mark = page.getByRole("dialog", { name: "Marcar como publicado" });
+  await mark.getByLabel("URL del artículo").fill(`${BLOG_URL}/guia-latte`);
+  await mark.getByRole("button", { name: "Marcar como publicado" }).click();
+  await expect(page.getByText("Artículo marcado como publicado")).toBeVisible();
+  const published = page.getByRole("dialog", { name: "Artículo publicado" });
+  await expect(
+    published.getByRole("link", { name: "Ver artículo" }),
+  ).toHaveAttribute("href", `${BLOG_URL}/guia-latte`);
+});
+
 test("seo: el agente programa un artículo, se conecta el blog, se aprueba, reprograma, publica y desconecta", async ({
   page,
 }) => {
@@ -100,16 +167,18 @@ test("seo: el agente programa un artículo, se conecta el blog, se aprueba, repr
   await expect(page.getByText("Personalizado quedó conectado.")).toBeVisible();
   await expect(connect.getByText("Endpoint de artículos")).toBeVisible();
   await connect.getByRole("button", { name: "Listo" }).click();
-  await expect(
-    page.getByText(`Conectado • ${BLOG_URL}`),
-  ).toBeVisible();
+  await expect(page.getByText(`Conectado • ${BLOG_URL}`)).toBeVisible();
 
   await openSeo(page, brandId, target);
-  await page.getByRole("button", { name: /Abrir artículo .* \(Borrador\)/ }).click();
+  await page
+    .getByRole("button", { name: /Abrir artículo .* \(Borrador\)/ })
+    .click();
   await page.getByRole("button", { name: "Aprobar y programar" }).click();
   await expect(page.getByText("Artículo aprobado y programado")).toBeVisible();
   const scheduled = page.getByRole("dialog", { name: "Artículo programado" });
-  await expect(scheduled.getByText("Se publicará en Personalizado.")).toBeVisible();
+  await expect(
+    scheduled.getByText("Se publicará en Personalizado."),
+  ).toBeVisible();
 
   await scheduled.getByRole("button", { name: "Reprogramar" }).click();
   const reschedule = page.getByRole("dialog", {
@@ -141,7 +210,9 @@ test("seo: el agente programa un artículo, se conecta el blog, se aprueba, repr
   const { connection } = (await integration.json()) as {
     connection: { publishKey: string };
   };
-  const feed = await page.request.get(`/api/public/seo/${connection.publishKey}`);
+  const feed = await page.request.get(
+    `/api/public/seo/${connection.publishKey}`,
+  );
   expect(feed.headers()["access-control-allow-origin"]).toBe("*");
   const { articles } = (await feed.json()) as {
     articles: { url: string; html: string }[];
@@ -149,12 +220,16 @@ test("seo: el agente programa un artículo, se conecta el blog, se aprueba, repr
   expect(articles).toHaveLength(1);
   expect(articles[0]?.url).toMatch(new RegExp(`^${BLOG_URL}/`));
   expect(articles[0]?.html).toContain("<p>");
-  expect((await page.request.get("/api/public/seo/clave-inexistente-123")).status()).toBe(404);
+  expect(
+    (await page.request.get("/api/public/seo/clave-inexistente-123")).status(),
+  ).toBe(404);
 
   await page.goto(`/workspace/${brandId}/integrations`);
   await page.getByRole("button", { name: "Desconectar Personalizado" }).click();
   await page.getByRole("button", { name: "Desconectar", exact: true }).click();
-  await expect(page.getByText("Personalizado quedó desconectado.")).toBeVisible();
+  await expect(
+    page.getByText("Personalizado quedó desconectado."),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Conectar Personalizado" }),
   ).toBeVisible();
