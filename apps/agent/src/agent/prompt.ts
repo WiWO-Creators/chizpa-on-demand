@@ -3,7 +3,7 @@ import { summarizeBrandDna } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import { schema, type Database } from "@chizpa/db";
 import { searchMemories } from "@chizpa/brand/memories";
-import { AppError, type MemoryView, type StoredAttachment, type ThreadItem } from "@chizpa/shared";
+import { AppError, type ApprovalWidget, type MemoryView, type StoredAttachment, type ThreadItem } from "@chizpa/shared";
 import type { ModelMessage } from "ai";
 import { eq } from "drizzle-orm";
 
@@ -104,6 +104,16 @@ function attachmentsNote(attachments: StoredAttachment[]): string {
   return `\n\n[Adjuntos de la Library: ${list.join(", ")}]`;
 }
 
+/**
+ * Nota del historial para un pedido de aprobación: deja la llamada exacta que
+ * el modelo debe repetir con el `approvalId` si el usuario aprueba.
+ * @param widget Widget de aprobación.
+ */
+export function approvalNote(widget: ApprovalWidget): string {
+  const state = widget.decision === "approved" ? "aprobada" : widget.decision === "rejected" ? "rechazada" : "pendiente";
+  return `[Aprobación ${widget.requestId} ${state}: ${widget.summary}. Llamada: ${widget.tool} ${JSON.stringify(widget.args)}]`;
+}
+
 /** Texto que representa un ítem en el historial, con el rol que le corresponde. */
 function itemToMessage(item: ThreadItem): ModelMessage[] {
   switch (item.type) {
@@ -118,6 +128,7 @@ function itemToMessage(item: ThreadItem): ModelMessage[] {
     case "widget": {
       const widget = item.payload.widget;
       if (widget.kind === "assets.request") return [{ role: "assistant", content: widget.message }];
+      if (widget.kind === "approval") return [{ role: "assistant", content: approvalNote(widget) }];
       if (widget.kind !== "asset.preview") return [];
       const list = widget.assets.map((asset) => `${asset.type} ${asset.id} (${asset.status})`).join(", ");
       return [{ role: "assistant", content: `[Contenido generado: ${list}]` }];

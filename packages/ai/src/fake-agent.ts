@@ -42,6 +42,14 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const assetIds = lower.match(UUID_PATTERN) ?? [];
   const task = TASK_PATTERN.exec(text);
   if (task) return { toolName: "create_scheduled_task", input: { name: task[1], cronExpression: task[2], prompt: task[3]!.trim() } };
+  const disconnect = /\b(?:desconecta|disconnect)\s+(?:mi\s+|my\s+)?(instagram|facebook|tiktok|linkedin|youtube|threads|pinterest|meta_ads|wordpress|shopify|custom|webhook)\b/.exec(lower);
+  if (disconnect) return { toolName: "disconnect_account", input: { platform: disconnect[1] } };
+  if (/\b(integraciones|integrations|conexiones)\b/.test(lower)) return { toolName: "get_integrations", input: {} };
+  if (/\b(analytics|métricas|metrics)\b/.test(lower)) return { toolName: "get_social_analytics", input: { limit: 20 } };
+  const caption = /"([^"]+)"/.exec(text)?.[1];
+  if (/\b(cambia|edita|change|edit)\b.*\bpost\b/.test(lower) && assetIds[0] && caption) {
+    return { toolName: "update_social_post", input: { postId: assetIds[0], caption } };
+  }
   const remember = /^(?:recuerda que|remember that)\s+(.+)/i.exec(text.trim());
   if (remember) {
     const scope = /\bnewsletter/.test(lower) ? "newsletter" : "general";
@@ -108,6 +116,22 @@ function textChunks(text: string): Chunk[] {
 }
 
 /**
+ * Tras «Apruebo (approvalId X)», repite la llamada que quedó pendiente con
+ * esa aprobación, como haría un modelo real. La llamada sale de la nota
+ * `[Aprobación <id> …. Llamada: <tool> <json>]` que deja el historial.
+ * @param prompt Prompt del AI SDK.
+ * @param text Último mensaje del usuario.
+ */
+function approvedRetry(prompt: Prompt, text: string): { toolName: string; input: Record<string, unknown> } | null {
+  const approvalId = /approvalId ([0-9a-f-]{36})/.exec(text)?.[1];
+  if (!approvalId) return null;
+  const history = prompt.map((message) => (typeof message.content === "string" ? message.content : message.content.map((part) => (part.type === "text" ? part.text : "")).join(" "))).join("\n");
+  const note = new RegExp(`\\[Aprobación ${approvalId} [^\\]]*?Llamada: (\\w+) (\\{.*\\})\\]`).exec(history);
+  if (!note) return null;
+  return { toolName: note[1]!, input: { ...(JSON.parse(note[2]!) as Record<string, unknown>), approvalId } };
+}
+
+/**
  * Respuesta del modelo falso para un prompt.
  * @param prompt Prompt del AI SDK.
  */
@@ -115,7 +139,8 @@ export function fakeAgentChunks(prompt: Prompt): Chunk[] {
   const last = prompt.at(-1);
   if (last?.role === "tool") return textChunks("Listo. Te dejé el resultado arriba; dime si quieres ajustar algo.");
   const text = lastUserText(prompt);
-  const choice = fakeToolChoice(text);
+  if (/^no apruebo\b/i.test(text)) return textChunks("Entendido, no lo hago. Dime si quieres otra opción.");
+  const choice = approvedRetry(prompt, text) ?? fakeToolChoice(text);
   if (!choice) return textChunks(`Entendido: ${text}`);
   return [
     { type: "tool-call", toolCallId: `call_${crypto.randomUUID()}`, toolName: choice.toolName, input: JSON.stringify(choice.input) },

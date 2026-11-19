@@ -1,5 +1,7 @@
 "use client";
 import type {
+  ApprovalDecision,
+  ApprovalWidget,
   AssetRequestType,
   AssetSnapshot,
   CompositeWidget,
@@ -8,6 +10,7 @@ import type {
 } from "@chizpa/shared";
 import {
   AlertCircle,
+  Check,
   Clapperboard,
   Coins,
   FileText,
@@ -16,6 +19,8 @@ import {
   Mail,
   Paperclip,
   Play,
+  ShieldAlert,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
@@ -242,11 +247,86 @@ function AssetsRequestCard({
   );
 }
 
+interface ApprovalProps {
+  widget: ApprovalWidget;
+  disabled: boolean;
+  onDecide(decision: ApprovalDecision): void;
+}
+
 /**
- * Widget compuesto que envía el agente.
+ * Pedido de aprobación del agente: gasto alto o acción irreversible. Una vez
+ * decidido queda como registro con el resultado.
+ * @param props Widget, si los botones están bloqueados y la acción al decidir.
+ */
+export function ApprovalCard({ widget, disabled, onDecide }: ApprovalProps) {
+  const t = useTranslations("chat.approval");
+  const format = useFormatter();
+  const Icon = widget.action === "spend_credits" ? Coins : ShieldAlert;
+  return (
+    <div className="flex max-w-sm flex-col gap-3 rounded-card border border-border bg-card p-4">
+      <p className="flex items-center gap-2 font-semibold">
+        <Icon size={18} aria-hidden className="text-orange" />
+        {t(`title.${widget.action}`)}
+      </p>
+      <p className="text-sm">{widget.summary}</p>
+      {widget.credits !== undefined && (
+        <p className="text-sm text-muted-foreground">
+          {t("credits", {
+            credits: format.number(widget.credits, {
+              maximumFractionDigits: 2,
+            }),
+          })}
+        </p>
+      )}
+      {widget.decision ? (
+        <p
+          className={cn(
+            "flex items-center gap-1.5 text-sm font-medium",
+            widget.decision === "approved"
+              ? "text-success"
+              : "text-muted-foreground",
+          )}
+        >
+          {widget.decision === "approved" ? (
+            <Check size={16} aria-hidden />
+          ) : (
+            <X size={16} aria-hidden />
+          )}
+          {t(`decided.${widget.decision}`)}
+        </p>
+      ) : (
+        <div className="flex gap-2">
+          <Button
+            variant="dark"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onDecide("approved")}
+          >
+            {t("approve")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => onDecide("rejected")}
+          >
+            {t("reject")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Widget compuesto que envía el agente (salvo aprobaciones, que necesitan el chat).
  * @param widget Definición del widget.
  */
-export function CompositeWidgetView({ widget }: { widget: CompositeWidget }) {
+export function CompositeWidgetView({
+  widget,
+}: {
+  widget: Exclude<CompositeWidget, ApprovalWidget>;
+}) {
   switch (widget.kind) {
     case "asset.preview":
       return <AssetPreview assets={widget.assets} />;

@@ -37,6 +37,24 @@ export interface PublishResult {
   error: string | null;
 }
 
+/** Filtro de analytics de posts publicados (fechas `YYYY-MM-DD`, máximo 366 días). */
+export interface PostAnalyticsQuery {
+  profileId: string;
+  platform?: SocialPlatform;
+  fromDate?: string;
+  toDate?: string;
+  limit: number;
+}
+
+/** Métricas de un post publicado; cada red informa un subconjunto. */
+export interface PostAnalytics {
+  externalPostId: string;
+  platform: string;
+  publishedAt: string | null;
+  url: string | null;
+  metrics: Record<string, number>;
+}
+
 export interface SocialProvider {
   readonly name: "zernio" | "fake";
   /** Crea el perfil del proveedor que agrupa las cuentas de una marca. */
@@ -47,6 +65,8 @@ export interface SocialProvider {
   getAccount(profileId: string, accountId: string): Promise<SocialAccount | null>;
   disconnect(accountId: string): Promise<void>;
   publish(request: PublishRequest): Promise<PublishResult>;
+  /** Analytics de los posts del perfil, del más reciente al más antiguo. */
+  postAnalytics(query: PostAnalyticsQuery): Promise<PostAnalytics[]>;
 }
 
 /** Error del proveedor con el status HTTP recibido. */
@@ -74,6 +94,14 @@ interface ZernioAccount {
   displayName?: string;
   profilePicture?: string;
   isActive?: boolean;
+}
+
+interface ZernioAnalyticsPost {
+  _id: string;
+  platform: string;
+  publishedAt?: string;
+  platformPostUrl?: string;
+  analytics?: Record<string, unknown>;
 }
 
 interface ZernioPost {
@@ -145,7 +173,26 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
       });
       return toPublishResult(post);
     },
+    async postAnalytics({ profileId, platform, fromDate, toDate, limit }) {
+      const query = new URLSearchParams({ profileId, limit: String(limit), sortBy: "date", order: "desc" });
+      if (platform) query.set("platform", platform);
+      if (fromDate) query.set("fromDate", fromDate);
+      if (toDate) query.set("toDate", toDate);
+      const { posts } = await call<{ posts?: ZernioAnalyticsPost[] }>("GET", `/v1/analytics?${query}`);
+      return (posts ?? []).map(toPostAnalytics);
+    },
   };
+}
+
+/**
+ * Traduce un post de analytics de Zernio, conservando solo métricas numéricas.
+ * @param post Post con su objeto `analytics`.
+ */
+function toPostAnalytics(post: ZernioAnalyticsPost): PostAnalytics {
+  const metrics = Object.fromEntries(
+    Object.entries(post.analytics ?? {}).filter((entry): entry is [string, number] => typeof entry[1] === "number" && Number.isFinite(entry[1])),
+  );
+  return { externalPostId: post._id, platform: post.platform, publishedAt: post.publishedAt ?? null, url: post.platformPostUrl ?? null, metrics };
 }
 
 /**
@@ -189,6 +236,9 @@ export function createFakeSocialProvider(): SocialProvider {
     async disconnect() {},
     async publish(request) {
       return { externalPostId: `fake-post-${randomUUID()}`, status: "published", url: `https://example.com/${request.platform}/demo`, error: null };
+    },
+    async postAnalytics() {
+      return [];
     },
   };
 }

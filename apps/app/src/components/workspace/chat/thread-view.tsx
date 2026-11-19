@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { AttachmentThumb } from "./attachment-thumb";
 import { useChat } from "./chat-context";
-import { CompositeWidgetView, StructuredQuestion } from "./widgets";
+import {
+  ApprovalCard,
+  CompositeWidgetView,
+  StructuredQuestion,
+} from "./widgets";
 
 /** Distancia al fondo (px) bajo la cual se sigue el streaming automáticamente. */
 const STICK_TO_BOTTOM_PX = 120;
@@ -135,10 +139,20 @@ function Item({ item, last }: { item: ThreadItem; last: boolean }) {
           onAnswer={(answers) => chat.answer(item.id, answers)}
         />
       );
-    case "widget":
-      return item.payload.widget.kind === "tree" ? null : (
-        <CompositeWidgetView widget={item.payload.widget} />
-      );
+    case "widget": {
+      const widget = item.payload.widget;
+      if (widget.kind === "tree") return null;
+      if (widget.kind === "approval") {
+        return (
+          <ApprovalCard
+            widget={widget}
+            disabled={chat.state.running}
+            onDecide={(decision) => chat.decide(item.id, decision)}
+          />
+        );
+      }
+      return <CompositeWidgetView widget={widget} />;
+    }
   }
 }
 

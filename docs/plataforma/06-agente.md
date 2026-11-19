@@ -69,6 +69,7 @@ Widgets compuestos de alto nivel (los arma el servidor):
 | `post.review` | Post a aprobar: caption, plataforma, fecha, "Approve and schedule" |
 | `ad.review` | Resumen de campaña antes de lanzar |
 | `task.summary` | Tarea programada creada o editada |
+| `approval` | Implementado: pedido de aprobación (`spend_credits` o `disconnect`) con resumen, créditos estimados y botones Aprobar/Rechazar; guarda `tool` y `args` de la llamada y, una vez decidido, `decision` |
 
 **Acciones de cliente** (`onClickAction.handler = "client"`), con prefijo
 `chizpa.` (equivale a `holo.*`): `connect`, `top_up`, `select_from_library`,
@@ -110,6 +111,35 @@ revisar en el wizard y nunca lanza), SEO
 (`create/update/list_scheduled_tasks`, `list_scheduled_task_executions`),
 `get_integrations`, `disconnect_account`,
 competidores.
+
+Integraciones y redes (implementadas, en `apps/agent/src/agent/integration-tools.ts`):
+
+| Tool | Efecto |
+|---|---|
+| `get_integrations {}` | Zona horaria, redes conectadas con su estado, Meta Ads con la cuenta publicitaria y el blog (proveedor y si publica solo) |
+| `update_social_post {postId, caption?, scheduledAt?}` | Edita un post que sigue en revisión; los aprobados o publicados devuelven `not_editable` |
+| `get_social_analytics {platform?, fromDate?, toDate?, limit ≤40}` | Métricas por post desde Zernio (`GET /v1/analytics` del perfil de la marca) |
+| `disconnect_account {platform, approvalId?}` | Siempre pide aprobación; al aprobar desconecta en el proveedor y borra la conexión (redes, Meta Ads o blog) |
+
+`search_documentation` queda pendiente hasta que exista un centro de ayuda.
+
+### Puerta de aprobación
+
+`apps/agent/src/agent/approvals.ts`. Las tools de generación cotizan su gasto
+(`quote` del ledger) antes de reservar. Si el gasto acumulado del turno supera
+`AGENT_SPEND_APPROVAL_CREDITS` (por defecto 10), o si la tool es
+`disconnect_account`, se crea un `agent_action_requests` pendiente y el widget
+`approval`, y el turno termina en `awaiting_input`. La tool devuelve
+`needs_approval` con el `requestId`.
+
+El usuario decide con la acción de servidor `chizpa.approval.decide`
+(`POST /v1/threads/{id}/actions`, `payload.decision` = `approved` o
+`rejected`). Esto marca el pedido y abre un turno con «Apruebo (approvalId X)»
+o «No apruebo». El historial del modelo incluye la nota
+`[Aprobación X …. Llamada: tool {args}]`, así que el modelo repite la misma
+llamada con `approvalId`. La aprobación es de un solo uso (`executed`), queda
+limitada al hilo y al tipo de acción, y exige parámetros idénticos (JSON con
+claves ordenadas). Las tareas programadas pasan por la misma puerta.
 
 **Mejora sobre Holo**: Holo no tiene tools de creación de posts aunque su prompt
 las menciona [holo §14]. Chizpa sí implementa `create_social_post` y

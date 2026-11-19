@@ -177,6 +177,24 @@ export interface ReserveInput {
 }
 
 /**
+ * Costo vigente de una operación, sin reservar nada.
+ * @param db Cliente.
+ * @param operation Clave de `credit_costs.operation`.
+ * @param units Unidades (segundos para video).
+ * @param multiplier Multiplicador del costo.
+ * @returns Centésimas de crédito.
+ * @throws AppError NOT_FOUND si la operación no tiene costo activo.
+ */
+export async function quote(db: Database, operation: string, units = 1, multiplier = 1): Promise<number> {
+  const [cost] = await db
+    .select({ cost: creditCosts.cost })
+    .from(creditCosts)
+    .where(and(eq(creditCosts.operation, operation), eq(creditCosts.isActive, true)));
+  if (!cost) throw new AppError("NOT_FOUND", `Operación sin costo configurado: ${operation}`);
+  return operationCost(cost.cost, units, multiplier);
+}
+
+/**
  * Reserva el costo de una operación antes de ejecutarla.
  * @param db Cliente.
  * @param input Operación, unidades y referencia.
@@ -185,12 +203,7 @@ export interface ReserveInput {
  * @throws AppError CREDITS_INSUFFICIENT si no alcanza el saldo.
  */
 export async function reserve(db: Database, input: ReserveInput): Promise<Reservation> {
-  const [cost] = await db
-    .select({ cost: creditCosts.cost })
-    .from(creditCosts)
-    .where(and(eq(creditCosts.operation, input.operation), eq(creditCosts.isActive, true)));
-  if (!cost) throw new AppError("NOT_FOUND", `Operación sin costo configurado: ${input.operation}`);
-  const amount = operationCost(cost.cost, input.units ?? 1, input.multiplier ?? 1);
+  const amount = await quote(db, input.operation, input.units, input.multiplier);
 
   return db.transaction(async (tx) => {
     const balance = await lockBalance(tx, input.teamId);

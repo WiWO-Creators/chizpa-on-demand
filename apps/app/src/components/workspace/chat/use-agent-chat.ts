@@ -1,7 +1,9 @@
 "use client";
 import {
+  APPROVAL_DECIDE_ACTION,
   AppError,
   type AgentEvent,
+  type ApprovalDecision,
   type Attachment,
   type StructuredInput,
   type ThreadItem,
@@ -38,6 +40,8 @@ export interface AgentChat {
   threads: ThreadSummary[];
   send(text: string, options?: SendOptions): void;
   answer(itemId: string, answers: StructuredInput["answers"]): void;
+  /** Aprueba o rechaza un pedido de aprobación del agente. */
+  decide(itemId: string, decision: ApprovalDecision): void;
   stop(): void;
   continueResponse(): void;
   selectThread(id: string): void;
@@ -253,6 +257,20 @@ export function useAgentChat(
     [replace, runStream],
   );
 
+  const decide = useCallback(
+    (itemId: string, decision: ApprovalDecision) => {
+      const id = stateRef.current.thread?.id;
+      if (!id) return;
+      replace({ ...stateRef.current, running: true });
+      void runStream(`/v1/threads/${id}/actions`, {
+        itemId,
+        type: APPROVAL_DECIDE_ACTION,
+        payload: { decision },
+      });
+    },
+    [replace, runStream],
+  );
+
   const continueResponse = useCallback(() => {
     const id = stateRef.current.thread?.id;
     if (!id) return;
@@ -281,6 +299,7 @@ export function useAgentChat(
     threads: threadsQuery.data ?? [],
     send,
     answer,
+    decide,
     stop,
     continueResponse,
     selectThread: (id) => void selectThread(id),

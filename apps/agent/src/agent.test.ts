@@ -6,8 +6,9 @@
 import { agentModels, aiConfig, fakeImage } from "@chizpa/ai";
 import { balanceOf, grant } from "@chizpa/credits";
 import { createDb, schema, type Database } from "@chizpa/db";
+import { createFakeSocialProvider, type PostAnalyticsQuery, type SocialProvider } from "@chizpa/integrations";
 import type { Queues } from "@chizpa/jobs";
-import { selectAdAccount, upsertAdsConnection } from "@chizpa/publishing";
+import { listSocialAccounts, selectAdAccount, upsertAdsConnection, upsertSocialAccount } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { AGENT_TOKEN_AUDIENCE, type AgentEvent, createSseParser, type ThreadItem } from "@chizpa/shared";
@@ -89,6 +90,16 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     res.writeHead(404).end();
   });
   let site: string;
+  let strictApp: FastifyInstance;
+  /** Proveedor social de demo que registra las consultas de analytics. */
+  const analyticsQueries: PostAnalyticsQuery[] = [];
+  const social: SocialProvider = {
+    ...createFakeSocialProvider(),
+    postAnalytics: async (query) => {
+      analyticsQueries.push(query);
+      return [{ externalPostId: "p1", platform: "instagram", publishedAt: "2026-11-01T12:00:00Z", url: null, metrics: { likes: 12 } }];
+    },
+  };
   const fetcher = createSafeFetcher({ allowHosts: ["127.0.0.1"] });
 
   async function token(brand: string, team: string, sub = userId): Promise<string> {
@@ -102,8 +113,8 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   }
 
   /** Hace un POST que responde SSE y devuelve los eventos. */
-  async function post(path: string, body: unknown, auth: string) {
-    const response = await app.inject({ method: "POST", url: path, payload: body as object, headers: { authorization: auth } });
+  async function post(path: string, body: unknown, auth: string, server = app) {
+    const response = await server.inject({ method: "POST", url: path, payload: body as object, headers: { authorization: auth } });
     const events: AgentEvent[] = response.headers["content-type"]?.toString().startsWith("text/event-stream") ? createSseParser()(response.body + "\n\n") : [];
     return { status: response.statusCode, events, json: () => response.json() };
   }
@@ -126,11 +137,16 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
     const queues = { image: fakeQueue("image"), text: fakeQueue("text"), video: fakeQueue("video"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
-    app = await buildServer({ db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map() }, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
+    const deps = { db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map(), social, spendApprovalHundredths: 100_000 };
+    const options = { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: process.env.TEST_LOG_LEVEL ?? "silent" };
+    app = await buildServer(deps, options);
+    // Mismo agente con umbral cero: todo gasto pide aprobación.
+    strictApp = await buildServer({ ...deps, spendApprovalHundredths: 0 }, options);
   });
 
   afterAll(async () => {
     await app.close();
+    await strictApp.close();
     await fetcher.close();
     await new Promise<void>((resolve) => siteServer.close(() => resolve()));
     await redis.del(`research-lock:${brandId}`);
@@ -396,6 +412,63 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     const launch = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ads/drafts/${drafts[0]!.id}/launch`, headers: { authorization: auth } });
     expect(launch.statusCode).toBe(422);
     expect(adsJobs).toHaveLength(0);
+  });
+
+  /** Widget de aprobación más reciente entre los eventos. */
+  const approvalOf = (events: AgentEvent[]) => items(events).findLast((item) => item.type === "widget" && "widget" in item.payload && item.payload.widget.kind === "approval");
+  const decide = (threadId: string, itemId: string, decision: string, auth: string) =>
+    post(`/v1/threads/${threadId}/actions`, { itemId, type: "chizpa.approval.decide", payload: { decision } }, auth, strictApp);
+
+  it("gasto sobre el umbral: pide aprobación, ejecuta una sola vez al aprobar", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Crea 1 imagen de un latte", attachments: [] }, auth, strictApp);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const pending = approvalOf(created.events);
+    expect(pending?.payload).toMatchObject({ widget: { kind: "approval", action: "spend_credits", tool: "generate_image", credits: 1 } });
+    expect(created.events.at(-1)).toMatchObject({ event: "done", data: { status: "awaiting_input" } });
+    const threadJobs = () => jobs.filter((job) => job.data.threadId === threadId);
+    expect(threadJobs()).toHaveLength(0);
+
+    const approved = await decide(threadId, pending!.id, "approved", auth);
+    expect(approved.status).toBe(200);
+    expect(items(approved.events).find((item) => item.id === pending!.id)?.payload).toMatchObject({ widget: { decision: "approved" } });
+    expect(threadJobs()).toHaveLength(1);
+    expect((await decide(threadId, pending!.id, "approved", auth)).status).toBe(409);
+
+    // Repetir el mensaje de aprobación no reutiliza la aprobación ya consumida.
+    const widgetPayload = pending!.payload as { widget: { requestId: string } };
+    const replay = await post(`/v1/threads/${threadId}/messages`, { text: `Apruebo (approvalId ${widgetPayload.widget.requestId})`, attachments: [] }, auth, strictApp);
+    expect(approvalOf(replay.events)).toBeDefined();
+    expect(threadJobs()).toHaveLength(1);
+  });
+
+  it("gasto rechazado: no encola nada", async () => {
+    const auth = await token(brandId, teamId);
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Crea 1 imagen de un capuccino", attachments: [] }, auth, strictApp);    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const rejected = await decide(threadId, approvalOf(created.events)!.id, "rejected", auth);
+    expect(rejected.events.at(-1)).toMatchObject({ event: "done", data: { status: "idle" } });
+    expect(jobs.filter((job) => job.data.threadId === threadId)).toHaveLength(0);
+  });
+
+  it("desconecta una red solo con aprobación", async () => {
+    const auth = await token(brandId, teamId);
+    await upsertSocialAccount(db, brandId, { id: "fake-instagram-0a1b2c3d", platform: "instagram", username: "demo", displayName: "Demo", avatarUrl: null, active: true });
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Desconecta instagram", attachments: [] }, auth, strictApp);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const pending = approvalOf(created.events);
+    expect(pending?.payload).toMatchObject({ widget: { action: "disconnect", tool: "disconnect_account", args: { platform: "instagram" } } });
+    expect((await listSocialAccounts(db, brandId)).some((account) => account.provider === "instagram")).toBe(true);
+    await decide(threadId, pending!.id, "approved", auth);
+    expect((await listSocialAccounts(db, brandId)).some((account) => account.provider === "instagram")).toBe(false);
+  });
+
+  it("consulta integraciones y analytics del perfil social", async () => {
+    const auth = await token(brandId, teamId);
+    const integrations = await post(`/v1/brands/${brandId}/threads`, { text: "¿Qué integraciones tengo?", attachments: [] }, auth);
+    expect(integrations.events.at(-1)).toMatchObject({ event: "done", data: { status: "idle" } });
+    await db.update(schema.brands).set({ zernioProfileId: "profile-test" }).where(eq(schema.brands.id, brandId));
+    await post(`/v1/brands/${brandId}/threads`, { text: "Muéstrame las métricas", attachments: [] }, auth);
+    expect(analyticsQueries.at(-1)).toMatchObject({ profileId: "profile-test", limit: 20 });
   });
 
   it("lista hilos y pagina ítems", async () => {

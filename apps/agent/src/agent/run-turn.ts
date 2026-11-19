@@ -54,7 +54,8 @@ async function consume(ctx: TurnContext, model: LanguageModel, signal: AbortSign
     system: await systemPrompt(deps.db, ctx.brand),
     messages: toModelMessages(items),
     tools: createTools(ctx),
-    stopWhen: [isStepCount(MAX_STEPS), hasToolCall("ask_user"), hasToolCall("ask_user_for_assets")],
+    // Un pedido de aprobación también deja el turno esperando al usuario.
+    stopWhen: [isStepCount(MAX_STEPS), hasToolCall("ask_user"), hasToolCall("ask_user_for_assets"), () => ctx.state.awaitingInput],
     abortSignal: signal,
   });
   const text: TextState = { item: null, text: "" };
@@ -168,7 +169,7 @@ export async function runTurn(deps: AgentDeps, input: TurnInput, signal: AbortSi
     threadId: input.threadId,
     userId: input.userId,
     brand,
-    state: { awaitingInput: false },
+    state: { awaitingInput: false, spentHundredths: 0 },
     added: (item) => deps.hub.emit(input.threadId, { event: "thread.item.added", data: { item } }),
   };
   await setThreadStatus(deps.db, input.threadId, "running");

@@ -26,7 +26,7 @@ publicación. Chizpa hace lo mismo.
 - **Conectar**: la API de Zernio devuelve la URL de OAuth; el callback llega a `/api/integrations/social/callback`. Algunas plataformas piden un segundo paso de selección (páginas de Facebook, organizaciones de LinkedIn, tableros de Pinterest, subreddits) [holo: `/social/accounts/{id}/facebook-pages`, etc.].
 - **Publicar**: en el job `publish`: subir media desde R2 (URL firmada de lectura), crear el post en Zernio con `publishNow` y guardar `external_post_id`. Errores de token → la cuenta pasa a `expired` y se notifica.
 - **Webhooks de Zernio** (`/api/webhooks/zernio`, firmados): estado final del post, token revocado.
-- **Analytics**: `analytics_get_analytics` desde la tool del agente, cacheado 1 h.
+- **Analytics**: implementado con la tool `get_social_analytics`, que llama a `GET /v1/analytics` (`profileId`, `platform`, `fromDate`/`toDate`, `limit`, orden por fecha descendente). Solo se conservan las métricas numéricas por post (impresiones, alcance, likes, comentarios, compartidos, guardados, clics, vistas, engagement). Sin caché todavía.
 
 ## Meta Ads
 

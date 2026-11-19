@@ -65,6 +65,23 @@ describe("proveedor social", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ publishNow: true, platforms: [{ platform: "instagram", accountId: "acc1" }] });
   });
 
+  it("Zernio lee analytics del perfil y descarta métricas no numéricas", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        posts: [{ _id: "p1", platform: "instagram", publishedAt: "2026-11-01T10:00:00Z", platformPostUrl: "https://ig/p/1", analytics: { likes: 12, reach: 300, note: "x" } }],
+      }),
+    );
+    const provider = createZernioProvider({ apiKey: "k", baseUrl: "https://z.test/api", timeoutMs: 1_000, fetch: fetchMock as unknown as typeof fetch });
+    const posts = await provider.postAnalytics({ profileId: "prof", platform: "instagram", fromDate: "2026-10-01", limit: 10 });
+    expect(posts).toEqual([{ externalPostId: "p1", platform: "instagram", publishedAt: "2026-11-01T10:00:00Z", url: "https://ig/p/1", metrics: { likes: 12, reach: 300 } }]);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    const query = new URL(url).searchParams;
+    expect(query.get("profileId")).toBe("prof");
+    expect(query.get("platform")).toBe("instagram");
+    expect(query.get("fromDate")).toBe("2026-10-01");
+    expect(query.has("toDate")).toBe(false);
+  });
+
   it("Zernio propaga errores y tolera desconectar dos veces", async () => {
     const fetchMock = vi.fn(async () => Response.json({ error: "not found" }, { status: 404 }));
     const provider = createZernioProvider({ apiKey: "k", baseUrl: "https://z.test/api", timeoutMs: 1_000, fetch: fetchMock as unknown as typeof fetch });

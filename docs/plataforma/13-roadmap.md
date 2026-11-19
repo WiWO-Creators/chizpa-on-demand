@@ -97,9 +97,11 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    chat en lote, blog en DOCX y HTML real~~ (hecho: la selección viaja al chat
    con sus imágenes y videos como adjuntos; el visor de blogs descarga
    Markdown, HTML completo o Word).
-5. **Tools faltantes**: `update_social_post`, `get_integrations`,
-   `disconnect_account`, analytics de redes, `search_documentation`, puerta de
-   aprobación (`agent_action_requests`) antes de gastar créditos.
+5. ~~**Tools faltantes**: `update_social_post`, `get_integrations`,
+   `disconnect_account`, analytics de redes, puerta de aprobación
+   (`agent_action_requests`) antes de gastar créditos~~ (hecho: widget
+   `approval` en el chat; ver 06-agente). Pendiente: `search_documentation`,
+   que espera un centro de ayuda.
 6. **SEO**: ideas y plan con IA, estados Needs approval → Writing → Needs
    review, edición del artículo, marcar como publicado.
 7. **Competidores**: galería de ads activos (Ad Library) y Clone al chat.

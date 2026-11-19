@@ -41,6 +41,8 @@ import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { AgentDeps } from "../deps";
 import { adsTools } from "./ads-tools";
+import { approvalField, spendGate, type ToolCall, toolCall } from "./approvals";
+import { integrationTools } from "./integration-tools";
 import { memoryTools } from "./memory-tools";
 import type { BrandContext } from "./prompt";
 import { urlTools } from "./url-tools";
@@ -60,8 +62,11 @@ export interface TurnContext {
   threadId: string;
   userId: string;
   brand: BrandContext;
-  /** Se marca cuando el agente pide datos y el turno debe esperar al usuario. */
-  state: { awaitingInput: boolean };
+  /**
+   * `awaitingInput` se marca cuando el agente pide datos o una aprobación y el
+   * turno debe esperar al usuario; `spentHundredths` acumula el gasto del turno.
+   */
+  state: { awaitingInput: boolean; spentHundredths: number };
   /** Avisa a los streams abiertos de un ítem nuevo. */
   added(item: ThreadItem): void;
 }
@@ -83,6 +88,24 @@ interface GenerationSpec {
   translation?: { sourceAssetId: string; language: string };
   /** AI UGC: actor del catálogo, guion literal y producto opcional. */
   ugc?: { actorId: string; script: string; productAssetId: string | null };
+}
+
+/** Llamada de una tool que gasta créditos, con su aprobación si la trae. */
+interface SpendRequest {
+  call: ToolCall;
+  approvalId?: string;
+  /** Qué se aprueba, para el widget. */
+  summary: string;
+}
+
+/**
+ * Arma el pedido de gasto de una tool a partir de sus parámetros.
+ * @param tool Nombre de la tool.
+ * @param input Parámetros validados, con `approvalId` opcional.
+ * @param summary Descripción para el usuario.
+ */
+function spendRequest<T extends { approvalId?: string }>(tool: string, input: T, summary: string): SpendRequest {
+  return { ...toolCall(tool, input), summary };
 }
 
 /** Resultado que ve el modelo cuando no hay saldo. */
@@ -155,12 +178,15 @@ function generationParams(spec: GenerationSpec, references: string[]): Record<st
 /**
  * Crea assets pendientes, reserva créditos, agrega el widget y encola.
  * @param ctx Contexto del turno.
+ * @param gate Llamada original, para la puerta de aprobación del gasto.
  * @param specs Un elemento por asset.
  * @param references Assets de referencia (solo imágenes).
- * @returns Resumen para el modelo.
+ * @returns Resumen para el modelo, o el pedido de aprobación pendiente.
  */
-async function startGeneration(ctx: TurnContext, specs: GenerationSpec[], references: string[] = []) {
+async function startGeneration(ctx: TurnContext, gate: SpendRequest, specs: GenerationSpec[], references: string[] = []) {
   const { db } = ctx.deps;
+  const pending = await spendGate(ctx, gate.call, gate.approvalId, specs, gate.summary);
+  if (pending) return pending;
   const assets = await db
     .insert(creativeAssets)
     .values(
@@ -201,11 +227,14 @@ type CarouselSlideInput = { assetId: string } | { prompt: string };
  * @param input Caption compartido, formato y slides en orden.
  * @returns Resumen para el modelo.
  */
-async function startCarousel(ctx: TurnContext, input: { caption: string; aspectRatio: string; slides: CarouselSlideInput[] }) {
+async function startCarousel(ctx: TurnContext, gate: SpendRequest, input: { caption: string; aspectRatio: string; slides: CarouselSlideInput[] }) {
   const { db } = ctx.deps;
   const reused = input.slides.flatMap((slide) => ("assetId" in slide ? [slide.assetId] : []));
   const valid = new Set(await validReferences(ctx, reused));
   if (reused.some((id) => !valid.has(id))) return { status: "error", code: "INVALID_IMAGE", message: "Alguna imagen no existe en la Library de la marca o no está lista." };
+  const newSlides = input.slides.filter((slide) => "prompt" in slide).map(() => ({ operation: "chat_image" }));
+  const pending = await spendGate(ctx, gate.call, gate.approvalId, newSlides, gate.summary);
+  if (pending) return pending;
 
   const owner = { brandId: ctx.brand.id, teamId: ctx.brand.teamId, createdBy: ctx.userId, sourceThreadId: ctx.threadId };
   const [carousel] = await db
@@ -246,11 +275,12 @@ const TRANSLATABLE_TYPES = ["image", "video", "email", "blog"] as const;
 /**
  * Traduce un asset listo de la marca encolando una generación nueva.
  * @param ctx Contexto del turno.
+ * @param gate Llamada original, para la puerta de aprobación del gasto.
  * @param assetId Asset de origen.
  * @param language Idioma de destino.
  * @returns Resumen para el modelo.
  */
-async function startTranslation(ctx: TurnContext, assetId: string, language: TranslationLanguage) {
+async function startTranslation(ctx: TurnContext, gate: SpendRequest, assetId: string, language: TranslationLanguage) {
   const [source] = await ctx.deps.db
     .select()
     .from(creativeAssets)
@@ -259,10 +289,10 @@ async function startTranslation(ctx: TurnContext, assetId: string, language: Tra
   const assetType = TRANSLATABLE_TYPES.find((type) => type === source.assetType);
   if (!assetType) return { status: "error", code: "UNSUPPORTED", message: "Solo se traducen imágenes, videos, emails y blogs." };
   const base = { assetType, prompt: source.prompt ?? `Traducción al ${language}`, aspectRatio: source.aspectRatio ?? undefined, title: source.title ?? undefined, translation: { sourceAssetId: source.id, language } };
-  if (assetType === "image") return startGeneration(ctx, [{ ...base, operation: "asset_translation", prompt: imageTranslationPrompt(language) }], [source.id]);
-  if (assetType !== "video") return startGeneration(ctx, [{ ...base, operation: "asset_translation" }]);
+  if (assetType === "image") return startGeneration(ctx, gate, [{ ...base, operation: "asset_translation", prompt: imageTranslationPrompt(language) }], [source.id]);
+  if (assetType !== "video") return startGeneration(ctx, gate, [{ ...base, operation: "asset_translation" }]);
   if (!source.durationMs) return { status: "error", code: "UNSUPPORTED", message: "El video no tiene duración registrada." };
-  return startGeneration(ctx, [{ ...base, operation: "video_translate", units: Math.ceil(source.durationMs / 1000) }]);
+  return startGeneration(ctx, gate, [{ ...base, operation: "video_translate", units: Math.ceil(source.durationMs / 1000) }]);
 }
 
 /** Filtra referencias a imágenes listas de la misma marca. */
@@ -432,11 +462,14 @@ export function createTools(ctx: TurnContext): ToolSet {
         aspectRatio: z.enum(ASPECT_RATIOS).default("1:1"),
         count: z.number().int().min(1).max(MAX_IMAGES_PER_CALL).default(1),
         referenceAssetIds: z.array(z.uuid()).max(MAX_REFERENCES).default([]),
+        ...approvalField,
       }),
-      execute: async ({ prompt, aspectRatio, count, referenceAssetIds }) => {
+      execute: async (input) => {
+        const { prompt, aspectRatio, count, referenceAssetIds } = input;
         const references = await validReferences(ctx, referenceAssetIds);
         const specs = Array.from({ length: count }, () => ({ assetType: "image" as const, operation: "chat_image", prompt, aspectRatio }));
-        return startGeneration(ctx, specs, references);
+        const summary = count === 1 ? "Generar 1 imagen" : `Generar ${count} imágenes`;
+        return startGeneration(ctx, spendRequest("generate_image", input, summary), specs, references);
       },
     }),
     generate_carousel: tool({
@@ -449,8 +482,9 @@ export function createTools(ctx: TurnContext): ToolSet {
           .array(z.union([z.object({ assetId: z.uuid() }), z.object({ prompt: z.string().min(3).max(4_000) })]))
           .min(MIN_CAROUSEL_SLIDES)
           .max(MAX_CAROUSEL_SLIDES),
+        ...approvalField,
       }),
-      execute: (input) => startCarousel(ctx, input),
+      execute: (input) => startCarousel(ctx, spendRequest("generate_carousel", input, `Crear un carrusel de ${input.slides.length} slides`), input),
     }),
     generate_video: tool({
       description:
@@ -460,14 +494,16 @@ export function createTools(ctx: TurnContext): ToolSet {
         aspectRatio: z.enum(VIDEO_ASPECT_RATIOS).default("9:16"),
         durationSeconds: z.union([z.literal(5), z.literal(10)]).default(5),
         imageAssetId: z.uuid().optional(),
+        ...approvalField,
       }),
-      execute: async ({ prompt, aspectRatio, durationSeconds, imageAssetId }) => {
+      execute: async (input) => {
+        const { prompt, aspectRatio, durationSeconds, imageAssetId } = input;
         const [image] = imageAssetId ? await validReferences(ctx, [imageAssetId]) : [];
         if (imageAssetId && !image) return { status: "error", code: "INVALID_IMAGE", message: "La imagen no existe en la Library de la marca o no está lista." };
         const spec: GenerationSpec = image
           ? { assetType: "video", operation: "video_image_to_video", prompt, aspectRatio, durationSeconds, imageAssetId: image }
           : { assetType: "video", operation: "video_broll", units: durationSeconds, prompt, aspectRatio, durationSeconds };
-        return startGeneration(ctx, [spec]);
+        return startGeneration(ctx, spendRequest("generate_video", input, `Generar un video de ${durationSeconds} segundos`), [spec]);
       },
     }),
     generate_ugc_video: tool({
@@ -479,30 +515,35 @@ export function createTools(ctx: TurnContext): ToolSet {
         aspectRatio: z.enum(UGC_ASPECT_RATIOS).default("9:16"),
         durationSeconds: z.union([z.literal(4), z.literal(6), z.literal(8)]).default(8),
         productAssetId: z.uuid().optional(),
+        ...approvalField,
       }),
-      execute: async ({ actorId, script, aspectRatio, durationSeconds, productAssetId }) => {
+      execute: async (input) => {
+        const { actorId, script, aspectRatio, durationSeconds, productAssetId } = input;
         const [product] = productAssetId ? await validReferences(ctx, [productAssetId]) : [];
         if (productAssetId && !product) return { status: "error", code: "INVALID_IMAGE", message: "La imagen del producto no existe en la Library de la marca o no está lista." };
         const operation = product ? "video_speaking_ai_ugc_holding_product" : "video_speaking_ai_ugc";
         const ugc = { actorId, script, productAssetId: product ?? null };
-        return startGeneration(ctx, [{ assetType: "video", operation, units: durationSeconds, prompt: script, title: script.slice(0, 80), aspectRatio, durationSeconds, ugc }]);
+        const gate = spendRequest("generate_ugc_video", input, `Generar un video UGC de ${durationSeconds} segundos`);
+        return startGeneration(ctx, gate, [{ assetType: "video", operation, units: durationSeconds, prompt: script, title: script.slice(0, 80), aspectRatio, durationSeconds, ugc }]);
       },
     }),
     generate_email: tool({
       description: "Redacta un email de marketing (asunto, preheader y HTML) a partir del pedido.",
-      inputSchema: z.object({ request: z.string().min(3).max(4_000) }),
-      execute: async ({ request }) => startGeneration(ctx, [{ assetType: "email", operation: "email_concept", prompt: request }]),
+      inputSchema: z.object({ request: z.string().min(3).max(4_000), ...approvalField }),
+      execute: async (input) =>
+        startGeneration(ctx, spendRequest("generate_email", input, "Redactar un email"), [{ assetType: "email", operation: "email_concept", prompt: input.request }]),
     }),
     generate_blog: tool({
       description: "Escribe un artículo de blog optimizado para SEO a partir del pedido.",
-      inputSchema: z.object({ request: z.string().min(3).max(4_000) }),
-      execute: async ({ request }) => startGeneration(ctx, [{ assetType: "blog", operation: "blog_article", prompt: request }]),
+      inputSchema: z.object({ request: z.string().min(3).max(4_000), ...approvalField }),
+      execute: async (input) =>
+        startGeneration(ctx, spendRequest("generate_blog", input, "Escribir un artículo de blog"), [{ assetType: "blog", operation: "blog_article", prompt: input.request }]),
     }),
     translate_asset: tool({
       description:
         "Traduce un asset listo de la marca a otro idioma y crea uno nuevo: imagen (regenera el texto visible), email, blog o video (doblaje con voz y lipsync, cobra por segundo del original).",
-      inputSchema: z.object({ assetId: z.uuid(), language: z.enum(TRANSLATION_LANGUAGE_CODES) }),
-      execute: async ({ assetId, language }) => startTranslation(ctx, assetId, language),
+      inputSchema: z.object({ assetId: z.uuid(), language: z.enum(TRANSLATION_LANGUAGE_CODES), ...approvalField }),
+      execute: async (input) => startTranslation(ctx, spendRequest("translate_asset", input, `Traducir un asset a ${input.language}`), input.assetId, input.language),
     }),
     create_social_post: tool({
       description:
@@ -569,6 +610,7 @@ export function createTools(ctx: TurnContext): ToolSet {
     ...adsTools(ctx),
     ...urlTools(ctx),
     ...memoryTools(ctx),
+    ...integrationTools(ctx),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
       inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),

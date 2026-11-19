@@ -95,7 +95,32 @@ export type CompositeWidget =
   | { kind: "asset.preview"; assets: AssetSnapshot[] }
   | { kind: "topup"; required: number; available: number }
   | { kind: "connect"; platform: string }
-  | { kind: "assets.request"; message: string; assetType: AssetRequestType; max: number };
+  | { kind: "assets.request"; message: string; assetType: AssetRequestType; max: number }
+  | ApprovalWidget;
+
+/** Acciones que el agente solo ejecuta con la aprobación explícita del usuario. */
+export const APPROVAL_ACTIONS = ["spend_credits", "disconnect"] as const;
+export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
+export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
+export type ApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
+
+/** Pedido de aprobación: queda pendiente hasta que el usuario decide. */
+export interface ApprovalWidget {
+  kind: "approval";
+  requestId: string;
+  action: ApprovalAction;
+  summary: string;
+  /** Llamada que se repite al aprobar; queda en el historial del modelo. */
+  tool: string;
+  args: Record<string, unknown>;
+  /** Gasto estimado, en créditos, para `spend_credits`. */
+  credits?: number;
+  decision?: ApprovalDecision;
+}
+
+/** Acción de widget que decide una aprobación (`chizpa.approval.decide`). */
+export const APPROVAL_DECIDE_ACTION = "chizpa.approval.decide";
+export const approvalDecisionSchema = z.object({ decision: z.enum(APPROVAL_DECISIONS) });
 
 /** Tipo de asset que pide `ask_user_for_assets`. */
 export type AssetRequestType = "image" | "video" | "any";

@@ -6,6 +6,8 @@ import { generateContentIdeas, IDEA_KINDS } from "@chizpa/ai";
 import { schema } from "@chizpa/db";
 import {
   AppError,
+  APPROVAL_DECIDE_ACTION,
+  approvalDecisionSchema,
   type AgentTokenClaims,
   type Attachment,
   BULK_MAX_ASSETS,
@@ -22,6 +24,7 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { loadBrandContext } from "./agent/prompt";
+import { decideApproval } from "./agent/approvals";
 import { runTurn } from "./agent/run-turn";
 import { hitRateLimit } from "./rate-limit";
 import { assertBrandAccess, loadThread, verifyAgentToken } from "./auth";
@@ -277,10 +280,21 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
     v1.post("/threads/:id/actions", async (request, reply) => {
       const { id } = idParams.parse(request.params);
       const action = widgetActionSchema.parse(request.body);
-      if (action.type !== "chizpa.continue_stopped_response") throw new AppError("VALIDATION", `Acción no soportada: ${action.type}`);
+      if (action.type !== "chizpa.continue_stopped_response" && action.type !== APPROVAL_DECIDE_ACTION) throw new AppError("VALIDATION", `Acción no soportada: ${action.type}`);
       const thread = await loadThread(deps.db, request.claims, id);
+      if (action.type === "chizpa.continue_stopped_response") {
+        const lock = await lockOrConflict(deps, id);
+        return startTurnStream(deps, request, reply, thread, { text: CONTINUE_MESSAGE, attachments: [] }, lock);
+      }
+      const { decision } = approvalDecisionSchema.parse(action.payload);
       const lock = await lockOrConflict(deps, id);
-      await startTurnStream(deps, request, reply, thread, { text: CONTINUE_MESSAGE, attachments: [] }, lock);
+      const decided = await decideApproval(deps.db, id, action.itemId, decision, request.claims.sub).catch(async (error: unknown) => {
+        await lock.release();
+        throw error;
+      });
+      const replaced = decided.item ? [{ event: "thread.item.replaced" as const, data: { item: decided.item } }] : [];
+      for (const event of replaced) deps.hub.emit(id, event);
+      await startTurnStream(deps, request, reply, thread, { text: decided.text, attachments: [] }, lock, replaced);
     });
 
     v1.post("/threads/:id/resume", async (request, reply) => {

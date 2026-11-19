@@ -1,6 +1,7 @@
 /** Dependencias del proceso del agente, compartidas por rutas y turnos. */
 import type { AiConfig } from "@chizpa/ai";
 import type { Database } from "@chizpa/db";
+import type { SocialProvider } from "@chizpa/integrations";
 import type { Queues } from "@chizpa/jobs";
 import type { SafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
@@ -19,6 +20,10 @@ export interface AgentDeps {
   hub: EventHub;
   /** Descargas de sitios externos (importar productos), con protección SSRF. */
   fetcher: SafeFetcher;
+  /** Zernio o el proveedor falso: analytics y desconexión de cuentas. */
+  social: SocialProvider;
+  /** Gasto por turno (centésimas) a partir del cual el agente pide aprobación. */
+  spendApprovalHundredths: number;
   /** Modelos en orden de preferencia: primario y fallback. */
   models: LanguageModel[];
   /** Rutas de modelos para tareas puntuales (ideas de contenido). */

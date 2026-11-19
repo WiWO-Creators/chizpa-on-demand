@@ -13,6 +13,8 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_PUBLIC_URL: z.url().optional(),
+  /** Créditos por turno que el agente gasta sin pedir aprobación. */
+  AGENT_SPEND_APPROVAL_CREDITS: z.coerce.number().min(0).default(10),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 export type AgentEnv = z.infer<typeof schema>;

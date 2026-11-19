@@ -350,8 +350,21 @@
         "video": "Vídeos"
       }
     },
+    "approval": {
+      "title": {
+        "spend_credits": "Confirme o gasto",
+        "disconnect": "Confirme a desconexão"
+      },
+      "credits": "Custo estimado: {credits} créditos",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "decided": {
+        "approved": "Aprovado",
+        "rejected": "Rejeitado"
+      }
+    },
     "connect": {
-      "body": "Conecte sua conta de {platform} para continuar.",
+      "body":"Conecte sua conta de {platform} para continuar.",
       "cta": "Conectar",
       "platforms": {
         "instagram": "Instagram",

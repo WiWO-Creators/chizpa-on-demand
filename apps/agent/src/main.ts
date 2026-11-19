@@ -3,7 +3,9 @@
  * SIGTERM/SIGINT deteniendo los turnos en curso.
  */
 import { agentModels, aiConfig } from "@chizpa/ai";
+import { toHundredths } from "@chizpa/credits";
 import { createDb } from "@chizpa/db";
+import { socialProviderFromEnv } from "@chizpa/integrations";
 import { createQueues, redisConnection } from "@chizpa/jobs";
 import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
@@ -30,7 +32,19 @@ async function main(): Promise<void> {
     publicUrl: env.S3_PUBLIC_URL,
   });
   const fetcher = createSafeFetcher();
-  const deps = { db, redis, queues, storage, hub, fetcher, models: agentModels(ai), ai, runs };
+  const deps = {
+    db,
+    redis,
+    queues,
+    storage,
+    hub,
+    fetcher,
+    social: socialProviderFromEnv(),
+    spendApprovalHundredths: toHundredths(env.AGENT_SPEND_APPROVAL_CREDITS),
+    models: agentModels(ai),
+    ai,
+    runs,
+  };
   const app = await buildServer(deps, { appUrl: env.APP_URL, jwtSecret: env.AGENT_JWT_SECRET, logLevel: env.LOG_LEVEL });
   await bridgeRedis(hub, subscriber, db);
   const schedulerConnection = redisConnection(env.REDIS_URL);

@@ -59,9 +59,10 @@ export const agentActionRequests = pgTable(
     threadId: uuid("thread_id")
       .notNull()
       .references(() => threads.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<"publish" | "schedule" | "launch_ad" | "spend_credits" | "create_task">().notNull(),
+    kind: text("kind").$type<"publish" | "schedule" | "launch_ad" | "spend_credits" | "create_task" | "disconnect">().notNull(),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
-    status: text("status").$type<"pending" | "approved" | "rejected" | "expired">().notNull().default("pending"),
+    /** `executed`: la tool ya usó la aprobación; no se puede reutilizar. */
+    status: text("status").$type<"pending" | "approved" | "rejected" | "expired" | "executed">().notNull().default("pending"),
     decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
     decidedAt: tstz("decided_at"),
     ...timestamps(),
