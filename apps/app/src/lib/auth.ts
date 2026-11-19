@@ -65,7 +65,8 @@ export const auth = betterAuth({
       isStaff: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
-  rateLimit: { enabled: true, window: 60, max: 30 },
+  // Solo en producción: en local las pruebas e2e registran usuarios en ráfaga.
+  rateLimit: { enabled: process.env.NODE_ENV === "production", window: 60, max: 30 },
   databaseHooks: {
     // El equipo personal se crea al abrir la primera sesión: los hooks `after`
     // de usuario corren después de crear la sesión del registro.

@@ -19,7 +19,7 @@ export function AccountMenu() {
   const format = useFormatter();
   const router = useRouter();
   const settingsHref = useSettingsHref();
-  const { credits, user } = useWorkspace();
+  const { credits, team, user } = useWorkspace();
 
   async function signOut() {
     await authClient.signOut();
@@ -46,7 +46,7 @@ export function AccountMenu() {
         </div>
         <MenuSeparator />
         <MenuItem asChild>
-          <Link href="/billing/credits">
+          <Link href={`/billing/credits?team=${team.id}`}>
             <Coins size={16} aria-hidden />
             {t("buyCredits")}
           </Link>

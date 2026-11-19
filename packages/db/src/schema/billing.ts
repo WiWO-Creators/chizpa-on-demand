@@ -3,7 +3,7 @@
  * plataforma: la clave primaria es el ID del evento, así que reprocesar un
  * webhook repetido es un no-op.
  */
-import { pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const stripeEvents = pgTable(
   "stripe_events",
@@ -13,5 +13,7 @@ export const stripeEvents = pgTable(
     objectId: text("object_id"),
     processedAt: timestamp("processed_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("stripe_events_type_object_unique").on(table.type, table.objectId)],
+  // No es único: un mismo objeto recibe varios eventos del mismo tipo
+  // (customer.subscription.updated). La idempotencia la da el ID del evento.
+  (table) => [index("stripe_events_object_idx").on(table.objectId)],
 );

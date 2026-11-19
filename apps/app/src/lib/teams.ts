@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { asc, eq, sql } from "drizzle-orm";
+import { HUNDREDTHS, billingPolicy, grant } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { db } from "./db";
 
@@ -42,21 +43,39 @@ export function referralCode(): string {
 export async function ensureTeam(userId: string, teamNameFor: (userName: string) => Promise<string>): Promise<string> {
   const existing = await firstTeamId(userId);
   if (existing) return existing;
-  return db.transaction(async (tx) => {
+  const { teamId, created } = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`team:${userId}`}))`);
     const [again] = await tx.select({ id: member.organizationId }).from(member).where(eq(member.userId, userId)).limit(1);
-    if (again) return again.id;
+    if (again) return { teamId: again.id, created: false };
     const [owner] = await tx.select({ name: user.name }).from(user).where(eq(user.id, userId));
     if (!owner) throw new Error(`Usuario ${userId} no existe`);
-    const teamId = randomUUID();
+    const id = randomUUID();
     await tx.insert(organization).values({
-      id: teamId,
+      id,
       name: await teamNameFor(owner.name),
       slug: teamSlug(owner.name),
       referralCode: referralCode(),
     });
-    await tx.insert(member).values({ id: randomUUID(), organizationId: teamId, userId, role: "owner" });
-    return teamId;
+    await tx.insert(member).values({ id: randomUUID(), organizationId: id, userId, role: "owner" });
+    return { teamId: id, created: true };
+  });
+  if (created) await grantTrial(teamId, userId);
+  return teamId;
+}
+
+/**
+ * Créditos del día de prueba para un equipo nuevo (idempotente por equipo).
+ * @param teamId Equipo recién creado.
+ * @param userId Dueño.
+ */
+async function grantTrial(teamId: string, userId: string): Promise<void> {
+  await grant(db, {
+    teamId,
+    source: "trial",
+    amountHundredths: billingPolicy.trialCredits * HUNDREDTHS,
+    ref: "trial",
+    expiresAt: new Date(Date.now() + billingPolicy.trialHours * 3_600_000),
+    userId,
   });
 }
 

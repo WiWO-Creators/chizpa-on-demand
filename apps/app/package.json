@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint . --ignore-pattern .next",
     "typecheck": "tsc --noEmit",
+    "stripe:sync": "tsx scripts/stripe-sync.ts",
     "test": "vitest run",
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@chizpa/credits": "*",
     "@chizpa/db": "^0.1.0",
     "@chizpa/shared": "*",
     "@chizpa/ui": "*",
@@ -33,6 +35,7 @@
     "resend": "^6.39.0",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
+    "stripe": "^23.1.0",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.1.5"
   },

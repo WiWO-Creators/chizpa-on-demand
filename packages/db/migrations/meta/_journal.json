@@ -8,6 +8,13 @@
       "when": 1795048852181,
       "tag": "0000_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795050895484,
+      "tag": "0001_stripe_events_no_unico",
+      "breakpoints": true
     }
   ]
 }

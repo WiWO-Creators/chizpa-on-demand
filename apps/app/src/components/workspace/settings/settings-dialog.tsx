@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { AccountSection } from "./account-section";
 import { BrandsSection } from "./brands-section";
+import { CreditsSection } from "./credits-section";
 import { TeamSection } from "./team-section";
 import { SETTINGS_SECTIONS, type SettingsSection, useSettingsHref, useSettingsSection } from "./use-settings";
 import { WorkspaceSection } from "./workspace-section";
@@ -60,7 +61,8 @@ export function SettingsDialog() {
             {section === "workspace" ? <WorkspaceSection /> : null}
             {section === "brands" ? <BrandsSection /> : null}
             {section === "team" ? <TeamSection /> : null}
-            {section === "credits" || section === "referrals" ? (
+            {section === "credits" ? <CreditsSection /> : null}
+            {section === "referrals" ? (
               <p className="text-muted-foreground">{tShell("workspaceSoon")}</p>
             ) : null}
           </div>
