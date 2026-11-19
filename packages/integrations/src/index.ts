@@ -1,5 +1,6 @@
 import { type AdLibraryProvider, createFakeAdLibrary, createMetaAdLibrary } from "./ad-library";
 import { type AdsProvider, createFakeAdsProvider, createZernioAdsProvider } from "./ads";
+import { createFakeSiteOAuthProvider, createSiteOAuthProvider, type SiteOAuthProvider } from "./site-oauth";
 import { createFakeSocialProvider, createZernioProvider, type SocialProvider } from "./social";
 
 export * from "./ad-library";
@@ -7,6 +8,7 @@ export * from "./ads";
 export * from "./blog";
 export * from "./crypto";
 export * from "./safe-url";
+export * from "./site-oauth";
 export * from "./social";
 
 const ZERNIO_DEFAULT_URL = "https://zernio.com/api";
@@ -62,5 +64,31 @@ export function adLibraryFromEnv(env: Record<string, string | undefined> = proce
     baseUrl: env.META_GRAPH_URL ?? META_GRAPH_DEFAULT_URL,
     timeoutMs: Number(env.META_TIMEOUT_MS ?? META_DEFAULT_TIMEOUT_MS),
     countries: (env.AD_LIBRARY_COUNTRIES ?? AD_LIBRARY_DEFAULT_COUNTRIES).split(",").map((code) => code.trim().toUpperCase()),
+  });
+}
+
+const SITE_OAUTH_DEFAULT_TIMEOUT_MS = 15_000;
+const SHOPIFY_DEFAULT_SCOPES = "read_content,write_content,read_products";
+
+/**
+ * OAuth de WordPress.com y Shopify según el entorno. Sin
+ * `SITE_OAUTH_PROVIDER=real` se usa el falso, que nunca sale de la app. Cada
+ * plataforma queda disponible solo si tiene su client id y secret.
+ * @param env Variables de entorno.
+ */
+export function siteOAuthFromEnv(env: Record<string, string | undefined> = process.env): SiteOAuthProvider {
+  if (env.SITE_OAUTH_PROVIDER !== "real") return createFakeSiteOAuthProvider();
+  const wordpress =
+    env.WPCOM_CLIENT_ID && env.WPCOM_CLIENT_SECRET
+      ? { clientId: env.WPCOM_CLIENT_ID, clientSecret: env.WPCOM_CLIENT_SECRET }
+      : null;
+  const shopify =
+    env.SHOPIFY_CLIENT_ID && env.SHOPIFY_CLIENT_SECRET
+      ? { clientId: env.SHOPIFY_CLIENT_ID, clientSecret: env.SHOPIFY_CLIENT_SECRET, scopes: env.SHOPIFY_SCOPES ?? SHOPIFY_DEFAULT_SCOPES }
+      : null;
+  return createSiteOAuthProvider({
+    wordpress,
+    shopify,
+    timeoutMs: Number(env.SITE_OAUTH_TIMEOUT_MS ?? SITE_OAUTH_DEFAULT_TIMEOUT_MS),
   });
 }

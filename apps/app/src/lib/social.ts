@@ -1,5 +1,4 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { schema } from "@chizpa/db";
 import {
   type ConnectablePlatform,
@@ -24,6 +23,7 @@ import {
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { env } from "./env";
+import { signState, verifyState } from "./signed-state";
 import { storage } from "./storage";
 
 /** Vigencia del `state` del OAuth social. */
@@ -258,43 +258,27 @@ interface ConnectState {
 
 const CONNECTABLE: readonly string[] = [...SOCIAL_PLATFORMS, META_ADS_PLATFORM];
 
-const sign = (payload: string) =>
-  createHmac("sha256", env().BETTER_AUTH_SECRET)
-    .update(`social-connect:${payload}`)
-    .digest("base64url");
+const CONNECT_STATE_PURPOSE = "social-connect";
 
 /**
  * `state` firmado que viaja por el OAuth y vuelve en el callback.
  * @param state Marca, usuario y red.
  */
 export function signConnectState(state: Omit<ConnectState, "exp">): string {
-  const payload = Buffer.from(
-    JSON.stringify({ ...state, exp: Date.now() + CONNECT_STATE_TTL_MS }),
-  ).toString("base64url");
-  return `${payload}.${sign(payload)}`;
+  return signState(CONNECT_STATE_PURPOSE, { ...state }, CONNECT_STATE_TTL_MS);
 }
 
 /**
  * Valida el `state` recibido en el callback.
  * @param value `state` de la query.
- * @throws AppError FORBIDDEN si la firma no coincide o venció.
+ * @throws AppError FORBIDDEN si la firma no coincide, venció o la red no es conectable.
  */
 export function verifyConnectState(value: string | null): ConnectState {
-  const [payload, signature] = (value ?? "").split(".");
-  const expected = payload ? Buffer.from(sign(payload)) : null;
-  const received = Buffer.from(signature ?? "");
-  if (
-    !payload ||
-    !expected ||
-    expected.length !== received.length ||
-    !timingSafeEqual(expected, received)
-  ) {
-    throw new AppError("FORBIDDEN", "Conexión inválida.");
-  }
-  const state = JSON.parse(
-    Buffer.from(payload, "base64url").toString("utf8"),
-  ) as ConnectState;
-  if (state.exp < Date.now() || !CONNECTABLE.includes(state.platform))
+  const state = verifyState(
+    CONNECT_STATE_PURPOSE,
+    value,
+  ) as unknown as ConnectState;
+  if (!CONNECTABLE.includes(state.platform))
     throw new AppError("FORBIDDEN", "La conexión venció.");
   return state;
 }

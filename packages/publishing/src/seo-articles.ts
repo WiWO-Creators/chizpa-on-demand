@@ -458,6 +458,19 @@ export async function setSeoConnectionError(db: Database, brandId: string, error
 }
 
 /**
+ * Elige el blog de Shopify de una conexión hecha por OAuth y limpia el error.
+ * @param db Base.
+ * @param brandId Marca.
+ * @param blogId Blog elegido (gid o id numérico).
+ */
+export async function setShopifyBlog(db: Database, brandId: string, blogId: string): Promise<void> {
+  await db
+    .update(seoConnections)
+    .set({ config: sql`${seoConnections.config} || ${JSON.stringify({ blogId, lastError: null })}::jsonb`, updatedAt: new Date() })
+    .where(and(eq(seoConnections.brandId, brandId), eq(seoConnections.provider, "shopify")));
+}
+
+/**
  * Artículos publicados de una conexión `custom`, para que el sitio del cliente
  * los lea con su clave.
  * @param db Base.

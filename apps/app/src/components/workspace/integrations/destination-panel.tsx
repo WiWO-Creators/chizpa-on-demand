@@ -26,10 +26,10 @@ export const DESTINATION_COPY = {
 const PERSONAL = "";
 
 /**
- * Opción del selector de destino.
+ * Opción del selector de destino (también la usa el selector de blog).
  * @param props Nombre, detalle, ícono, si está marcada y receptor.
  */
-function DestinationOption({
+export function DestinationOption({
   name,
   detail,
   icon,

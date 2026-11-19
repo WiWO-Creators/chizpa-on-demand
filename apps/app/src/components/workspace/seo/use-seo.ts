@@ -3,6 +3,7 @@ import type {
   SeoArticleAction,
   SeoConnectionInput,
   SeoPlanInput,
+  SiteOAuthStart,
   UpdateSeoArticleInput,
 } from "@chizpa/shared";
 import type { PublicSeoConnection } from "@chizpa/publishing";
@@ -209,5 +210,52 @@ export function useSeoConnectionActions(brandId: string) {
     mutationFn: () => apiFetch<{ ok: true }>(base, { method: "DELETE" }),
     onSuccess: refresh,
   });
-  return { connect, disconnect };
+  /** Inicia el OAuth y lleva al navegador a autorizar. */
+  const authorize = useMutation({
+    mutationFn: (input: SiteOAuthStart) =>
+      apiFetch<{ url: string }>(`${base}/oauth`, {
+        method: "POST",
+        json: input,
+      }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+  return { connect, disconnect, authorize };
+}
+
+const blogsKey = (brandId: string) => ["seo-shopify-blogs", brandId] as const;
+
+/**
+ * Blogs de la tienda Shopify conectada.
+ * @param brandId Marca.
+ * @param enabled Solo se consulta con el selector abierto.
+ */
+export function useShopifyBlogs(brandId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: blogsKey(brandId),
+    queryFn: () =>
+      apiFetch<{
+        blogs: { id: string; title: string }[];
+        selectedId: string | null;
+      }>(`/api/brands/${brandId}/integrations/seo/blogs`),
+    enabled,
+  });
+}
+
+/**
+ * Elige el blog de Shopify y refresca la conexión.
+ * @param brandId Marca.
+ */
+export function useChooseShopifyBlog(brandId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (blogId: string) =>
+      apiFetch<{ ok: true }>(`/api/brands/${brandId}/integrations/seo/blogs`, {
+        method: "PUT",
+        json: { blogId },
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: connectionKey(brandId) });
+      void client.invalidateQueries({ queryKey: blogsKey(brandId) });
+    },
+  });
 }

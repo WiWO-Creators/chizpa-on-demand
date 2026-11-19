@@ -21,6 +21,7 @@ export interface BlogPublishResult {
 /** Credenciales y destino ya descifrados de cada proveedor. */
 export type BlogDestination =
   | { provider: "wordpress"; siteUrl: string; username: string; appPassword: string }
+  | { provider: "wordpress-com"; siteId: string; siteUrl: string; accessToken: string }
   | { provider: "shopify"; shopDomain: string; accessToken: string; blogId: string }
   | { provider: "webhook"; url: string; secret: string }
   | { provider: "custom"; blogPageUrl: string };
@@ -45,6 +46,10 @@ export interface BlogClientOptions {
 }
 
 const SHOPIFY_API_VERSION = "2025-01";
+/** REST v2 de los sitios de WordPress.com (OAuth). */
+const WPCOM_API_URL = "https://public-api.wordpress.com/wp/v2/sites";
+/** Blogs de Shopify que se listan para elegir destino. */
+const SHOPIFY_BLOGS_LIMIT = 50;
 
 /** Markdown a HTML sin dejar pasar HTML crudo del texto generado. */
 const markdown = new Marked({
@@ -123,12 +128,19 @@ async function publishToWebhook(
   return { liveUrl: typeof data?.url === "string" ? data.url : null };
 }
 
+type WordPressDestination = Extract<BlogDestination, { provider: "wordpress" | "wordpress-com" }>;
+
 /**
- * Cabecera Basic de WordPress con application password.
+ * Base de la REST API y cabecera de autorización: application password en
+ * un WordPress propio o token OAuth en WordPress.com.
  * @param destination Credenciales.
  */
-function wordpressAuth(destination: Extract<BlogDestination, { provider: "wordpress" }>): string {
-  return `Basic ${Buffer.from(`${destination.username}:${destination.appPassword.replace(/\s+/g, "")}`).toString("base64")}`;
+function wordpressTarget(destination: WordPressDestination): { api: string; auth: string } {
+  if (destination.provider === "wordpress-com") {
+    return { api: `${WPCOM_API_URL}/${encodeURIComponent(destination.siteId)}`, auth: `Bearer ${destination.accessToken}` };
+  }
+  const basic = Buffer.from(`${destination.username}:${destination.appPassword.replace(/\s+/g, "")}`).toString("base64");
+  return { api: `${destination.siteUrl}/wp-json/wp/v2`, auth: `Basic ${basic}` };
 }
 
 /**
@@ -138,36 +150,29 @@ function wordpressAuth(destination: Extract<BlogDestination, { provider: "wordpr
  * @returns Nombre del usuario.
  * @throws BlogPublishError si las credenciales no sirven.
  */
-export async function verifyWordPress(
-  destination: Extract<BlogDestination, { provider: "wordpress" }>,
-  options: BlogClientOptions,
-): Promise<{ name: string }> {
-  const response = await httpClient(options)(`${destination.siteUrl}/wp-json/wp/v2/users/me?context=edit`, {
-    headers: { Authorization: wordpressAuth(destination) },
-  });
+export async function verifyWordPress(destination: WordPressDestination, options: BlogClientOptions): Promise<{ name: string }> {
+  const { api, auth } = wordpressTarget(destination);
+  const response = await httpClient(options)(`${api}/users/me?context=edit`, { headers: { Authorization: auth } });
   const data = await jsonOrNull(response);
   const capabilities = (data?.capabilities ?? {}) as Record<string, boolean>;
   if (!capabilities.publish_posts) throw new BlogPublishError("El usuario de WordPress no puede publicar entradas.", true);
-  return { name: typeof data?.name === "string" ? data.name : destination.username };
+  return { name: typeof data?.name === "string" ? data.name : destination.siteUrl };
 }
 
 /**
  * Sube la portada a la biblioteca de medios de WordPress.
  * @returns Id del medio, o `null` si no hay portada.
  */
-async function uploadWordPressCover(
-  destination: Extract<BlogDestination, { provider: "wordpress" }>,
-  article: BlogArticle,
-  options: BlogClientOptions,
-): Promise<number | null> {
+async function uploadWordPressCover(destination: WordPressDestination, article: BlogArticle, options: BlogClientOptions): Promise<number | null> {
   if (!article.coverUrl) return null;
   const image = await (options.fetch ?? fetch)(article.coverUrl, { signal: AbortSignal.timeout(options.timeoutMs) });
   if (!image.ok) return null;
   const type = image.headers.get("content-type") ?? "image/png";
-  const response = await httpClient(options)(`${destination.siteUrl}/wp-json/wp/v2/media`, {
+  const { api, auth } = wordpressTarget(destination);
+  const response = await httpClient(options)(`${api}/media`, {
     method: "POST",
     headers: {
-      Authorization: wordpressAuth(destination),
+      Authorization: auth,
       "Content-Type": type,
       "Content-Disposition": `attachment; filename="${article.slug}.${type.split("/")[1] ?? "png"}"`,
     },
@@ -178,15 +183,12 @@ async function uploadWordPressCover(
 }
 
 /** Publica en WordPress: portada, entrada publicada y extracto. */
-async function publishToWordPress(
-  destination: Extract<BlogDestination, { provider: "wordpress" }>,
-  article: BlogArticle,
-  options: BlogClientOptions,
-): Promise<BlogPublishResult> {
+async function publishToWordPress(destination: WordPressDestination, article: BlogArticle, options: BlogClientOptions): Promise<BlogPublishResult> {
   const featured = await uploadWordPressCover(destination, article, options);
-  const response = await httpClient(options)(`${destination.siteUrl}/wp-json/wp/v2/posts`, {
+  const { api, auth } = wordpressTarget(destination);
+  const response = await httpClient(options)(`${api}/posts`, {
     method: "POST",
-    headers: { Authorization: wordpressAuth(destination), "Content-Type": "application/json" },
+    headers: { Authorization: auth, "Content-Type": "application/json" },
     body: JSON.stringify({
       title: article.title,
       slug: article.slug,
@@ -205,7 +207,7 @@ async function publishToWordPress(
  * @throws BlogPublishError si responde con errores.
  */
 async function shopifyGraphql(
-  destination: Extract<BlogDestination, { provider: "shopify" }>,
+  destination: Pick<Extract<BlogDestination, { provider: "shopify" }>, "shopDomain" | "accessToken">,
   query: string,
   variables: Record<string, unknown>,
   options: BlogClientOptions,
@@ -236,6 +238,22 @@ export async function verifyShopify(
   const blog = data.blog as { title: string } | null;
   if (!blog) throw new BlogPublishError("No encontramos ese blog en la tienda.");
   return { name: blog.title };
+}
+
+/**
+ * Blogs de la tienda, para elegir dónde publicar tras el OAuth.
+ * @param store Dominio y token de la tienda.
+ * @param options Cliente HTTP.
+ * @returns Id (gid) y título de cada blog.
+ * @throws BlogPublishError si el token no sirve.
+ */
+export async function listShopifyBlogs(
+  store: { shopDomain: string; accessToken: string },
+  options: BlogClientOptions,
+): Promise<{ id: string; title: string }[]> {
+  const data = await shopifyGraphql(store, "query($first: Int!) { blogs(first: $first) { nodes { id title } } }", { first: SHOPIFY_BLOGS_LIMIT }, options);
+  const nodes = (data.blogs as { nodes?: { id: string; title: string }[] } | undefined)?.nodes;
+  return (nodes ?? []).map((node) => ({ id: node.id, title: node.title }));
 }
 
 /** Publica en Shopify con `articleCreate`. */
@@ -282,7 +300,7 @@ export async function publishBlogArticle(
   options: BlogClientOptions,
 ): Promise<BlogPublishResult> {
   if (destination.provider === "webhook") return publishToWebhook(destination, article, options);
-  if (destination.provider === "wordpress") return publishToWordPress(destination, article, options);
+  if (destination.provider === "wordpress" || destination.provider === "wordpress-com") return publishToWordPress(destination, article, options);
   if (destination.provider === "shopify") return publishToShopify(destination, article, options);
   return { liveUrl: `${destination.blogPageUrl}/${article.slug}` };
 }

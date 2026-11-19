@@ -160,12 +160,20 @@ function SocialRow({
   );
 }
 
+/** Plataformas del sitio web que vuelven del OAuth a esta vista. */
+const SITE_PLATFORMS: readonly string[] = ["wordpress", "shopify"];
+
 /**
  * Muestra el resultado del OAuth (`?connected=` o `?error=`) una sola vez y
- * limpia la URL. Con `?select=` abre el selector de destino de esa cuenta.
+ * limpia la URL. Con `?select=` abre el selector de destino de esa cuenta y
+ * con `?selectBlog=1` el selector de blog de Shopify.
  * @param onSelect Recibe la cuenta a la que le falta el destino.
+ * @param onSelectBlog Abre el selector de blog.
  */
-function useConnectResult(onSelect: (accountId: string) => void) {
+function useConnectResult(
+  onSelect: (accountId: string) => void,
+  onSelectBlog: (open: boolean) => void,
+) {
   const t = useTranslations("integrations");
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -177,6 +185,7 @@ function useConnectResult(onSelect: (accountId: string) => void) {
     shown.current = true;
     const select = searchParams.get("select");
     if (select) onSelect(select);
+    if (searchParams.get("selectBlog")) onSelectBlog(true);
     if (
       connected &&
       (SOCIAL_PLATFORMS as readonly string[]).includes(connected)
@@ -186,11 +195,17 @@ function useConnectResult(onSelect: (accountId: string) => void) {
           name: t(`platforms.${connected as SocialPlatform}`),
         }),
       );
+    } else if (connected && SITE_PLATFORMS.includes(connected)) {
+      toast.success(
+        t("connectedToast", {
+          name: t(`website.${connected as "wordpress" | "shopify"}.name`),
+        }),
+      );
     } else if (error) {
       toast.error(t(error === "denied" ? "deniedToast" : "failedToast"));
     }
     window.history.replaceState(null, "", pathname);
-  }, [searchParams, pathname, t, onSelect]);
+  }, [searchParams, pathname, t, onSelect, onSelectBlog]);
 }
 
 /**
@@ -223,7 +238,8 @@ export function IntegrationsView() {
   const accounts = useSocialAccounts(brand.id);
   const { connect, disconnect } = useAccountActions(brand.id);
   const [choosingId, setChoosingId] = useState<string | null>(null);
-  useConnectResult(setChoosingId);
+  const [choosingBlog, setChoosingBlog] = useState(false);
+  useConnectResult(setChoosingId, setChoosingBlog);
   const byPlatform = new Map(
     (accounts.data ?? []).map((account) => [account.platform, account]),
   );
@@ -279,7 +295,10 @@ export function IntegrationsView() {
           <MetaAdsRow brandId={brand.id} />
         </Group>
         <Group title={t("groups.website")}>
-          <WebsiteIntegrations />
+          <WebsiteIntegrations
+            choosingBlog={choosingBlog}
+            onChooseBlog={setChoosingBlog}
+          />
         </Group>
       </div>
       <DestinationPanel

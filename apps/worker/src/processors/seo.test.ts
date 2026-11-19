@@ -5,7 +5,7 @@
 import { aiConfig } from "@chizpa/ai";
 import { createDb, schema, type Database } from "@chizpa/db";
 import { BlogPublishError, createFakeAdLibrary, createFakeAdsProvider, createFakeSocialProvider } from "@chizpa/integrations";
-import { approveArticle, createSeoArticle, getSeoConnection, saveSeoConnection, sealSeoConnection } from "@chizpa/publishing";
+import { approveArticle, createSeoArticle, getSeoConnection, saveSeoConnection, sealSeoConnection, sealSeoOAuthConnection } from "@chizpa/publishing";
 import { createSafeFetcher } from "@chizpa/scrape";
 import type { Storage } from "@chizpa/storage";
 import { eq } from "drizzle-orm";
@@ -95,5 +95,16 @@ describe.skipIf(!dbUrl)("publicación SEO", () => {
     await processPublishing({ ...deps, blog: failing }, { task: "seo" }, later());
     expect((await articleRow(id)).error).toMatch(/Reconéctalo/);
     expect((await getSeoConnection(db, brandId))?.config.lastError).toMatch(/credenciales/);
+  });
+
+  it("Shopify por OAuth sin blog elegido no publica y pide elegirlo", async () => {
+    const grant = { platform: "shopify" as const, shopDomain: "demo.myshopify.com", accessToken: "tok-shopify" };
+    await saveSeoConnection(db, brandId, sealSeoOAuthConnection(grant, KEY));
+    const id = await scheduledArticle();
+    const publish = vi.spyOn(deps.blog, "publish");
+    await processPublishing(deps, { task: "seo" }, later());
+    expect((await articleRow(id)).error).toMatch(/Elige el blog de Shopify/);
+    expect(publish).not.toHaveBeenCalled();
+    publish.mockRestore();
   });
 });

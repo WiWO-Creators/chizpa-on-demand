@@ -3,7 +3,7 @@
  * guarda (configuración pública + secreto cifrado) y el destino que usa el
  * worker para publicar.
  */
-import { type BlogDestination, decryptSecret, encryptSecret } from "@chizpa/integrations";
+import { type BlogDestination, decryptSecret, encryptSecret, type SiteGrant } from "@chizpa/integrations";
 import type { SeoConnectionInput, SeoProvider } from "@chizpa/shared";
 import { randomBytes } from "node:crypto";
 import type { SeoConnectionRow } from "./seo-articles";
@@ -25,6 +25,10 @@ export interface PublicSeoConnection {
   publishKey: string | null;
   lastError: string | null;
   connectedAt: string;
+  /** Conectada por OAuth (WordPress.com o app de Shopify). */
+  oauth: boolean;
+  /** Shopify sin blog elegido: no se puede publicar todavía. */
+  needsBlog: boolean;
 }
 
 const randomToken = (bytes: number) => randomBytes(bytes).toString("base64url");
@@ -67,6 +71,28 @@ export function sealSeoConnection(
 }
 
 /**
+ * Prepara una conexión obtenida por OAuth (WordPress.com o Shopify). Shopify
+ * queda sin blog hasta que el usuario elija uno.
+ * @param grant Credenciales devueltas por el proveedor.
+ * @param key Clave de cifrado (`CREDENTIALS_ENCRYPTION_KEY`).
+ * @param blogId Blog de Shopify, si ya se conoce.
+ */
+export function sealSeoOAuthConnection(grant: SiteGrant, key: string, blogId: string | null = null): SealedSeoConnection {
+  const secretEnc = encryptSecret(grant.accessToken, key);
+  if (grant.platform === "wordpress") {
+    return { provider: "wordpress", config: { mode: "oauth", siteUrl: grant.siteUrl, siteId: grant.siteId }, secretEnc, canAutoPublish: true };
+  }
+  return { provider: "shopify", config: { mode: "oauth", shopDomain: grant.shopDomain, blogId }, secretEnc, canAutoPublish: true };
+}
+
+/** Conexión hecha por OAuth (WordPress.com o app de Shopify). */
+export const isOAuthConnection = (row: SeoConnectionRow) => row.config.mode === "oauth";
+
+/** Shopify conectado por OAuth que todavía no tiene blog destino. */
+export const needsShopifyBlog = (row: SeoConnectionRow) =>
+  row.provider === "shopify" && (typeof row.config.blogId !== "string" || !row.config.blogId);
+
+/**
  * Texto de configuración guardado, o error si falta.
  * @throws Error si la conexión está incompleta.
  */
@@ -94,8 +120,12 @@ function openSecret(row: SeoConnectionRow, key: string): string {
 export function seoDestination(row: SeoConnectionRow, key: string): BlogDestination {
   switch (row.provider) {
     case "wordpress":
+      if (isOAuthConnection(row)) {
+        return { provider: "wordpress-com", siteId: configText(row, "siteId"), siteUrl: configText(row, "siteUrl"), accessToken: openSecret(row, key) };
+      }
       return { provider: "wordpress", siteUrl: configText(row, "siteUrl"), username: configText(row, "username"), appPassword: openSecret(row, key) };
     case "shopify":
+      if (needsShopifyBlog(row)) throw new Error("Elige el blog de Shopify en Integraciones.");
       return { provider: "shopify", shopDomain: configText(row, "shopDomain"), blogId: configText(row, "blogId"), accessToken: openSecret(row, key) };
     case "webhook":
       return { provider: "webhook", url: configText(row, "url"), secret: openSecret(row, key) };
@@ -118,5 +148,7 @@ export function publicSeoConnection(row: SeoConnectionRow): PublicSeoConnection 
     publishKey: typeof publishKey === "string" ? publishKey : null,
     lastError: typeof lastError === "string" ? lastError : null,
     connectedAt: row.updatedAt.toISOString(),
+    oauth: isOAuthConnection(row),
+    needsBlog: needsShopifyBlog(row),
   };
 }

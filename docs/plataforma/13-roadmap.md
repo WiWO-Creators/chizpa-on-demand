@@ -111,8 +111,11 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    (hecho: búsqueda de anunciantes, lectura en el worker con vistas previas en
    el bucket, filtro por competidor y «Clonar visual» que adjunta el anuncio al
    chat).
-8. **Conexiones con segundo paso** (página de FB, organización de LinkedIn,
-   tablero de Pinterest) y OAuth de WordPress.com y Shopify.
+8. ~~**Conexiones con segundo paso** (página de FB, organización de LinkedIn,
+   tablero de Pinterest) y OAuth de WordPress.com y Shopify~~ (hecho: selector
+   de destino tras el OAuth social, OAuth de WordPress.com con token por sitio y
+   app de Shopify con verificación HMAC y selector de blog; el formulario manual
+   sigue como alternativa).
 9. **Menores**: límites por plataforma en Socials, estadísticas de Workspace (nivel, racha, ahorro), primer hilo
    guiado por pilar, puntaje de calidad por producto, revisión de email por
    prompt.

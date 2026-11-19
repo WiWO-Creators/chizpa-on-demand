@@ -7,6 +7,7 @@ import {
   failArticle,
   getArticle,
   getSeoConnection,
+  needsShopifyBlog,
   recordArticlePublished,
   type SeoArticleRow,
   type SeoConnectionRow,
@@ -16,6 +17,7 @@ import {
 import type { WorkerDeps } from "../deps";
 
 const NO_CONNECTION = "Conecta tu blog en Integraciones y vuelve a programar el artículo.";
+const NO_SHOPIFY_BLOG = "Elige el blog de Shopify en Integraciones y vuelve a programar el artículo.";
 const AUTH_LOST = "El blog rechazó las credenciales. Reconéctalo y vuelve a programar el artículo.";
 
 /**
@@ -43,6 +45,7 @@ async function buildArticle(deps: WorkerDeps, row: SeoArticleRow): Promise<BlogA
 async function usableConnection(deps: WorkerDeps, brandId: string): Promise<SeoConnectionRow | { error: string }> {
   const connection = await getSeoConnection(deps.db, brandId);
   if (!connection) return { error: NO_CONNECTION };
+  if (needsShopifyBlog(connection)) return { error: NO_SHOPIFY_BLOG };
   if (connection.secretEnc && !deps.blog.credentialsKey) {
     deps.log.error("falta CREDENTIALS_ENCRYPTION_KEY para publicar en blogs");
     return { error: "No pudimos publicar el artículo. Intenta de nuevo más tarde." };

@@ -53,14 +53,16 @@ cuenta publicitaria propia antes de descartar la app de Meta propia.
 ## WordPress
 
 Dos modos [holo]:
-- **WordPress.com**: OAuth2 de WordPress.com, que da acceso a la REST API del sitio.
+- **WordPress.com** (hecho): OAuth2 sin scope global, así el usuario elige un sitio y el token sirve solo para ese sitio. El canje devuelve `blog_id` y `blog_url`; se publica en `https://public-api.wordpress.com/wp/v2/sites/{siteId}` con Bearer. La conexión se guarda como `wordpress` con `config.mode = "oauth"`.
 - **Self-hosted**: site URL, usuario y application password. Requisitos: WP 5.6+, HTTPS, REST API activa y rol Admin o Editor. Se valida con `GET /wp-json/wp/v2/users/me?context=edit`.
 - **Publicar un artículo**: subir la portada a `/wp/v2/media` y crear el post con título, slug, contenido HTML (desde el Markdown) y meta (Yoast o RankMath si existen, si no `excerpt`). Se guarda `live_url`.
 
 ## Shopify
 
 - **Conexión**: dominio `.myshopify.com` → OAuth de una app propia de Chizpa (Holo usa la de Zernio, "Social Connector") con scopes `read_content` y `write_content` (+ `read_products` para importar el catálogo).
-- **Paso extra**: elegir el blog destino.
+- **Implementado**: el callback (`/api/integrations/site/callback`) verifica el HMAC-SHA256 de la query con el client secret, que la tienda coincida con la del `state` y canjea el código en `/admin/oauth/access_token`. El formulario manual (dominio, blog y token de app personalizada) sigue como alternativa.
+- **Paso extra**: elegir el blog destino. Si la tienda tiene un solo blog se elige solo; si no, la UI abre el selector y el worker no publica hasta elegirlo.
+- **Proveedor**: `SITE_OAUTH_PROVIDER=fake` por defecto (vuelve al callback con una tienda y un sitio de demo). `real` usa `WPCOM_CLIENT_ID/SECRET` y `SHOPIFY_CLIENT_ID/SECRET` (+ `SHOPIFY_SCOPES`). La URL de callback a registrar en ambas apps es `{APP_URL}/api/integrations/site/callback`.
 - **Publicar**: Admin GraphQL `articleCreate` con la imagen.
 - **Productos**: `products.json` público o Admin API para importar a `brand_products`.
 

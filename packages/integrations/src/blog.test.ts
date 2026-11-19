@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { type BlogArticle, BlogPublishError, markdownToHtml, publishBlogArticle, verifyWordPress } from "./blog";
+import { type BlogArticle, BlogPublishError, listShopifyBlogs, markdownToHtml, publishBlogArticle, verifyWordPress } from "./blog";
 import { hmacHex } from "./crypto";
+import { createSiteOAuthProvider, shopifySignedMessage } from "./site-oauth";
 import { assertPublicUrl, isPrivateIp, UnsafeUrlError } from "./safe-url";
 
 const ARTICLE: BlogArticle = {
@@ -62,6 +63,22 @@ describe("blog", () => {
     await expect(verifyWordPress(wp, { timeoutMs: 1_000, fetch: denied.fetch, checkUrl: allowAll })).rejects.toMatchObject({ auth: true });
   });
 
+  it("publica en WordPress.com con el token OAuth del sitio", async () => {
+    const wpcom = { provider: "wordpress-com" as const, siteId: "123", siteUrl: "https://demo.wordpress.com", accessToken: "tok" };
+    const ok = fakeFetch(Response.json({ id: 9, link: "https://demo.wordpress.com/como-preparar-cafe/" }));
+    const result = await publishBlogArticle(wpcom, ARTICLE, { timeoutMs: 1_000, fetch: ok.fetch, checkUrl: allowAll });
+    expect(result.liveUrl).toBe("https://demo.wordpress.com/como-preparar-cafe/");
+    expect(ok.calls[0]!.url).toBe("https://public-api.wordpress.com/wp/v2/sites/123/posts");
+    expect((ok.calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+  });
+
+  it("lista los blogs de una tienda Shopify", async () => {
+    const { calls, fetch } = fakeFetch(Response.json({ data: { blogs: { nodes: [{ id: "gid://shopify/Blog/1", title: "Noticias" }] } } }));
+    const blogs = await listShopifyBlogs({ shopDomain: "demo.myshopify.com", accessToken: "tok" }, { timeoutMs: 1_000, fetch, checkUrl: allowAll });
+    expect(blogs).toEqual([{ id: "gid://shopify/Blog/1", title: "Noticias" }]);
+    expect(calls[0]!.url).toContain("https://demo.myshopify.com/admin/api/");
+  });
+
   it("custom arma la URL con la página del blog", async () => {
     const result = await publishBlogArticle({ provider: "custom", blogPageUrl: "https://example.com/blog" }, ARTICLE, { timeoutMs: 1_000 });
     expect(result.liveUrl).toBe("https://example.com/blog/como-preparar-cafe");
@@ -92,5 +109,39 @@ describe("safe-url", () => {
     await expect(assertPublicUrl("https://127.0.0.1/x")).rejects.toBeInstanceOf(UnsafeUrlError);
     await expect(assertPublicUrl("https://interno.example", async () => ["10.0.0.5"])).rejects.toBeInstanceOf(UnsafeUrlError);
     await expect(assertPublicUrl("https://ok.example", async () => ["93.184.216.34"])).resolves.toBeInstanceOf(URL);
+  });
+});
+
+describe("site-oauth", () => {
+  const provider = (fetch?: typeof globalThis.fetch) =>
+    createSiteOAuthProvider({
+      wordpress: { clientId: "wp-id", clientSecret: "wp-secret" },
+      shopify: { clientId: "sh-id", clientSecret: "sh-secret", scopes: "read_content,write_content" },
+      timeoutMs: 1_000,
+      fetch,
+    });
+
+  it("verifica el HMAC del callback de Shopify", () => {
+    const query = new URLSearchParams({ code: "c1", shop: "demo.myshopify.com", state: "st", timestamp: "1" });
+    query.set("hmac", hmacHex(shopifySignedMessage(query), "sh-secret"));
+    expect(provider().verifyCallback("shopify", query)).toBe(true);
+    query.set("code", "otro");
+    expect(provider().verifyCallback("shopify", query)).toBe(false);
+    expect(provider().verifyCallback("shopify", new URLSearchParams({ code: "c1" }))).toBe(false);
+  });
+
+  it("arma la URL de autorización y canjea el código de WordPress.com", async () => {
+    const url = new URL(provider().authorizeUrl({ platform: "wordpress", state: "st", redirectUrl: "https://app.example.com/cb" }));
+    expect(url.origin + url.pathname).toBe("https://public-api.wordpress.com/oauth2/authorize");
+    expect(url.searchParams.get("client_id")).toBe("wp-id");
+    const { calls, fetch } = fakeFetch(Response.json({ access_token: "tok", blog_id: 42, blog_url: "https://demo.wordpress.com" }));
+    const grant = await provider(fetch).exchange({ platform: "wordpress", code: "c1", redirectUrl: "https://app.example.com/cb" });
+    expect(grant).toEqual({ platform: "wordpress", accessToken: "tok", siteId: "42", siteUrl: "https://demo.wordpress.com" });
+    expect(String(calls[0]!.init.body)).toContain("grant_type=authorization_code");
+  });
+
+  it("rechaza un canje fallido de Shopify", async () => {
+    const { fetch } = fakeFetch(new Response("{}", { status: 400 }));
+    await expect(provider(fetch).exchange({ platform: "shopify", shopDomain: "demo.myshopify.com", code: "c1" })).rejects.toThrow(/400/);
   });
 });

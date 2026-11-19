@@ -85,6 +85,9 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `GET/PATCH/DELETE /api/brands/{id}/seo/articles/{articleId}` | Detalle; editar fecha, idea (`topic`, `keyword`, `format`, solo en `idea`) o borrador (`title`, `metaTitle`, `metaDescription`, `slug`, `bodyMd`); quitar del calendario |
 | `POST /api/brands/{id}/seo/articles/{articleId}/actions` | `approve`, `cancel`, `publish_now` o `mark_published` (con `liveUrl` opcional) |
 | `GET/PUT/DELETE /api/brands/{id}/integrations/seo` | Conexión de publicación (WordPress, Shopify, webhook, custom) |
+| `POST /api/brands/{id}/integrations/seo/oauth` | Inicia el OAuth del blog (`{platform: "wordpress"}` o `{platform: "shopify", shopDomain}`) y devuelve `{url}` |
+| `GET /api/integrations/site/callback` | Callback de WordPress.com y Shopify: valida el `state` firmado, el HMAC de Shopify y la tienda; guarda el token cifrado y vuelve con `?connected=wordpress|shopify` (más `selectBlog=1` si falta el blog) |
+| `GET/PUT /api/brands/{id}/integrations/seo/blogs` | Blogs de la tienda Shopify conectada (`{blogs, selectedId}`) y elección (`{blogId}`, debe ser de la tienda) |
 
 El plan con IA y la escritura viven en el agente porque reservan créditos y
 encolan trabajos (ver la API del agente).

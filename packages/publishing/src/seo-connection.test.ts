@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeoConnectionRow } from "./seo-articles";
-import { publicSeoConnection, sealSeoConnection, seoDestination } from "./seo-connection";
+import { publicSeoConnection, sealSeoConnection, sealSeoOAuthConnection, seoDestination } from "./seo-connection";
 
 const KEY = Buffer.alloc(32, 7).toString("base64");
 
@@ -34,5 +34,22 @@ describe("conexión SEO", () => {
     const first = asRow(sealSeoConnection({ provider: "custom", blogPageUrl: "https://example.com/blog" }, KEY, null).sealed);
     const again = sealSeoConnection({ provider: "custom", blogPageUrl: "https://example.com/news" }, KEY, first).sealed;
     expect(again.config.publishKey).toBe(first.config.publishKey);
+  });
+
+  it("WordPress.com por OAuth publica con token del sitio", () => {
+    const sealed = sealSeoOAuthConnection({ platform: "wordpress", accessToken: "tok-123", siteId: "42", siteUrl: "https://demo.wordpress.com" }, KEY);
+    expect(JSON.stringify(sealed)).not.toContain("tok-123");
+    const row = asRow(sealed);
+    expect(seoDestination(row, KEY)).toEqual({ provider: "wordpress-com", siteId: "42", siteUrl: "https://demo.wordpress.com", accessToken: "tok-123" });
+    expect(publicSeoConnection(row)).toMatchObject({ target: "https://demo.wordpress.com", oauth: true, needsBlog: false });
+  });
+
+  it("Shopify por OAuth no publica hasta elegir el blog", () => {
+    const grant = { platform: "shopify" as const, shopDomain: "demo.myshopify.com", accessToken: "tok-456" };
+    const pending = asRow(sealSeoOAuthConnection(grant, KEY));
+    expect(publicSeoConnection(pending)).toMatchObject({ target: "demo.myshopify.com", needsBlog: true });
+    expect(() => seoDestination(pending, KEY)).toThrow(/Elige el blog/);
+    const ready = asRow(sealSeoOAuthConnection(grant, KEY, "gid://shopify/Blog/1"));
+    expect(seoDestination(ready, KEY)).toMatchObject({ provider: "shopify", blogId: "gid://shopify/Blog/1", accessToken: "tok-456" });
   });
 });

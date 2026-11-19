@@ -32,6 +32,13 @@ const schema = z.object({
   ZERNIO_API_KEY: optional,
   ZERNIO_BASE_URL: optional,
   ZERNIO_WEBHOOK_SECRET: optional,
+  /** `fake` en desarrollo: el OAuth de WordPress.com y Shopify no sale de la app. */
+  SITE_OAUTH_PROVIDER: z.enum(["fake", "real"]).default("fake"),
+  WPCOM_CLIENT_ID: optional,
+  WPCOM_CLIENT_SECRET: optional,
+  SHOPIFY_CLIENT_ID: optional,
+  SHOPIFY_CLIENT_SECRET: optional,
+  SHOPIFY_SCOPES: optional,
 });
 
 export type Env = z.infer<typeof schema>;

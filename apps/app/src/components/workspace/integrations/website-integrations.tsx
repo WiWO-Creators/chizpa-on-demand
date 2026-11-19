@@ -6,9 +6,11 @@ import {
 } from "@chizpa/shared";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Check,
   Copy,
   Globe,
+  Loader2,
   Plus,
   ShoppingBag,
   Webhook,
@@ -28,6 +30,7 @@ import {
 } from "../seo/use-seo";
 import { useErrorMessage } from "../settings/use-error-message";
 import { IntegrationRow } from "./integration-row";
+import { ShopifyBlogPanel } from "./shopify-blog-panel";
 
 /**
  * Endpoint público de lectura del destino propio.
@@ -153,6 +156,70 @@ function ConnectionDetails({
   );
 }
 
+/** Proveedores que se conectan por OAuth además del formulario manual. */
+type OAuthProvider = "wordpress" | "shopify";
+const hasOAuth = (provider: SeoProvider): provider is OAuthProvider =>
+  provider === "wordpress" || provider === "shopify";
+
+/**
+ * Conexión por OAuth (WordPress.com o la app de Chizpa en Shopify), con un
+ * separador hacia el formulario manual que va debajo.
+ * @param props Proveedor.
+ */
+function OAuthConnect({ provider }: { provider: OAuthProvider }) {
+  const t = useTranslations("integrations.website");
+  const { brand } = useWorkspace();
+  const errorMessage = useErrorMessage();
+  const { authorize } = useSeoConnectionActions(brand.id);
+  const [shopDomain, setShopDomain] = useState("");
+
+  function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    authorize.mutate(
+      provider === "shopify"
+        ? { platform: "shopify", shopDomain: shopDomain.trim().toLowerCase() }
+        : { platform: "wordpress" },
+      { onError: (error) => toast.error(errorMessage(error)) },
+    );
+  }
+
+  return (
+    <form onSubmit={start} className="flex flex-col gap-3">
+      {provider === "shopify" ? (
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-semibold">{t("fields.shopDomain")}</span>
+          <Input
+            name="oauthShopDomain"
+            required
+            autoComplete="off"
+            pattern="[a-zA-Z0-9][a-zA-Z0-9\-]*\.myshopify\.com"
+            value={shopDomain}
+            onChange={(event) => setShopDomain(event.target.value)}
+            placeholder={t("placeholders.shopDomain")}
+          />
+        </label>
+      ) : null}
+      <Button type="submit" variant="gradient" disabled={authorize.isPending}>
+        {authorize.isPending ? (
+          <Loader2 size={16} aria-hidden className="animate-spin" />
+        ) : null}
+        {t(`oauth.${provider}.action`)}
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        {t(`oauth.${provider}.help`)}
+      </p>
+      <div
+        role="separator"
+        className="flex items-center gap-3 text-xs text-muted-foreground"
+      >
+        <span className="h-px flex-1 bg-border" />
+        {t(`oauth.${provider}.or`)}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+    </form>
+  );
+}
+
 /**
  * Panel para conectar un proveedor: formulario, verificación y datos finales.
  * @param props Proveedor elegido (o `null` cerrado), conexión actual y cierre.
@@ -211,56 +278,59 @@ function ConnectPanel({
           </Button>
         </>
       ) : provider ? (
-        <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
-          {FIELDS[provider].map((field) => (
-            <label key={field.name} className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold">
-                {t(`fields.${field.name}`)}
-                {field.optional ? (
-                  <span className="font-normal text-muted-foreground">
-                    {" "}
-                    {t("optional")}
-                  </span>
-                ) : null}
-              </span>
-              <Input
-                name={field.name}
-                type={field.type}
-                required={!field.optional}
-                autoComplete="off"
-                placeholder={t(`placeholders.${field.name}`)}
-              />
-            </label>
-          ))}
-          {current && current.provider !== provider ? (
-            <p className="rounded-card bg-blush/60 p-3 text-sm">
-              {t("replaces", { name: t(`${current.provider}.name`) })}
-            </p>
-          ) : null}
-          {connect.isError ? (
-            <p
-              role="alert"
-              className="flex gap-2 rounded-card bg-destructive/10 p-3 text-sm text-destructive"
+        <>
+          {hasOAuth(provider) ? <OAuthConnect provider={provider} /> : null}
+          <form onSubmit={submit} className="flex flex-1 flex-col gap-4">
+            {FIELDS[provider].map((field) => (
+              <label key={field.name} className="flex flex-col gap-1.5 text-sm">
+                <span className="font-semibold">
+                  {t(`fields.${field.name}`)}
+                  {field.optional ? (
+                    <span className="font-normal text-muted-foreground">
+                      {" "}
+                      {t("optional")}
+                    </span>
+                  ) : null}
+                </span>
+                <Input
+                  name={field.name}
+                  type={field.type}
+                  required={!field.optional}
+                  autoComplete="off"
+                  placeholder={t(`placeholders.${field.name}`)}
+                />
+              </label>
+            ))}
+            {current && current.provider !== provider ? (
+              <p className="rounded-card bg-blush/60 p-3 text-sm">
+                {t("replaces", { name: t(`${current.provider}.name`) })}
+              </p>
+            ) : null}
+            {connect.isError ? (
+              <p
+                role="alert"
+                className="flex gap-2 rounded-card bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                <AlertTriangle
+                  size={16}
+                  aria-hidden
+                  className="mt-0.5 shrink-0"
+                />
+                {connectionReason(connect.error)
+                  ? t(`errors.${connectionReason(connect.error)}`)
+                  : errorMessage(connect.error)}
+              </p>
+            ) : null}
+            <Button
+              type="submit"
+              variant={hasOAuth(provider) ? "outline" : "gradient"}
+              className="mt-auto"
+              disabled={connect.isPending}
             >
-              <AlertTriangle
-                size={16}
-                aria-hidden
-                className="mt-0.5 shrink-0"
-              />
-              {connectionReason(connect.error)
-                ? t(`errors.${connectionReason(connect.error)}`)
-                : errorMessage(connect.error)}
-            </p>
-          ) : null}
-          <Button
-            type="submit"
-            variant="gradient"
-            className="mt-auto"
-            disabled={connect.isPending}
-          >
-            {connect.isPending ? t("verifying") : t("connectAction")}
-          </Button>
-        </form>
+              {connect.isPending ? t("verifying") : t("connectAction")}
+            </Button>
+          </form>
+        </>
       ) : null}
     </SidePanel>
   );
@@ -269,8 +339,15 @@ function ConnectPanel({
 /**
  * Grupo "Sitio web": un blog conectado por marca (WordPress, Shopify, webhook
  * o destino propio) para publicar los artículos del calendario SEO.
+ * @param props Si el selector de blog de Shopify está abierto y su control.
  */
-export function WebsiteIntegrations() {
+export function WebsiteIntegrations({
+  choosingBlog,
+  onChooseBlog,
+}: {
+  choosingBlog: boolean;
+  onChooseBlog: (open: boolean) => void;
+}) {
   const t = useTranslations("integrations.website");
   const tIntegrations = useTranslations("integrations");
   const { brand } = useWorkspace();
@@ -287,6 +364,25 @@ export function WebsiteIntegrations() {
         const Icon = ICONS[provider];
         const name = t(`${provider}.name`);
         const active = current?.provider === provider ? current : null;
+        if (active?.needsBlog) {
+          return (
+            <IntegrationRow
+              key={provider}
+              icon={<Icon size={18} aria-hidden />}
+              name={name}
+              status={t("blog.pending")}
+              tone="warn"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onChooseBlog(true)}
+              >
+                {t("blog.choose")}
+              </Button>
+            </IntegrationRow>
+          );
+        }
         const status = active
           ? (active.lastError ?? `${t("connected")} • ${active.target}`)
           : tIntegrations("notConnected");
@@ -298,6 +394,16 @@ export function WebsiteIntegrations() {
             status={status}
             tone={active ? (active.lastError ? "warn" : "ok") : "idle"}
           >
+            {active?.oauth && provider === "shopify" && !confirming ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("blog.change")}
+                onClick={() => onChooseBlog(true)}
+              >
+                <ArrowLeftRight size={16} aria-hidden />
+              </Button>
+            ) : null}
             {!active ? (
               <Button
                 variant="ghost"
@@ -358,6 +464,12 @@ export function WebsiteIntegrations() {
         provider={panel}
         current={current}
         onClose={() => setPanel(null)}
+      />
+      <ShopifyBlogPanel
+        brandId={brand.id}
+        open={choosingBlog && current?.provider === "shopify"}
+        shopDomain={current?.target ?? ""}
+        onClose={() => onChooseBlog(false)}
       />
     </>
   );

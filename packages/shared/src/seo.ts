@@ -88,6 +88,23 @@ export const seoArticleActionSchema = z.object({
 });
 export type SeoArticleAction = z.infer<typeof seoArticleActionSchema>["action"];
 
+const shopifyDomain = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/);
+const shopifyBlogId = z.string().trim().regex(/^(gid:\/\/shopify\/Blog\/)?\d+$/);
+
+/** Inicio del OAuth del blog: WordPress.com o una tienda Shopify. */
+export const siteOAuthStartSchema = z.discriminatedUnion("platform", [
+  z.object({ platform: z.literal("wordpress") }),
+  z.object({ platform: z.literal("shopify"), shopDomain: shopifyDomain }),
+]);
+export type SiteOAuthStart = z.infer<typeof siteOAuthStartSchema>;
+
+/** Blog de Shopify elegido tras el OAuth. */
+export const selectShopifyBlogSchema = z.object({ blogId: shopifyBlogId });
+
 /** Conexión del blog de la marca (una por marca). */
 export const seoConnectionSchema = z.discriminatedUnion("provider", [
   z.object({
@@ -98,13 +115,9 @@ export const seoConnectionSchema = z.discriminatedUnion("provider", [
   }),
   z.object({
     provider: z.literal("shopify"),
-    shopDomain: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .regex(/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/),
+    shopDomain: shopifyDomain,
     accessToken: z.string().trim().min(10).max(200),
-    blogId: z.string().trim().regex(/^(gid:\/\/shopify\/Blog\/)?\d+$/),
+    blogId: shopifyBlogId,
   }),
   z.object({
     provider: z.literal("webhook"),

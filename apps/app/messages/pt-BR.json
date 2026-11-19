@@ -1496,11 +1496,37 @@
     "website": {
       "wordpress": {
         "name": "WordPress",
-        "help": "Crie uma senha de aplicativo no WordPress (Usuários › Perfil) e cole aqui."
+        "help": "Conecte seu site do WordPress.com com um clique ou um WordPress próprio com uma senha de aplicativo (Usuários › Perfil)."
       },
       "shopify": {
         "name": "Shopify",
-        "help": "Use um token de app personalizado com a permissão write_content e o ID do seu blog."
+        "help": "Instale o app da Chizpa na sua loja ou use o token de um app personalizado com a permissão write_content."
+      },
+      "oauth": {
+        "wordpress": {
+          "action": "Conectar com WordPress.com",
+          "help": "O WordPress.com vai pedir para você escolher o site onde publicar.",
+          "or": "ou conecte um WordPress próprio"
+        },
+        "shopify": {
+          "action": "Conectar com Shopify",
+          "help": "Você vai instalar o app da Chizpa com permissão para publicar no blog da loja.",
+          "or": "ou use um token de acesso"
+        }
+      },
+      "blog": {
+        "title": "Escolha o blog do Shopify",
+        "subtitle": "Os artigos de {shop} serão publicados neste blog.",
+        "pending": "Falta escolher o blog",
+        "choose": "Escolher",
+        "change": "Trocar o blog do Shopify",
+        "back": "Voltar",
+        "loading": "Carregando blogs",
+        "loadError": "Não conseguimos carregar os blogs da loja.",
+        "retry": "Tentar novamente",
+        "empty": "A loja não tem blogs. Crie um no Shopify (Loja virtual › Blog) e volte.",
+        "save": "Salvar",
+        "saved": "Vamos publicar em {name}."
       },
       "custom": {
         "name": "Personalizado",
