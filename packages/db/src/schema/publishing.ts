@@ -155,9 +155,12 @@ export const scheduledTasks = pgTable(
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     name: text("name").notNull(),
     prompt: text("prompt").notNull(),
-    rrule: text("rrule").notNull(),
+    /** Cron de 5 campos evaluado en `timezone`. */
+    cronExpression: text("cron_expression").notNull(),
     timezone: text("timezone").notNull(),
     status: text("status").$type<"active" | "paused">().notNull().default("active"),
+    /** Control de concurrencia optimista para ediciones. */
+    revision: integer("revision").notNull().default(1),
     templateId: text("template_id"),
     nextRunAt: tstz("next_run_at"),
     lastRunAt: tstz("last_run_at"),

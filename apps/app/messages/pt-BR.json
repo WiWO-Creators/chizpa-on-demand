@@ -517,6 +517,69 @@
       "cancelled": "Agendamento cancelado. O artigo voltou para rascunho."
     }
   },
+  "scheduledTasks": {
+    "title": "Tarefas agendadas",
+    "newTask": "Nova tarefa",
+    "newTaskRequest": "Me ajude a criar uma tarefa agendada.",
+    "editRequest": "Editar a tarefa agendada \"{name}\"",
+    "startedInChat": "Iniciado no chat",
+    "loadError": "Não conseguimos carregar as tarefas.",
+    "options": "Opções de {name}",
+    "runQueued": "A tarefa será executada em alguns segundos",
+    "paused": "Tarefa pausada",
+    "resumed": "Tarefa retomada",
+    "deleted": "Tarefa excluída",
+    "status": { "active": "Ativa", "paused": "Pausada" },
+    "actions": { "runNow": "Executar agora", "pause": "Pausar", "resume": "Retomar", "edit": "Editar", "delete": "Excluir" },
+    "empty": {
+      "title": "Ainda não há tarefas agendadas",
+      "body": "Peça no chat uma tarefa recorrente para esta marca."
+    },
+    "delete": {
+      "title": "Excluir a tarefa agendada?",
+      "body": "“{name}” deixará de ser executada. Isso não pode ser desfeito.",
+      "confirm": "Excluir"
+    },
+    "ideasTitle": "Ideias para começar",
+    "templates": {
+      "weekly-social": {
+        "title": "Conteúdo social semanal",
+        "description": "Crie os posts da próxima semana para suas redes, com visuais e legendas, prontos para sua aprovação.",
+        "schedule": "Toda segunda-feira às 9:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, crie os posts da próxima semana para minhas redes, com visuais e legendas, e salve-os como rascunhos para minha aprovação. Horário sugerido: toda segunda-feira às 9:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "ads-performance": {
+        "title": "Revisão de anúncios",
+        "description": "Revise suas campanhas da Meta, sinalize anúncios que desperdiçam verba e sugira o que pausar ou escalar.",
+        "schedule": "Dias úteis às 8:00",
+        "prompt": "Configure uma tarefa recorrente: todo dia útil, revise minhas campanhas da Meta, sinalize anúncios que desperdiçam verba e sugira o que pausar ou escalar. Horário sugerido: de segunda a sexta às 8:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "weekly-report": {
+        "title": "Relatório semanal de marketing",
+        "description": "Um resumo de sexta com investimento, leads, melhores posts e o foco da próxima semana.",
+        "schedule": "Toda sexta-feira às 16:00",
+        "prompt": "Configure uma tarefa recorrente: toda sexta-feira, prepare um resumo de marketing com investimento, leads, melhores posts e o foco da próxima semana. Horário sugerido: toda sexta-feira às 16:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "competitor-watch": {
+        "title": "Radar de concorrentes",
+        "description": "Confira anúncios e posts da concorrência e me avise sobre ofertas, campanhas ou mensagens novas.",
+        "schedule": "Toda segunda-feira às 9:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, confira os anúncios e posts dos meus concorrentes e me conte sobre ofertas, campanhas ou mensagens novas. Horário sugerido: toda segunda-feira às 9:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "weekly-blog": {
+        "title": "Artigo semanal do blog",
+        "description": "Escolha um tema que as pessoas buscam no seu mercado e escreva um artigo SEO para revisão.",
+        "schedule": "Toda terça-feira às 9:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, escolha um tema que as pessoas buscam no meu mercado e escreva um artigo SEO para o blog, como rascunho para minha revisão. Horário sugerido: toda terça-feira às 9:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "trend-ideas": {
+        "title": "Ideias de tendências",
+        "description": "Identifique temas e formatos em alta no seu setor e transforme-os em ideias de posts.",
+        "schedule": "Toda quarta-feira às 10:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, identifique temas e formatos em alta no meu setor e transforme-os em ideias de posts. Horário sugerido: toda quarta-feira às 10:00. Confirme o horário comigo e depois crie a tarefa."
+      }
+    }
+  },
   "socials": {
     "title": "Calendário",
     "loading": "Carregando posts",

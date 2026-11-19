@@ -517,6 +517,69 @@
       "cancelled": "Programación cancelada. El artículo volvió a borrador."
     }
   },
+  "scheduledTasks": {
+    "title": "Tareas programadas",
+    "newTask": "Nueva tarea",
+    "newTaskRequest": "Ayúdame a crear una tarea programada.",
+    "editRequest": "Editar la tarea programada \"{name}\"",
+    "startedInChat": "Iniciado en el chat",
+    "loadError": "No pudimos cargar las tareas.",
+    "options": "Opciones de {name}",
+    "runQueued": "La tarea se ejecutará en unos segundos",
+    "paused": "Tarea pausada",
+    "resumed": "Tarea reanudada",
+    "deleted": "Tarea borrada",
+    "status": { "active": "Activa", "paused": "Pausada" },
+    "actions": { "runNow": "Ejecutar ahora", "pause": "Pausar", "resume": "Reanudar", "edit": "Editar", "delete": "Borrar" },
+    "empty": {
+      "title": "Aún no hay tareas programadas",
+      "body": "Pide en el chat una tarea recurrente para esta marca."
+    },
+    "delete": {
+      "title": "¿Borrar la tarea programada?",
+      "body": "“{name}” dejará de ejecutarse. Esto no se puede deshacer.",
+      "confirm": "Borrar"
+    },
+    "ideasTitle": "Ideas para empezar",
+    "templates": {
+      "weekly-social": {
+        "title": "Contenido social semanal",
+        "description": "Crea los posts de la próxima semana para tus redes, con visuales y textos, listos para tu aprobación.",
+        "schedule": "Cada lunes a las 9:00",
+        "prompt": "Configura una tarea recurrente: cada semana, crea los posts de la próxima semana para mis redes, con visuales y textos, y guárdalos como borradores para mi aprobación. Horario sugerido: cada lunes a las 9:00. Confirma conmigo el horario y luego crea la tarea."
+      },
+      "ads-performance": {
+        "title": "Revisión de anuncios",
+        "description": "Revisa tus campañas de Meta, marca los anuncios que gastan presupuesto de más y sugiere cuáles pausar o escalar.",
+        "schedule": "Días hábiles a las 8:00",
+        "prompt": "Configura una tarea recurrente: cada día hábil, revisa mis campañas de Meta, marca los anuncios que gastan presupuesto sin resultados y sugiere qué pausar o escalar. Horario sugerido: de lunes a viernes a las 8:00. Confirma conmigo el horario y luego crea la tarea."
+      },
+      "weekly-report": {
+        "title": "Reporte semanal de marketing",
+        "description": "Un resumen del viernes con gasto, leads, mejores posts y en qué enfocarse la próxima semana.",
+        "schedule": "Cada viernes a las 16:00",
+        "prompt": "Configura una tarea recurrente: cada viernes, prepara un resumen de marketing con gasto, leads, mejores posts y en qué enfocarnos la próxima semana. Horario sugerido: cada viernes a las 16:00. Confirma conmigo el horario y luego crea la tarea."
+      },
+      "competitor-watch": {
+        "title": "Radar de competidores",
+        "description": "Revisa anuncios y posts de la competencia y avísame de ofertas, campañas o mensajes nuevos.",
+        "schedule": "Cada lunes a las 9:00",
+        "prompt": "Configura una tarea recurrente: cada semana, revisa los anuncios y posts de mis competidores y cuéntame sobre ofertas, campañas o mensajes nuevos. Horario sugerido: cada lunes a las 9:00. Confirma conmigo el horario y luego crea la tarea."
+      },
+      "weekly-blog": {
+        "title": "Artículo semanal del blog",
+        "description": "Elige un tema que la gente busca en tu mercado y redacta un artículo SEO para revisar.",
+        "schedule": "Cada martes a las 9:00",
+        "prompt": "Configura una tarea recurrente: cada semana, elige un tema que la gente busca en mi mercado y redacta un artículo SEO para el blog, como borrador para mi revisión. Horario sugerido: cada martes a las 9:00. Confirma conmigo el horario y luego crea la tarea."
+      },
+      "trend-ideas": {
+        "title": "Ideas de tendencias",
+        "description": "Detecta temas y formatos en tendencia en tu industria y conviértelos en ideas de posts.",
+        "schedule": "Cada miércoles a las 10:00",
+        "prompt": "Configura una tarea recurrente: cada semana, detecta temas y formatos en tendencia en mi industria y conviértelos en ideas de posts. Horario sugerido: cada miércoles a las 10:00. Confirma conmigo el horario y luego crea la tarea."
+      }
+    }
+  },
   "socials": {
     "title": "Calendario",
     "loading": "Cargando posts",

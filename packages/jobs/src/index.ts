@@ -13,6 +13,7 @@ export const QUEUES = {
   export: "export.zip",
   research: "brand.research",
   publishing: "publishing.tick",
+  scheduler: "agent.scheduler",
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -59,6 +60,15 @@ export interface JobData {
   "export.zip": ExportJob;
   "brand.research": ResearchJob;
   "publishing.tick": PublishingJob;
+  "agent.scheduler": SchedulerJob;
+}
+
+/**
+ * Pasada del scheduler de tareas programadas. La procesa `apps/agent`, que es
+ * quien corre los turnos del agente.
+ */
+export interface SchedulerJob {
+  task: "tick";
 }
 
 /**
@@ -95,6 +105,7 @@ export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
   "brand.research": { attempts: 2, backoff: { type: "exponential", delay: 10_000 }, removeOnComplete: 500, removeOnFail: 2_000 },
   // Sin reintentos: la siguiente pasada retoma lo pendiente.
   "publishing.tick": { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
+  "agent.scheduler": { attempts: 1, removeOnComplete: 100, removeOnFail: 500 },
 };
 
 /** Concurrencia global por cola en un proceso del worker. */
@@ -106,6 +117,7 @@ export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
   "export.zip": 2,
   "brand.research": 2,
   "publishing.tick": 2,
+  "agent.scheduler": 1,
 };
 
 /**
@@ -137,6 +149,7 @@ export function createQueues(connection: Redis) {
     export: make(QUEUES.export),
     research: make(QUEUES.research),
     publishing: make(QUEUES.publishing),
+    scheduler: make(QUEUES.scheduler),
   };
 }
 export type Queues = ReturnType<typeof createQueues>;

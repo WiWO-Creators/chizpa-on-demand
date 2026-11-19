@@ -9,6 +9,7 @@ import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
 import { loadEnv } from "./env";
 import { bridgeRedis, EventHub } from "./hub";
+import { startScheduler } from "./scheduler";
 import { buildServer } from "./server";
 
 async function main(): Promise<void> {
@@ -29,13 +30,18 @@ async function main(): Promise<void> {
     publicUrl: env.S3_PUBLIC_URL,
   });
   const fetcher = createSafeFetcher();
-  const app = await buildServer({ db, redis, queues, storage, hub, fetcher, models: agentModels(ai), ai, runs }, { appUrl: env.APP_URL, jwtSecret: env.AGENT_JWT_SECRET, logLevel: env.LOG_LEVEL });
+  const deps = { db, redis, queues, storage, hub, fetcher, models: agentModels(ai), ai, runs };
+  const app = await buildServer(deps, { appUrl: env.APP_URL, jwtSecret: env.AGENT_JWT_SECRET, logLevel: env.LOG_LEVEL });
   await bridgeRedis(hub, subscriber, db);
+  const schedulerConnection = redisConnection(env.REDIS_URL);
+  const scheduler = await startScheduler({ ...deps, log: app.log }, queues, schedulerConnection);
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, "apagando el agente");
+    await scheduler.close();
     for (const run of runs.values()) run.abort();
     await app.close();
+    schedulerConnection.disconnect();
     await Promise.all(Object.values(queues).map((queue) => queue.close()));
     await fetcher.close();
     subscriber.disconnect();

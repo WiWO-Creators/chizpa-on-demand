@@ -17,6 +17,8 @@ const USAGE = {
 const CHUNK_DELAY_MS = 15;
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const ISO_DATE_PATTERN = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/;
+/** `Crea la tarea "Nombre" con cron "0 9 * * 1": prompt`. */
+const TASK_PATTERN = /\b(?:tarea|task)\s+"([^"]+)"\s+(?:con\s+|with\s+)?cron\s+"([^"]+)"\s*:\s*(.+)$/is;
 
 /** Texto del último mensaje del usuario. */
 function lastUserText(prompt: Prompt): string {
@@ -35,6 +37,8 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const count = Math.min(Number(/\b(\d{1,2})\b/.exec(lower)?.[1] ?? 1), 4);
   const scheduledAt = ISO_DATE_PATTERN.exec(text)?.[0];
   const assetIds = lower.match(UUID_PATTERN) ?? [];
+  const task = TASK_PATTERN.exec(text);
+  if (task) return { toolName: "create_scheduled_task", input: { name: task[1], cronExpression: task[2], prompt: task[3]!.trim() } };
   const scheduling = /\b(programa|schedule)\b/.test(lower) && scheduledAt && assetIds.length > 0;
   if (scheduling && /\b(blog|artículo|article)/.test(lower)) {
     return { toolName: "create_seo_article", input: { blogAssetId: assetIds[0], scheduledAt } };

@@ -80,7 +80,7 @@ más de 30 días (borra objetos de R2 y filas). "Empty Trash" purga ya [holo].
 | `social_post_assets` | `post_id`, `asset_id`, `position` |
 | `seo_articles` | `brand_id`, `blog_asset_id`, `status` (`outline`, `draft`, `approved`, `scheduled`, `published`, `failed`), `scheduled_at`, `connection_id`, `live_url` |
 | `seo_connections` | `brand_id`, `provider` (`wordpress`, `shopify`, `webhook`, `custom`), `config jsonb`, `secret_ref`, `can_auto_publish` |
-| `scheduled_tasks` | `brand_id`, `name`, `prompt`, `rrule`, `timezone`, `status` (`active`, `paused`), `next_run_at`, `last_run_at`, `template_id` |
+| `scheduled_tasks` | `brand_id`, `created_by`, `name`, `prompt`, `cron_expression` (5 campos), `timezone`, `status` (`active`, `paused`), `revision`, `next_run_at`, `last_run_at`, `template_id` |
 | `scheduled_task_runs` | `task_id`, `thread_id`, `status`, `started_at`, `finished_at`, `error` |
 
 Límites [holo]: como máximo 20 tareas activas por marca, con frecuencia mínima de 1 hora.

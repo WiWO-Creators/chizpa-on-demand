@@ -7,15 +7,29 @@ import { ASPECT_RATIOS } from "@chizpa/ai";
 import { balanceOf, fromHundredths, release, reserve } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { assetJobId } from "@chizpa/jobs";
-import { connectedAccount, createSeoArticle, createSocialPost, getSeoConnection, listArticlesInRange, listPostsInRange } from "@chizpa/publishing";
+import {
+  connectedAccount,
+  createScheduledTask,
+  createSeoArticle,
+  createSocialPost,
+  getSeoConnection,
+  listArticlesInRange,
+  listPostsInRange,
+  listScheduledTasks,
+  listTaskRuns,
+  type ScheduledTaskRow,
+  updateScheduledTask,
+} from "@chizpa/publishing";
 import {
   AppError,
   type AssetSnapshot,
   calendarRangeSchema,
+  createScheduledTaskSchema,
   createSeoArticleSchema,
   createSocialPostSchema,
   isSchedulable,
   type ThreadItem,
+  updateScheduledTaskSchema,
 } from "@chizpa/shared";
 import { appendItem, updateAssetInWidget } from "@chizpa/threads";
 import { tool, type ToolSet } from "ai";
@@ -170,6 +184,81 @@ const dnaUpdateSchema = z
  * Herramientas disponibles en un turno.
  * @param ctx Contexto del turno.
  */
+/**
+ * Ejecuta una operación de dominio y devuelve sus errores esperables como
+ * resultado de la tool, para que el modelo pueda explicarlos o corregirlos.
+ * @param run Operación.
+ */
+async function domainResult<T>(run: () => Promise<T>): Promise<T | { status: "error"; code: string; message: string }> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof AppError) return { status: "error", code: error.code, message: error.message };
+    throw error;
+  }
+}
+
+/** Vista de una tarea para el modelo. */
+const taskView = (task: ScheduledTaskRow) => ({
+  id: task.id,
+  title: task.name,
+  prompt: task.prompt,
+  cronExpression: task.cronExpression,
+  timezone: task.timezone,
+  status: task.status,
+  nextRunAt: task.nextRunAt?.toISOString() ?? null,
+  lastRunAt: task.lastRunAt?.toISOString() ?? null,
+  revision: task.revision,
+});
+
+/**
+ * Tools de tareas programadas (crear, editar, pausar y revisar ejecuciones).
+ * @param ctx Contexto del turno.
+ */
+function scheduledTaskTools(ctx: TurnContext): ToolSet {
+  const { db } = ctx.deps;
+  return {
+    list_scheduled_tasks: tool({
+      description: "Lista las tareas programadas activas y pausadas de la marca, con su horario, próxima ejecución y revisión.",
+      inputSchema: z.object({}),
+      execute: async () => (await listScheduledTasks(db, ctx.brand.id)).map(taskView),
+    }),
+    create_scheduled_task: tool({
+      description:
+        "Guarda una tarea recurrente que el agente ejecutará solo. Confirma antes con el usuario el horario. El cron tiene 5 campos y se evalúa en la zona de la marca; como máximo una vez por hora. El prompt debe ser autosuficiente.",
+      inputSchema: createScheduledTaskSchema,
+      execute: (input) =>
+        domainResult(async () => ({
+          status: "created",
+          task: taskView(await createScheduledTask(db, ctx.brand, ctx.userId, input)),
+        })),
+    }),
+    update_scheduled_task: tool({
+      description: "Cambia los campos indicados de una tarea, o la pausa o reanuda. Usa la revisión de list_scheduled_tasks.",
+      inputSchema: updateScheduledTaskSchema.extend({ scheduledTaskId: z.uuid() }),
+      execute: ({ scheduledTaskId, ...input }) =>
+        domainResult(async () => ({
+          status: "updated",
+          task: taskView(await updateScheduledTask(db, ctx.brand.id, scheduledTaskId, input)),
+        })),
+    }),
+    list_scheduled_task_executions: tool({
+      description: "Ejecuciones pasadas de las tareas de la marca, las más nuevas primero.",
+      inputSchema: z.object({ scheduledTaskId: z.uuid().optional(), limit: z.number().int().min(1).max(100).default(20) }),
+      execute: async ({ scheduledTaskId, limit }) =>
+        (await listTaskRuns(db, ctx.brand.id, { taskId: scheduledTaskId, limit })).map((run) => ({
+          id: run.id,
+          task: run.taskName,
+          status: run.status,
+          startedAt: run.startedAt.toISOString(),
+          finishedAt: run.finishedAt?.toISOString() ?? null,
+          threadId: run.threadId,
+          error: run.error,
+        })),
+    }),
+  };
+}
+
 export function createTools(ctx: TurnContext): ToolSet {
   const { db } = ctx.deps;
   return {
@@ -297,6 +386,7 @@ export function createTools(ctx: TurnContext): ToolSet {
         }));
       },
     }),
+    ...scheduledTaskTools(ctx),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
       inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),

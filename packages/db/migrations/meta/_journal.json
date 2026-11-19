@@ -15,6 +15,20 @@
       "when": 1795050895484,
       "tag": "0001_stripe_events_no_unico",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795061293033,
+      "tag": "0002_tareas_programadas_cron",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795061303535,
+      "tag": "0003_tareas_programadas_sin_rrule",
+      "breakpoints": true
     }
   ]
 }

@@ -517,6 +517,69 @@
       "cancelled": "Schedule cancelled. The article is back to draft."
     }
   },
+  "scheduledTasks": {
+    "title": "Scheduled tasks",
+    "newTask": "New task",
+    "newTaskRequest": "Help me create a scheduled task.",
+    "editRequest": "Edit scheduled task \"{name}\"",
+    "startedInChat": "Started in chat",
+    "loadError": "We couldn't load your tasks.",
+    "options": "Options for {name}",
+    "runQueued": "The task will run in a few seconds",
+    "paused": "Task paused",
+    "resumed": "Task resumed",
+    "deleted": "Task deleted",
+    "status": { "active": "Active", "paused": "Paused" },
+    "actions": { "runNow": "Run now", "pause": "Pause", "resume": "Resume", "edit": "Edit", "delete": "Delete" },
+    "empty": {
+      "title": "No scheduled tasks yet",
+      "body": "Ask in chat to set up a recurring task for this brand."
+    },
+    "delete": {
+      "title": "Delete scheduled task?",
+      "body": "“{name}” will no longer run. This cannot be undone.",
+      "confirm": "Delete"
+    },
+    "ideasTitle": "Ideas to get started",
+    "templates": {
+      "weekly-social": {
+        "title": "Weekly social content",
+        "description": "Create next week's posts for your socials, with visuals and captions, ready for your approval.",
+        "schedule": "Every Monday at 9:00 AM",
+        "prompt": "Set up a recurring task: every week, create next week's posts for my socials, with visuals and captions, and save them as drafts for my approval. Suggested schedule: every Monday at 9:00 AM. Confirm the timing with me, then create the task."
+      },
+      "ads-performance": {
+        "title": "Ads performance check",
+        "description": "Review your Meta campaigns, flag ads that waste budget, and suggest what to pause or scale.",
+        "schedule": "Weekdays at 8:00 AM",
+        "prompt": "Set up a recurring task: every weekday, review my Meta campaigns, flag ads that waste budget, and suggest what to pause or scale. Suggested schedule: Monday to Friday at 8:00 AM. Confirm the timing with me, then create the task."
+      },
+      "weekly-report": {
+        "title": "Weekly marketing report",
+        "description": "A Friday summary of spend, leads, top posts and what to focus on next week.",
+        "schedule": "Every Friday at 4:00 PM",
+        "prompt": "Set up a recurring task: every Friday, prepare a marketing summary of spend, leads, top posts and what to focus on next week. Suggested schedule: every Friday at 4:00 PM. Confirm the timing with me, then create the task."
+      },
+      "competitor-watch": {
+        "title": "Competitor watch",
+        "description": "Check competitor ads and posts, and tell me about new offers, campaigns or messaging.",
+        "schedule": "Every Monday at 9:00 AM",
+        "prompt": "Set up a recurring task: every week, check my competitors' ads and posts and tell me about new offers, campaigns or messaging. Suggested schedule: every Monday at 9:00 AM. Confirm the timing with me, then create the task."
+      },
+      "weekly-blog": {
+        "title": "Weekly blog post",
+        "description": "Pick a topic people in your market search for and draft an SEO blog post for review.",
+        "schedule": "Every Tuesday at 9:00 AM",
+        "prompt": "Set up a recurring task: every week, pick a topic people in my market search for and draft an SEO blog post for my review. Suggested schedule: every Tuesday at 9:00 AM. Confirm the timing with me, then create the task."
+      },
+      "trend-ideas": {
+        "title": "Trend ideas",
+        "description": "Spot trending topics and formats in your industry and turn them into post ideas.",
+        "schedule": "Every Wednesday at 10:00 AM",
+        "prompt": "Set up a recurring task: every week, spot trending topics and formats in my industry and turn them into post ideas. Suggested schedule: every Wednesday at 10:00 AM. Confirm the timing with me, then create the task."
+      }
+    }
+  },
   "socials": {
     "title": "Calendar",
     "loading": "Loading posts",

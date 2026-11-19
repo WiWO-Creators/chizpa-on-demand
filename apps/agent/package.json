@@ -22,6 +22,7 @@
     "@chizpa/threads": "*",
     "@fastify/cors": "^11.4.3",
     "ai": "^7.0.177",
+    "bullmq": "^6.7.7",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "ioredis": "^6.0.0",

@@ -18,7 +18,7 @@ Todo el trabajo pesado corre en `apps/worker` (VPS) con BullMQ sobre Redis.
 | `scrape` | anuncios de competidores (Meta Ad Library), import de producto por URL | 2 | 2 |
 | `publish` | posts sociales, artículos SEO | 5 | 3 (solo errores transitorios) |
 | `ads` | lanzar campaña, cambiar estado, sync de insights | 2 | 0 para lanzar, 3 para sync |
-| `scheduler` | disparo de tareas recurrentes | 1 | — |
+| `agent.scheduler` | disparo de tareas recurrentes (la procesa `apps/agent`) | 1 | — |
 | `media` | thumbnails, transcodificación HLS, ZIP de descargas | 2 | 2 |
 | `maintenance` | purga de papelera, vencimiento de grants, bonus diario, reconciliación | 1 | 1 |
 
@@ -67,7 +67,8 @@ devuelve media de muestra desde `fixtures/`.
 
 ## Scheduler
 
-- **Tareas recurrentes**: `scheduled_tasks.rrule` (RFC 5545) + `timezone`. Un job repetible cada minuto toma las tareas con `next_run_at <= now()` (con `FOR UPDATE SKIP LOCKED`), crea un hilo `origin = scheduled_task` con el prompt de la tarea y calcula el siguiente `next_run_at`.
+- **Tareas recurrentes**: `scheduled_tasks.cron_expression` (cron de 5 campos, como `cron_expression` de Holo) + `timezone` de la marca; mínimo una hora entre ejecuciones y hasta 20 tareas activas por marca. Las ediciones llevan `expected_revision` (concurrencia optimista). La cola `agent.scheduler` la procesa `apps/agent`, que es quien corre los turnos: un job scheduler de BullMQ cada 15 s reclama las tareas con `next_run_at <= now()` (con `FOR UPDATE SKIP LOCKED`) y avanza `next_run_at` en la misma transacción; por cada una abre un hilo `origin = scheduled_task`, agrega el prompt como mensaje de quien creó la tarea (si sigue en el equipo) y corre el turno, registrando el resultado en `scheduled_task_runs`. Las ejecuciones colgadas más de 30 min se marcan fallidas. «Ejecutar ahora» pone `next_run_at = now()`; el horario regular sigue igual.
+- **Tools del agente**: `create_scheduled_task`, `update_scheduled_task` (pausar, reanudar o editar con revisión), `list_scheduled_tasks`, `list_scheduled_task_executions`. El agente confirma el horario con el usuario antes de crear.
 - **Plantillas** [holo]: Weekly social content (lun 9:00), Ads performance check (días hábiles 8:00), Weekly marketing report (vie 16:00), Competitor watch (lun 9:00), Weekly blog post (mar 9:00), Trend ideas (mié 10:00).
 - **Posts y artículos**: jobs *delayed* por elemento (ver [02](02-arquitectura.md#publicación-programada)).
 - **Bonus diario de créditos**: a las 00:05 en la zona del equipo; grant `daily_bonus` que vence a las 24 h.

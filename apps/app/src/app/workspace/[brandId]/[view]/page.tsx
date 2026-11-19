@@ -7,6 +7,7 @@ import { CompetitorsPage } from "@/components/workspace/brand/competitors-view";
 import { ProductsPage } from "@/components/workspace/brand/products-view";
 import { IntegrationsView } from "@/components/workspace/integrations/integrations-view";
 import { LibraryView } from "@/components/workspace/library/library-view";
+import { ScheduledTasksView } from "@/components/workspace/scheduled-tasks/scheduled-tasks-view";
 import { SeoView } from "@/components/workspace/seo/seo-view";
 import { SocialsView } from "@/components/workspace/socials/socials-view";
 import { brandDnaView } from "@/lib/brand-dna";
@@ -33,6 +34,7 @@ export default async function WorkspaceViewPage({
     socials: <SocialsView />,
     seo: <SeoView />,
     integrations: <IntegrationsView />,
+    "scheduled-tasks": <ScheduledTasksView />,
   };
   const clientView = clientViews[view as WorkspaceView];
   if (clientView) return <Suspense>{clientView}</Suspense>;

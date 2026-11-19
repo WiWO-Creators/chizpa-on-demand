@@ -28,6 +28,10 @@ describe("modelo falso", () => {
       toolName: "create_seo_article",
       input: { blogAssetId: assetId, scheduledAt: "2026-12-01T09:00:00Z" },
     });
+    expect(fakeToolChoice('Crea la tarea "Posts semanales" con cron "0 9 * * 1": Crea una imagen del latte')).toMatchObject({
+      toolName: "create_scheduled_task",
+      input: { name: "Posts semanales", cronExpression: "0 9 * * 1", prompt: "Crea una imagen del latte" },
+    });
     expect(fakeToolChoice("hola")).toBeNull();
   });
 
