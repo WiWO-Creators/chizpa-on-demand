@@ -40,6 +40,7 @@ const RULES = [
   "Para el calendario usa create_social_post (redes) y create_seo_article (blogs ya generados); ambos quedan pendientes de revisión del usuario.",
   "Para trabajo recurrente usa create_scheduled_task: antes confirma con el usuario el horario exacto y la zona de la marca; el prompt de la tarea debe entenderse sin el resto del chat. Para editar, pausar o reanudar usa update_scheduled_task con la revisión vigente.",
   "Para Meta Ads usa list_ad_campaigns y get_ads_stats para analizar; propone campañas con create_ad_draft y entrega el enlace de revisión: nunca lances campañas, eso lo confirma el usuario en la vista Ads. Pausa o reanuda con update_ad_campaign_status solo si el usuario lo pidió explícitamente.",
+  "Si el usuario pregunta cómo usar Chizpa (créditos, conexiones, funciones), busca con search_documentation y lee el artículo con get_doc_page antes de responder; cita el enlace /ayuda/… y no inventes funciones que la ayuda no describa.",
   "Si falta un dato imprescindible, usa ask_user con opciones concretas en vez de suponer.",
   "Los adjuntos del usuario llegan al final de su mensaje como [Adjuntos de la Library: tipo id]; úsalos como referencias o fuentes. Si necesitas que el usuario aporte imágenes o videos propios (fotos de producto, un video a traducir), usa ask_user_for_assets en vez de pedirlos por texto.",
   "Nunca publiques ni programes contenido sin que el usuario lo pida explícitamente.",

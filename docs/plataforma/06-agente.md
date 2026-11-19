@@ -101,7 +101,7 @@ Directas en el prompt (siempre disponibles):
 | `generate_email {request, html?}` · `generate_blog` | Genera y guarda el asset | 1 |
 | `connect_account {platform}` | Emite el widget `connect` | 0 |
 | `save_brand_memory {memory ≤1000, scope}` · `search_brand_memories {query?, scope?, limit}` · `list_brand_memories` · `update_brand_memory` · `delete_brand_memory` | Implementado: memoria de marca por ámbito (general, image, video, email, newsletter, social, ads, seo), máximo 200 por marca. La búsqueda acepta palabras y alternativas con `OR`. Las 20 más recientes van al prompt como datos de referencia; el usuario las edita en Brand DNA → Memoria | 0 |
-| `search_documentation` · `get_doc_page` | Docs de ayuda de Chizpa | 0 |
+| `search_documentation {query, limit ≤10}` · `get_doc_page {slug}` | Implementado: busca y lee los artículos del centro de ayuda (`@chizpa/shared/help`, público en `/ayuda`). Búsqueda por términos sin acentos ni palabras vacías, ponderando título, resumen y cuerpo; devuelve fragmento y enlace `/ayuda/<slug>` | 0 |
 | `search_tools` · `call_tool` | Descubrimiento perezoso del resto | — |
 
 Por descubrimiento (para no inflar el contexto): cuentas y analytics sociales,
@@ -121,8 +121,6 @@ Integraciones y redes (implementadas, en `apps/agent/src/agent/integration-tools
 | `update_social_post {postId, caption?, scheduledAt?}` | Edita un post que sigue en revisión; los aprobados o publicados devuelven `not_editable` |
 | `get_social_analytics {platform?, fromDate?, toDate?, limit ≤40}` | Métricas por post desde Zernio (`GET /v1/analytics` del perfil de la marca) |
 | `disconnect_account {platform, approvalId?}` | Siempre pide aprobación; al aprobar desconecta en el proveedor y borra la conexión (redes, Meta Ads o blog) |
-
-`search_documentation` queda pendiente hasta que exista un centro de ayuda.
 
 ### Puerta de aprobación
 

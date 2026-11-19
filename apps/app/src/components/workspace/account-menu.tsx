@@ -8,7 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { useWorkspace } from "./context";
 import { useSettingsHref } from "./settings/use-settings";
 
-const HELP_URL = process.env.NEXT_PUBLIC_HELP_URL ?? "https://chizpa.com/ayuda";
+const HELP_URL = process.env.NEXT_PUBLIC_HELP_URL ?? "/ayuda";
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "soporte@chizpa.com";
 
 /** Menú hamburguesa con créditos, configuración, ayuda y cierre de sesión. */

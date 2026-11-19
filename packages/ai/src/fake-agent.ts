@@ -48,6 +48,8 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   if (revision) return { toolName: "revise_email", input: { assetId: revision[1]!.toLowerCase(), instructions: revision[2]!.trim() } };
   const disconnect = /\b(?:desconecta|disconnect)\s+(?:mi\s+|my\s+)?(instagram|facebook|tiktok|linkedin|youtube|threads|pinterest|meta_ads|wordpress|shopify|custom|webhook)\b/.exec(lower);
   if (disconnect) return { toolName: "disconnect_account", input: { platform: disconnect[1] } };
+  const help = /^(?:ayuda|help)[:,]\s*(.+)/i.exec(text.trim());
+  if (help) return { toolName: "search_documentation", input: { query: help[1]!.trim() } };
   if (/\b(integraciones|integrations|conexiones)\b/.test(lower)) return { toolName: "get_integrations", input: {} };
   if (/\b(analytics|métricas|metrics)\b/.test(lower)) return { toolName: "get_social_analytics", input: { limit: 20 } };
   const caption = /"([^"]+)"/.exec(text)?.[1];

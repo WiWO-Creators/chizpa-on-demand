@@ -19,6 +19,7 @@ describe("modelo falso", () => {
   it("elige la tool según el pedido", () => {
     expect(fakeToolChoice("Crea 3 imágenes para mi café")).toMatchObject({ toolName: "generate_image", input: { count: 3, aspectRatio: "1:1" } });
     expect(fakeToolChoice("Escribe un email de bienvenida")?.toolName).toBe("generate_email");
+    expect(fakeToolChoice("Ayuda: ¿cómo conecto mis integraciones?")).toEqual({ toolName: "search_documentation", input: { query: "¿cómo conecto mis integraciones?" } });
     const assetId = "0190f3a2-1111-7000-8000-000000000001";
     expect(fakeToolChoice(`Programa un post de imagen ${assetId} para 2026-12-01T18:00:00-03:00`)).toMatchObject({
       toolName: "create_social_post",

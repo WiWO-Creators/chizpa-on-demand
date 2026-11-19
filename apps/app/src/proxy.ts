@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { REFERRAL_COOKIE, REFERRAL_COOKIE_DAYS, parseReferralCode } from "@/lib/referral-code";
 
 /** Rutas accesibles sin sesión. */
-const PUBLIC_PREFIXES = ["/login", "/signup", "/auth/", "/invite/", "/share/", "/api/auth/", "/api/webhooks/", "/api/public/", "/api/health"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/auth/", "/invite/", "/share/", "/ayuda", "/api/auth/", "/api/webhooks/", "/api/public/", "/api/health"];
 
 /**
  * Corte optimista: sin cookie de sesión redirige a /login conservando el destino.

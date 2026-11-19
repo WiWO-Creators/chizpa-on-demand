@@ -44,6 +44,7 @@ import { z } from "zod";
 import type { AgentDeps } from "../deps";
 import { adsTools } from "./ads-tools";
 import { approvalField, spendGate, type ToolCall, toolCall } from "./approvals";
+import { helpTools } from "./help-tools";
 import { integrationTools } from "./integration-tools";
 import { memoryTools } from "./memory-tools";
 import type { BrandContext } from "./prompt";
@@ -652,6 +653,7 @@ export function createTools(ctx: TurnContext): ToolSet {
     ...urlTools(ctx),
     ...memoryTools(ctx),
     ...integrationTools(ctx),
+    ...helpTools(),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
       inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),

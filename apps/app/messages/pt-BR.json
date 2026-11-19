@@ -2160,5 +2160,25 @@
       "loading": "Carregando equipe",
       "continue": "Continuar"
     }
+  },
+  "help": {
+    "title": "Central de ajuda",
+    "subtitle": "Guias para aproveitar ao máximo o Chizpa. Você também pode perguntar à Chizpita no chat.",
+    "searchLabel": "Buscar na ajuda",
+    "searchPlaceholder": "Ex.: conectar blog",
+    "search": "Buscar",
+    "results": "Resultados para “{query}”",
+    "noResults": "Não encontramos artigos para “{query}”. Tente outras palavras.",
+    "clear": "Ver todos os artigos",
+    "back": "Central de ajuda",
+    "languageNote": "Os artigos estão em espanhol.",
+    "cta": "Ir para o Chizpa",
+    "contact": "Não encontrou o que procurava? Escreva para nós em “Falar com o suporte” no menu da sua conta.",
+    "section": {
+      "start": "Começar",
+      "create": "Criar conteúdo",
+      "publish": "Publicar e crescer",
+      "account": "Conta e créditos"
+    }
   }
 }

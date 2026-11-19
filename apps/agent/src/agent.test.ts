@@ -488,11 +488,12 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(await runSeoAutomations(agentDeps, new Date(monday.getTime() + 300_000))).toEqual({ ideas: 0, writing: 0 });
 
     await saveSeoAutomations(db, brandId, userId, { postsPerWeek: 2, autoIdeas: true, autoWrite: true, autoApprove: false });
+    // Fechas de 2027: fuera del horizonte de un agente local que comparta la base con el reloj real.
     const [soon] = await db
       .insert(schema.seoArticles)
-      .values({ brandId, topic: "Café filtrado", status: "idea", scheduledAt: new Date(Date.now() + 86_400_000) })
+      .values({ brandId, topic: "Café filtrado", status: "idea", scheduledAt: new Date(monday.getTime() + 86_400_000) })
       .returning();
-    const now = new Date();
+    const now = new Date(monday.getTime() + 600_000);
     const done = await runSeoAutomations(agentDeps, now);
     expect(done.writing).toBeGreaterThan(0);
     const job = jobs.find((entry) => entry.data.seoArticleId === soon!.id);

@@ -100,8 +100,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
 5. ~~**Tools faltantes**: `update_social_post`, `get_integrations`,
    `disconnect_account`, analytics de redes, puerta de aprobación
    (`agent_action_requests`) antes de gastar créditos~~ (hecho: widget
-   `approval` en el chat; ver 06-agente). Pendiente: `search_documentation`,
-   que espera un centro de ayuda.
+   `approval` en el chat; ver 06-agente). ~~`search_documentation`~~ (hecho:
+   centro de ayuda público en `/ayuda` con buscador, y tools
+   `search_documentation` y `get_doc_page` sobre los mismos artículos).
 6. ~~**SEO**: ideas y plan con IA, estados Needs approval → Writing → Needs
    review, edición del artículo, marcar como publicado~~ (hecho: asistente
    «Configura tu calendario de blog», propuesta de idea → «Crear artículo» →

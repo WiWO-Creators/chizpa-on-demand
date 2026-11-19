@@ -35,6 +35,7 @@ Tokens del original en `spec/css-vars.json`; strings en `spec/i18n-en.json`.
 | `/billing/upgrade`, `/no-subscription`, `/account-error` | Billing y errores de cuenta |
 | `/staff` | Panel interno (solo staff; para el resto, 404): buscar equipos, ajustar créditos y límites con motivo, "Entrar como" un miembro. Enlace en el menú de cuenta. Durante la impersonación, un aviso fijo con "Salir" se ve en toda la app. |
 | `/share/[token]` | Vista pública de solo lectura de un asset compartido desde el visor de la Library ("Compartir enlace"). Muestra marca, título, contenido y descarga, sin prompt; `noindex`. Token revocado, asset en la papelera o sin terminar → 404 con CTA de registro. |
+| `/ayuda` · `/ayuda/[slug]` | Centro de ayuda público (sin sesión): buscador por `?q=`, artículos por sección y artículo en Markdown. Los artículos viven en `@chizpa/shared/help` (en español) y son los mismos que consulta el agente con `search_documentation`. «Centro de ayuda» del menú de cuenta apunta aquí salvo `NEXT_PUBLIC_HELP_URL`. |
 
 El hilo abierto va en la query `chat` [holo] para que la URL sea compartible y
 el botón Atrás funcione.

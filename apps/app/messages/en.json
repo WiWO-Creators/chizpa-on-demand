@@ -2151,5 +2151,25 @@
       "loading": "Loading team",
       "continue": "Continue"
     }
+  },
+  "help": {
+    "title": "Help center",
+    "subtitle": "Guides to get the most out of Chizpa. You can also ask Chizpita in the chat.",
+    "searchLabel": "Search help",
+    "searchPlaceholder": "E.g.: conectar blog",
+    "search": "Search",
+    "results": "Results for “{query}”",
+    "noResults": "We couldn't find articles for “{query}”. Try other words.",
+    "clear": "See all articles",
+    "back": "Help center",
+    "languageNote": "Articles are in Spanish.",
+    "cta": "Go to Chizpa",
+    "contact": "Didn't find what you were looking for? Write to us from “Contact support” in your account menu.",
+    "section": {
+      "start": "Get started",
+      "create": "Create content",
+      "publish": "Publish and grow",
+      "account": "Account and credits"
+    }
   }
 }
