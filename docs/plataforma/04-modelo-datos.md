@@ -119,6 +119,7 @@ Detalle de reglas en [08](08-creditos-billing.md).
 |---|---|
 | `activity_logs` | Qué hizo quién (y el agente) en cada marca. Alimenta las estadísticas de Settings → Workspace (racha, assets creados, tiempo ahorrado). |
 | `notifications` | `user_id`, `kind`, `payload`, `seen_at`. |
+| `survey_responses` | `user_id`, `survey`, `score` (1–5), `comment`, `dismissed`; única por `(user_id, survey)`. |
 | `feature_flags` | Se delegan a PostHog; sin tabla propia. |
 
 ## Invariantes

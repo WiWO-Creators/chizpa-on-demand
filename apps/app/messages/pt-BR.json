@@ -186,6 +186,19 @@
       "loadError": "Não conseguimos carregar seu link de indicação."
     }
   },
+  "feedback": {
+    "title": "Quão fácil foi começar com a Chizpa?",
+    "description": "Sua opinião nos ajuda a melhorar",
+    "rateAria": "Avaliar os primeiros passos com {value} de 5",
+    "improveLabel": "O que poderíamos melhorar?",
+    "improvePlaceholder": "Conte o que foi difícil…",
+    "send": "Enviar comentário",
+    "thanksTitle": "Obrigado pela opinião!",
+    "thanksDescription": "Ela nos ajuda a melhorar a Chizpa.",
+    "dismissAria": "Fechar a pesquisa de primeiros passos",
+    "sectionAria": "Pesquisa de primeiros passos",
+    "error": "Não conseguimos salvar sua resposta."
+  },
   "chat": {
     "copy": "Copiar resposta",
     "copied": "Copiado",

@@ -186,6 +186,19 @@
       "loadError": "No pudimos cargar tu enlace de referido."
     }
   },
+  "feedback": {
+    "title": "¿Qué tan fácil fue empezar con Chizpa?",
+    "description": "Tu opinión nos ayuda a mejorar",
+    "rateAria": "Calificar los primeros pasos con {value} de 5",
+    "improveLabel": "¿Qué podríamos mejorar?",
+    "improvePlaceholder": "Cuéntanos qué se te hizo difícil…",
+    "send": "Enviar comentario",
+    "thanksTitle": "¡Gracias por tu opinión!",
+    "thanksDescription": "Nos ayuda a hacer Chizpa mejor.",
+    "dismissAria": "Cerrar la encuesta de primeros pasos",
+    "sectionAria": "Encuesta de primeros pasos",
+    "error": "No pudimos guardar tu respuesta."
+  },
   "chat": {
     "copy": "Copiar respuesta",
     "copied": "Copiado",

@@ -30,6 +30,7 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `GET /api/me` | Usuario, equipos, último brand, `uiState` |
 | `PATCH /api/me` | Nombre, idioma, timezone |
 | `PATCH /api/me/ui-state` | Estado de UI (modales vistos, paneles) |
+| `GET/PUT /api/me/surveys/{survey}` | Encuesta in-app (`getting-started`): `{ pending }` / guarda `score` 1–5, `comment` o `dismissed`. Pendiente si el usuario ya conversó con el agente y no respondió. |
 | `GET /api/teams/{teamId}/members` · `PATCH …/members/{id}` · `DELETE …/members/{id}` | Miembros y roles |
 | `POST /api/teams/{teamId}/invitations` · `GET` · `DELETE …/{id}` | Invitaciones |
 | `POST /api/invitations/accept-all` | Aceptar invitaciones pendientes al entrar [holo] |

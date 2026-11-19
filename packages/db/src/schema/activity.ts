@@ -1,5 +1,5 @@
 /** Actividad, notificaciones y encuestas. */
-import { index, integer, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps, tstz } from "./_shared";
 import { organization, user } from "./auth";
 import { brands } from "./brands";
@@ -41,13 +41,18 @@ export const notifications = pgTable(
   (t) => [index("notifications_user_idx").on(t.userId, t.seenAt)],
 );
 
-export const surveyResponses = pgTable("survey_responses", {
-  id: id(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  survey: text("survey").notNull(),
-  score: integer("score"),
-  dismissed: integer("dismissed").notNull().default(0),
-  ...timestamps(),
-});
+export const surveyResponses = pgTable(
+  "survey_responses",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    survey: text("survey").notNull(),
+    score: integer("score"),
+    comment: text("comment"),
+    dismissed: integer("dismissed").notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex("survey_responses_user_survey_idx").on(t.userId, t.survey)],
+);

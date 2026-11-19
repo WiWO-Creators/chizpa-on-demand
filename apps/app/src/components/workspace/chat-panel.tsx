@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useChat } from "./chat/chat-context";
 import { Composer } from "./chat/composer";
+import { GettingStartedSurvey } from "./chat/getting-started-survey";
 import { ThreadView } from "./chat/thread-view";
 
 const SUGGESTIONS = ["image", "email", "blog"] as const;
@@ -28,6 +29,7 @@ function EmptyChat() {
           </li>
         ))}
       </ul>
+      <GettingStartedSurvey />
     </div>
   );
 }

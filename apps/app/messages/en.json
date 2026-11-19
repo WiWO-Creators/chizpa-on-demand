@@ -186,6 +186,19 @@
       "loadError": "We couldn't load your referral link."
     }
   },
+  "feedback": {
+    "title": "How easy was getting started with Chizpa?",
+    "description": "Your feedback helps us improve",
+    "rateAria": "Rate getting started {value} out of 5",
+    "improveLabel": "What could we improve?",
+    "improvePlaceholder": "Tell us what felt difficult…",
+    "send": "Send feedback",
+    "thanksTitle": "Thanks for the feedback!",
+    "thanksDescription": "It helps us make Chizpa better.",
+    "dismissAria": "Dismiss getting started feedback",
+    "sectionAria": "Getting started feedback",
+    "error": "We couldn't save your answer."
+  },
   "chat": {
     "copy": "Copy response",
     "copied": "Copied",

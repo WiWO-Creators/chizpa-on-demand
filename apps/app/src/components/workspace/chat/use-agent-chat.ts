@@ -91,6 +91,8 @@ export function useAgentChat(
         for (const key of ["social-posts", "seo-articles", "scheduled-tasks", "ads"]) {
           void queryClient.invalidateQueries({ queryKey: [key, brandId] });
         }
+        // Tras la primera conversación puede tocar la encuesta de primeros pasos.
+        void queryClient.invalidateQueries({ queryKey: ["survey"] });
       }
       replace(applyEvent(stateRef.current, event));
     },
