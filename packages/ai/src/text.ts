@@ -71,6 +71,37 @@ export async function generateEmail(config: AiConfig, brand: BrandContext, reque
   return output;
 }
 
+/** Prefijo del asunto revisado en el modo `fake`. */
+const FAKE_REVISION_TAG = "[Revisado]";
+
+/**
+ * Revisa un email existente según las instrucciones del usuario, conservando
+ * lo que no se pide cambiar.
+ * @param config Configuración de IA.
+ * @param brand Marca.
+ * @param email Email de origen.
+ * @param instructions Cambios pedidos.
+ * @param signal Cancelación.
+ * @throws Error del proveedor.
+ */
+export async function reviseEmail(
+  config: AiConfig,
+  brand: BrandContext,
+  email: GeneratedEmail,
+  instructions: string,
+  signal?: AbortSignal,
+): Promise<GeneratedEmail> {
+  if (config.fake) return { ...email, subject: `${FAKE_REVISION_TAG} ${email.subject}`.slice(0, 120) };
+  const { output } = await generateText({
+    model: languageModel(config.text),
+    output: Output.object({ schema: emailSchema }),
+    system: `${brandPreamble(brand)} Revisa el email de marketing que recibes aplicando solo los cambios pedidos. Conserva el resto del contenido, la estructura, los enlaces y los estilos inline; sin scripts.`,
+    prompt: JSON.stringify({ email, instructions }),
+    abortSignal: signal,
+  });
+  return output;
+}
+
 /**
  * Genera un artículo de blog en markdown.
  * @param config Configuración de IA.

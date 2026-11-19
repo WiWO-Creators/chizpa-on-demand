@@ -19,12 +19,15 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { apiFetch } from "@/lib/api-client";
 import type { AssetDetail } from "@/lib/library";
 import { type AssetAction, isPublishable, isTranslatable } from "./asset-card";
+import { EmailRevisionForm } from "./email-revision-form";
 import { ShareControl } from "./share-control";
 
 interface AssetViewerProps {
   assetId: string | null;
   onClose: () => void;
   onAction: (asset: AssetDetail, action: AssetAction) => void;
+  /** Pide una versión revisada del email con las instrucciones dadas. */
+  onReviseEmail: (asset: AssetDetail, instructions: string) => void;
 }
 
 /** Contenido principal del visor según el tipo de asset. */
@@ -140,7 +143,12 @@ function BlogDownloadMenu({ assetId }: { assetId: string }) {
  * acciones del asset.
  * @param props Asset abierto, cierre y receptor de acciones.
  */
-export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
+export function AssetViewer({
+  assetId,
+  onClose,
+  onAction,
+  onReviseEmail,
+}: AssetViewerProps) {
   const t = useTranslations("library");
   const tCommon = useTranslations("common");
   const query = useQuery({
@@ -184,6 +192,14 @@ export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
                 <p className="line-clamp-3 text-sm text-muted-foreground">
                   {asset.prompt}
                 </p>
+              ) : null}
+              {asset.email && asset.status === "ready" && !inTrash ? (
+                <EmailRevisionForm
+                  key={asset.id}
+                  onRevise={(instructions) =>
+                    onReviseEmail(asset, instructions)
+                  }
+                />
               ) : null}
               <div className="flex flex-wrap gap-2">
                 {inTrash ? (

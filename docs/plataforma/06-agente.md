@@ -94,6 +94,7 @@ Directas en el prompt (siempre disponibles):
 | `generate_video {prompt, aspectRatio 1:1/9:16/16:9, durationSeconds 5\|10, imageAssetId?}` | Encola en `generate.video` (implementado; referencias múltiples y clips quedan para después) | por segundo (texto) o fijo (imagen) |
 | `generate_ugc_video {actorId, script ≤300, aspectRatio 9:16/16:9, durationSeconds 4\|6\|8, productAssetId?}` | Implementado: actor del catálogo (`@chizpa/shared/ugc`) hablando a cámara con audio; con producto, lo sostiene | `video_speaking_ai_ugc` o `…_holding_product`, 1,5 por segundo |
 | `translate_asset {assetId, language es/en/pt/fr/de/it/ja/ko}` | Implementado: crea un asset nuevo (`generation_method = translate`). Imagen: se regenera con la original como referencia y el texto traducido; email y blog: traducción con el modelo de texto; video: doblaje en fal. Los carruseles no se traducen todavía | `asset_translation` (1) o `video_translate` por segundo del original |
+| `revise_email {assetId, instructions ≤4000}` | Implementado: crea un email nuevo a partir de uno listo de la marca siguiendo las instrucciones (`generation_method = revision`); conserva el original. Solo emails | `email_concept` |
 | `read_url {url}` | Implementado: lee una página pública con el fetcher seguro y devuelve título, texto, hasta 6 imágenes y 5 productos | 0 |
 | `save_image_from_url {imageUrl, title?}` | Implementado: descarga PNG, JPEG o WebP (≤10 MB) y crea un asset listo (`generation_method = url`) para usarlo como referencia | 0 |
 | `edit_video` · `add_video_captions` | Encola | por segundo |

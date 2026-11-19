@@ -275,6 +275,28 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect(items(refused.events).some((item) => item.type === "widget")).toBe(false);
   });
 
+  it("revisa un email de la marca por prompt y solo acepta emails", async () => {
+    const auth = await token(brandId, teamId);
+    const [email, image] = await db
+      .insert(schema.creativeAssets)
+      .values([
+        { brandId, teamId, assetType: "email" as const, status: "ready" as const, title: "Novedades de otoño" },
+        { brandId, teamId, assetType: "image" as const, status: "ready" as const, fileKey: "e.png" },
+      ])
+      .returning();
+
+    await post(`/v1/brands/${brandId}/threads`, { text: `Revisa el email ${email!.id}: acorta el titular`, attachments: [] }, auth);
+    const job = jobs.find((entry) => (entry.data.revision as { sourceAssetId?: string } | null | undefined)?.sourceAssetId === email!.id);
+    expect(job).toMatchObject({ name: "text", data: { kind: "email", request: "acorta el titular", revision: { instructions: "acorta el titular" } } });
+    const [revised] = await db.select().from(schema.creativeAssets).where(eq(schema.creativeAssets.id, job!.data.assetId as string));
+    expect(revised).toMatchObject({ assetType: "email", generationMethod: "revision", title: "Novedades de otoño", generationParams: { sourceAssetId: email!.id } });
+    const [reservation] = await db.select().from(schema.creditReservations).where(eq(schema.creditReservations.ref, `asset:${revised!.id}`));
+    expect(reservation?.operation).toBe("email_concept");
+
+    const refused = await post(`/v1/brands/${brandId}/threads`, { text: `Revisa el email ${image!.id}: cambia el color`, attachments: [] }, auth);
+    expect(items(refused.events).some((item) => item.type === "widget")).toBe(false);
+  });
+
   it("lee una URL y guarda su imagen como referencia lista", async () => {
     const auth = await token(brandId, teamId);
     const read = await post(`/v1/brands/${brandId}/threads`, { text: `Crea un post desde ${site}/latte`, attachments: [] }, auth);

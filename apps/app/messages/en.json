@@ -849,6 +849,14 @@
     },
     "editRequest": "I want to edit this Library item ({id}). What changes do you suggest?",
     "translateRequest": "I want to translate this Library item ({id}). Ask me which language.",
+    "reviseRequest": "Revise the email {id}: {instructions}",
+    "revision": {
+      "title": "What do you want to change?",
+      "hint": "Describe what to change. Chizpita will revise the email while preserving the original.",
+      "placeholder": "e.g. make the headline shorter and change the CTA to “Shop now”…",
+      "tooLong": "Instructions must be under {max, number} characters.",
+      "submit": "Create revised email"
+    },
     "editManyRequest": "I want to edit these Library items ({ids}). What changes do you suggest?",
     "download": { "md": "Markdown (.md)", "html": "HTML (.html)", "docx": "Word (.docx)" },
     "bulk": {

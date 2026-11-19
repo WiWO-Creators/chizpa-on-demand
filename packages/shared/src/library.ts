@@ -5,6 +5,8 @@ import { z } from "zod";
 export const TRASH_RETENTION_DAYS = 30;
 /** Máximo de assets por acción masiva o ZIP. */
 export const BULK_MAX_ASSETS = 100;
+/** Largo máximo de las instrucciones para revisar un asset (Holo: 4000). */
+export const REVISION_PROMPT_MAX_CHARS = 4_000;
 
 /** Tipos de archivo aceptados en subidas a la Library, con su tamaño máximo. */
 export const UPLOAD_TYPES = {

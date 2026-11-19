@@ -126,7 +126,9 @@ Auditoría funcional del clon contra la spec de Holo. Orden de trabajo:
    prompt de sistema en todos sus turnos), ~~puntaje de calidad por producto~~
    (hecho: mala, buena o perfecta según nombre e imágenes, con aviso en el
    editor, píldora en catálogo y onboarding, y la señal `perfectProduct` en el
-   Brand DNA Score), revisión de email por prompt.
+   Brand DNA Score), ~~revisión de email por prompt~~ (hecho: panel «Crear
+   email revisado» en el visor, hasta 4000 caracteres, y la tool `revise_email`
+   que crea un email nuevo con `generation_method = revision`).
 
 ## Fase 8. Endurecimiento y salida
 

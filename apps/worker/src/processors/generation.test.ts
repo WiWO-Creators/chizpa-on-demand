@@ -10,7 +10,7 @@ import { createSafeFetcher } from "@chizpa/scrape";
 import type { WidgetPayload } from "@chizpa/shared";
 import type { Storage } from "@chizpa/storage";
 import { appendItem } from "@chizpa/threads";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { unzipSync } from "fflate";
 import type { Redis } from "ioredis";
 import type { Readable } from "node:stream";
@@ -50,7 +50,7 @@ describe.skipIf(!url)("generación en el worker", () => {
     brandId = brand!.id;
     const [thread] = await db.insert(schema.threads).values({ brandId, teamId }).returning();
     threadId = thread!.id;
-    await grant(db, { teamId, source: "topup", amountHundredths: 1_000, ref: "worker-test" });
+    await grant(db, { teamId, source: "topup", amountHundredths: 2_000, ref: "worker-test" });
     const storage = {
       ensureBucket: async () => undefined,
       put: async (key: string, body: Uint8Array | string) => void files.set(key, body),
@@ -159,6 +159,23 @@ describe.skipIf(!url)("generación en el worker", () => {
 
     const foreign = await pendingAsset("email");
     await expect(processText(deps, { ...foreign.job, kind: "email", request: "", translation: { sourceAssetId: crypto.randomUUID(), language: "en" } })).rejects.toThrow("origen");
+  });
+
+  it("revisión: crea un email nuevo desde el de la marca y conserva el original", async () => {
+    const source = await pendingAsset("email");
+    await processText(deps, { ...source.job, kind: "email", request: "Promo de otoño" });
+    const { asset, job } = await pendingAsset("email");
+    const revision = { sourceAssetId: source.asset.id, instructions: "Acorta el titular" };
+    await processText(deps, { ...job, kind: "email", request: revision.instructions, revision });
+    const rows = await db.select().from(schema.emailAssets).where(inArray(schema.emailAssets.assetId, [source.asset.id, asset.id]));
+    const original = rows.find((row) => row.assetId === source.asset.id);
+    const revised = rows.find((row) => row.assetId === asset.id);
+    expect(revised?.subject).toBe(`[Revisado] ${original?.subject}`);
+    expect(revised?.html).toBe(original?.html);
+
+    const foreign = await pendingAsset("email");
+    const missing = { sourceAssetId: crypto.randomUUID(), instructions: "Cambia el botón" };
+    await expect(processText(deps, { ...foreign.job, kind: "email", request: missing.instructions, revision: missing })).rejects.toThrow("origen");
   });
 
   it("traducción: dobla un video y conserva su formato", async () => {

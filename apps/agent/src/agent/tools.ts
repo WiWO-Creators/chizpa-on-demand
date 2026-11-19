@@ -30,6 +30,7 @@ import {
   isSchedulable,
   MAX_ATTACHMENTS,
   type Pillar,
+  REVISION_PROMPT_MAX_CHARS,
   type ThreadItem,
   UGC_ACTOR_IDS,
   UGC_ASPECT_RATIOS,
@@ -89,6 +90,8 @@ interface GenerationSpec {
   imageAssetId?: string | null;
   /** Traducción de un asset existente (`generation_method = translate`). */
   translation?: { sourceAssetId: string; language: string };
+  /** Revisión por prompt de un email existente (`generation_method = revision`). */
+  revision?: { sourceAssetId: string; instructions: string };
   /** AI UGC: actor del catálogo, guion literal y producto opcional. */
   ugc?: { actorId: string; script: string; productAssetId: string | null };
 }
@@ -160,7 +163,8 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
       const video = { kind: "generate" as const, prompt: spec.prompt, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 5, imageAssetId: spec.imageAssetId ?? null };
       await ctx.deps.queues.video.add("generate", { ...base, ...video }, options);
     } else {
-      await ctx.deps.queues.text.add("generate", { ...base, kind: spec.assetType, request: spec.prompt, translation: spec.translation ?? null }, options);
+      const text = { kind: spec.assetType, request: spec.prompt, translation: spec.translation ?? null, revision: spec.revision ?? null };
+      await ctx.deps.queues.text.add("generate", { ...base, ...text }, options);
     }
   } catch (error) {
     ctx.deps.log.error({ err: error, assetId: asset.id }, "no se pudo encolar la generación");
@@ -173,9 +177,17 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
 /** Parámetros de generación que se guardan con el asset. */
 function generationParams(spec: GenerationSpec, references: string[]): Record<string, unknown> {
   if (spec.translation) return { ...spec.translation };
+  if (spec.revision) return { ...spec.revision };
   if (spec.ugc) return { ...spec.ugc, durationSeconds: spec.durationSeconds };
   if (spec.assetType === "video") return { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null };
   return { referenceAssetIds: references };
+}
+
+/** Método de creación que se guarda con el asset (`chat` por defecto). */
+function generationMethod(spec: GenerationSpec): string | undefined {
+  if (spec.translation) return "translate";
+  if (spec.revision) return "revision";
+  return spec.ugc ? "ugc" : undefined;
 }
 
 /**
@@ -202,7 +214,7 @@ async function startGeneration(ctx: TurnContext, gate: SpendRequest, specs: Gene
         prompt: spec.prompt,
         aspectRatio: spec.aspectRatio ?? null,
         sourceThreadId: ctx.threadId,
-        generationMethod: spec.translation ? "translate" : spec.ugc ? "ugc" : undefined,
+        generationMethod: generationMethod(spec),
         generationParams: generationParams(spec, references),
       })),
     )
@@ -271,6 +283,26 @@ async function startCarousel(ctx: TurnContext, gate: SpendRequest, input: { capt
     }),
   );
   return { status: ready ? "ready" : "queued", carouselId: carousel!.id, newSlides: fresh.length, reusedSlides: reused.length };
+}
+
+/**
+ * Revisa un email listo de la marca según las instrucciones, creando uno
+ * nuevo y conservando el original.
+ * @param ctx Contexto del turno.
+ * @param gate Llamada original, para la puerta de aprobación del gasto.
+ * @param assetId Email de origen.
+ * @param instructions Cambios pedidos.
+ * @returns Resumen para el modelo.
+ */
+async function startEmailRevision(ctx: TurnContext, gate: SpendRequest, assetId: string, instructions: string) {
+  const [source] = await ctx.deps.db
+    .select()
+    .from(creativeAssets)
+    .where(and(eq(creativeAssets.id, assetId), eq(creativeAssets.brandId, ctx.brand.id), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  if (!source) return { status: "error", code: "INVALID_ASSET", message: "El asset no existe en la Library de la marca o no está listo." };
+  if (source.assetType !== "email") return { status: "error", code: "UNSUPPORTED", message: "Solo se revisan emails." };
+  const revision = { sourceAssetId: source.id, instructions };
+  return startGeneration(ctx, gate, [{ assetType: "email", operation: "email_concept", prompt: instructions, title: source.title ?? undefined, revision }]);
 }
 
 const TRANSLATABLE_TYPES = ["image", "video", "email", "blog"] as const;
@@ -541,6 +573,12 @@ export function createTools(ctx: TurnContext): ToolSet {
       inputSchema: z.object({ request: z.string().min(3).max(4_000), ...approvalField }),
       execute: async (input) =>
         startGeneration(ctx, spendRequest("generate_blog", input, "Escribir un artículo de blog"), [{ assetType: "blog", operation: "blog_article", prompt: input.request }]),
+    }),
+    revise_email: tool({
+      description:
+        "Revisa un email listo de la Library según las instrucciones del usuario y crea una versión nueva; el original se conserva. Aplica solo los cambios pedidos.",
+      inputSchema: z.object({ assetId: z.uuid(), instructions: z.string().trim().min(3).max(REVISION_PROMPT_MAX_CHARS), ...approvalField }),
+      execute: async (input) => startEmailRevision(ctx, spendRequest("revise_email", input, "Revisar un email"), input.assetId, input.instructions),
     }),
     translate_asset: tool({
       description:

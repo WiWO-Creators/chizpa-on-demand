@@ -365,6 +365,10 @@ export function LibraryView() {
         assetId={openAssetId}
         onClose={() => setParams({ asset: null })}
         onAction={act}
+        onReviseEmail={(asset, instructions) => {
+          chat.send(t("reviseRequest", { id: asset.id, instructions }));
+          setParams({ asset: null });
+        }}
       />
       <PublishDialog assets={publishing} onClose={() => setPublishing(null)} />
     </div>

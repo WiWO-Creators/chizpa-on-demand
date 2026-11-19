@@ -22,6 +22,8 @@ const URL_PATTERN =/https?:\/\/[^\s"'<>]+/;
 const ISO_DATE_PATTERN = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/;
 /** `Crea la tarea "Nombre" con cron "0 9 * * 1": prompt`. */
 const TASK_PATTERN = /\b(?:tarea|task)\s+"([^"]+)"\s+(?:con\s+|with\s+)?cron\s+"([^"]+)"\s*:\s*(.+)$/is;
+/** `Revisa el email <uuid>: instrucciones` (también en inglés y portugués). */
+const EMAIL_REVISION_PATTERN = /\b(?:revisa|revise)\s+(?:el\s+|the\s+|o\s+)?e-?mail\s+\(?([0-9a-f-]{36})\)?\s*:\s*(.+)$/is;
 
 /** Texto del último mensaje del usuario. */
 function lastUserText(prompt: Prompt): string {
@@ -42,6 +44,8 @@ export function fakeToolChoice(text: string): { toolName: string; input: Record<
   const assetIds = lower.match(UUID_PATTERN) ?? [];
   const task = TASK_PATTERN.exec(text);
   if (task) return { toolName: "create_scheduled_task", input: { name: task[1], cronExpression: task[2], prompt: task[3]!.trim() } };
+  const revision = EMAIL_REVISION_PATTERN.exec(text);
+  if (revision) return { toolName: "revise_email", input: { assetId: revision[1]!.toLowerCase(), instructions: revision[2]!.trim() } };
   const disconnect = /\b(?:desconecta|disconnect)\s+(?:mi\s+|my\s+)?(instagram|facebook|tiktok|linkedin|youtube|threads|pinterest|meta_ads|wordpress|shopify|custom|webhook)\b/.exec(lower);
   if (disconnect) return { toolName: "disconnect_account", input: { platform: disconnect[1] } };
   if (/\b(integraciones|integrations|conexiones)\b/.test(lower)) return { toolName: "get_integrations", input: {} };

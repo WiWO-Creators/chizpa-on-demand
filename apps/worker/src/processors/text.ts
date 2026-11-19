@@ -4,6 +4,7 @@ import {
   generateBlog,
   generateEmail,
   isTranslationLanguage,
+  reviseEmail,
   summarizeBrandDna,
   translateBlog,
   translateEmail,
@@ -47,21 +48,38 @@ function targetLanguage(language: string): TranslationLanguage {
 }
 
 /**
- * Traduce un email de la misma marca.
+ * Email de origen de la misma marca.
  * @param deps Dependencias.
- * @param job Job (marca).
- * @param translation Origen e idioma.
- * @param signal Cancelación.
- * @throws Error si el email de origen no existe.
+ * @param brandId Marca del job.
+ * @param assetId Asset del email.
+ * @throws Error si el email no existe en la marca.
  */
-async function translatedEmail(deps: WorkerDeps, job: TextJob, translation: Translation, signal?: AbortSignal) {
+async function sourceEmail(deps: WorkerDeps, brandId: string, assetId: string) {
   const [source] = await deps.db
     .select({ subject: emailAssets.subject, preheader: emailAssets.preheader, html: emailAssets.html })
     .from(emailAssets)
     .innerJoin(creativeAssets, eq(creativeAssets.id, emailAssets.assetId))
-    .where(and(eq(emailAssets.assetId, translation.sourceAssetId), eq(creativeAssets.brandId, job.brandId)));
+    .where(and(eq(emailAssets.assetId, assetId), eq(creativeAssets.brandId, brandId)));
   if (!source) throw new Error("El email de origen no está disponible.");
-  return translateEmail(deps.ai, source, targetLanguage(translation.language), signal);
+  return source;
+}
+
+/**
+ * Email del job: traducción, revisión o generación desde el pedido.
+ * @param deps Dependencias.
+ * @param job Job de email.
+ * @param signal Cancelación.
+ * @throws Error si el email de origen no existe o falla el proveedor.
+ */
+async function emailForJob(deps: WorkerDeps, job: TextJob, signal?: AbortSignal) {
+  if (job.translation) {
+    const source = await sourceEmail(deps, job.brandId, job.translation.sourceAssetId);
+    return translateEmail(deps.ai, source, targetLanguage(job.translation.language), signal);
+  }
+  const brand = await brandContext(deps, job.brandId);
+  if (!job.revision) return generateEmail(deps.ai, brand, job.request, signal);
+  const source = await sourceEmail(deps, job.brandId, job.revision.sourceAssetId);
+  return reviseEmail(deps.ai, brand, source, job.revision.instructions, signal);
 }
 
 /**
@@ -92,7 +110,7 @@ async function translatedBlog(deps: WorkerDeps, job: TextJob, translation: Trans
 export async function processText(deps: WorkerDeps, job: TextJob, signal?: AbortSignal): Promise<void> {
   await runGeneration(deps, job, async (asset) => {
     if (job.kind === "email") {
-      const email = job.translation ? await translatedEmail(deps, job, job.translation, signal) : await generateEmail(deps.ai, await brandContext(deps, job.brandId), job.request, signal);
+      const email = await emailForJob(deps, job, signal);
       await deps.db.transaction(async (tx) => {
         await tx.insert(emailAssets).values({ assetId: asset.id, ...email }).onConflictDoUpdate({ target: emailAssets.assetId, set: email });
         await tx.update(creativeAssets).set({ status: "ready", title: email.subject, mime: "text/html", error: null }).where(eq(creativeAssets.id, asset.id));
