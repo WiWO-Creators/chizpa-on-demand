@@ -58,6 +58,7 @@ cliente OpenAPI (`spec/openapi-client.json`). No replicamos las rutas de Holo
 | `GET /api/brands/{id}/assets?type=&favourite=&trash=&cursor=` | Listado |
 | `GET/PATCH/DELETE /api/assets/{assetId}` | Detalle, favorito, borrar (soft) |
 | `POST /api/assets/{assetId}/restore` | Restaurar de la papelera |
+| `POST/DELETE /api/assets/{assetId}/share` | Activa (o reutiliza) el enlace público `{ url }` / lo revoca. Solo assets `ready` fuera de la papelera. El detalle del asset trae `shareUrl`. |
 | `POST /api/assets/bulk` | `{ ids[], action: delete|restore|favourite|unfavourite }` |
 | `POST /api/brands/{id}/trash/empty` | Vaciar papelera |
 | `POST /api/assets/{assetId}/download` | URL firmada; para blog, `?format=md|html|docx` |

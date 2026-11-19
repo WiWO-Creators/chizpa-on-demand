@@ -186,6 +186,21 @@
       "loadError": "No pudimos cargar tu enlace de referido."
     }
   },
+  "share": {
+    "cta": "Crea el tuyo con Chizpa",
+    "sharedBy": "Compartido por {brand}",
+    "download": "Descargar",
+    "footer": "Hecho con Chizpa, tu equipo de marketing con IA.",
+    "notFoundTitle": "Este enlace ya no está disponible",
+    "notFoundBody": "Quien lo compartió pudo haberlo desactivado o eliminado el contenido.",
+    "type": {
+      "image": "Imagen",
+      "carousel": "Carrusel",
+      "video": "Video",
+      "email": "Email",
+      "blog": "Artículo"
+    }
+  },
   "notifications": {
     "label": "Notificaciones",
     "labelUnread": "Notificaciones, {count, plural, one {# sin leer} other {# sin leer}}",
@@ -484,6 +499,15 @@
         "body": "Lo que borres quedará aquí 30 días antes de eliminarse."
       },
       "cta": "Crear contenido"
+    },
+    "share": {
+      "create": "Compartir enlace",
+      "copy": "Copiar enlace",
+      "revoke": "Dejar de compartir",
+      "copied": "Enlace público copiado",
+      "copyError": "No pudimos copiar el enlace.",
+      "revoked": "El enlace ya no funciona",
+      "error": "No pudimos actualizar el enlace. Inténtalo de nuevo."
     },
     "viewer": {
       "loading": "Cargando…",

@@ -61,7 +61,7 @@ cuenta.
 
 | Tabla | Columnas clave |
 |---|---|
-| `creative_assets` | `brand_id`, `team_id`, `asset_type` (`image`, `carousel`, `video`, `email`, `blog`), `status` (`pending`, `processing`, `ready`, `failed`), `file_key`, `thumb_key`, `width`, `height`, `aspect_ratio`, `duration_ms`, `prompt`, `generation_method`, `generation_params jsonb`, `source_thread_id`, `job_id`, `is_favourite`, `is_library_visible`, `viewed_at`, `deleted_at` |
+| `creative_assets` | `brand_id`, `team_id`, `asset_type` (`image`, `carousel`, `video`, `email`, `blog`), `status` (`pending`, `processing`, `ready`, `failed`), `file_key`, `thumb_key`, `width`, `height`, `aspect_ratio`, `duration_ms`, `prompt`, `generation_method`, `generation_params jsonb`, `source_thread_id`, `job_id`, `is_favourite`, `is_library_visible`, `viewed_at`, `share_token` (único si no es null; enlace `/share/{token}`), `deleted_at` |
 | `carousel_slides` | `asset_id`, `position`, `image_asset_id` |
 | `email_assets` | `asset_id` (1:1), `subject`, `preheader`, `html_key`, `doc jsonb` (Tiptap) |
 | `blog_assets` | `asset_id` (1:1), `title`, `meta_title`, `meta_description`, `slug`, `body_md`, `cover_asset_id`, `live_url` |

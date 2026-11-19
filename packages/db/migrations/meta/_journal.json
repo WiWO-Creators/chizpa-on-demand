@@ -50,6 +50,13 @@
       "when": 1795065693790,
       "tag": "0006_encuestas_comentario",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795066803644,
+      "tag": "0007_compartir_assets",
+      "breakpoints": true
     }
   ]
 }

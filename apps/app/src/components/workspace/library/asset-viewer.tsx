@@ -16,6 +16,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { apiFetch } from "@/lib/api-client";
 import type { AssetDetail } from "@/lib/library";
 import type { AssetAction } from "./asset-card";
+import { ShareControl } from "./share-control";
 
 interface AssetViewerProps {
   assetId: string | null;
@@ -154,6 +155,7 @@ export function AssetViewer({ assetId, onClose, onAction }: AssetViewerProps) {
                           <Download size={14} aria-hidden />
                           {t("action.download")}
                         </Button>
+                        <ShareControl assetId={asset.id} shareUrl={asset.shareUrl} />
                       </>
                     ) : null}
                     <Button

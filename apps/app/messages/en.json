@@ -186,6 +186,21 @@
       "loadError": "We couldn't load your referral link."
     }
   },
+  "share": {
+    "cta": "Create yours with Chizpa",
+    "sharedBy": "Shared by {brand}",
+    "download": "Download",
+    "footer": "Made with Chizpa, your AI marketing team.",
+    "notFoundTitle": "This link is no longer available",
+    "notFoundBody": "Whoever shared it may have turned it off or deleted the content.",
+    "type": {
+      "image": "Image",
+      "carousel": "Carousel",
+      "video": "Video",
+      "email": "Email",
+      "blog": "Article"
+    }
+  },
   "notifications": {
     "label": "Notifications",
     "labelUnread": "Notifications, {count} unread",
@@ -484,6 +499,15 @@
         "body": "Deleted items stay here for 30 days before they're removed."
       },
       "cta": "Create content"
+    },
+    "share": {
+      "create": "Share link",
+      "copy": "Copy link",
+      "revoke": "Stop sharing",
+      "copied": "Public link copied",
+      "copyError": "We couldn't copy the link.",
+      "revoked": "The link no longer works",
+      "error": "We couldn't update the link. Try again."
     },
     "viewer": {
       "loading": "Loading…",

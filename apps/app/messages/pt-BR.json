@@ -186,6 +186,21 @@
       "loadError": "Não conseguimos carregar seu link de indicação."
     }
   },
+  "share": {
+    "cta": "Crie o seu com a Chizpa",
+    "sharedBy": "Compartilhado por {brand}",
+    "download": "Baixar",
+    "footer": "Feito com a Chizpa, sua equipe de marketing com IA.",
+    "notFoundTitle": "Este link não está mais disponível",
+    "notFoundBody": "Quem compartilhou pode ter desativado o link ou excluído o conteúdo.",
+    "type": {
+      "image": "Imagem",
+      "carousel": "Carrossel",
+      "video": "Vídeo",
+      "email": "Email",
+      "blog": "Artigo"
+    }
+  },
   "notifications": {
     "label": "Notificações",
     "labelUnread": "Notificações, {count, plural, one {# não lida} other {# não lidas}}",
@@ -484,6 +499,15 @@
         "body": "O que você excluir fica aqui por 30 dias antes de ser removido."
       },
       "cta": "Criar conteúdo"
+    },
+    "share": {
+      "create": "Compartilhar link",
+      "copy": "Copiar link",
+      "revoke": "Parar de compartilhar",
+      "copied": "Link público copiado",
+      "copyError": "Não conseguimos copiar o link.",
+      "revoked": "O link não funciona mais",
+      "error": "Não conseguimos atualizar o link. Tente novamente."
     },
     "viewer": {
       "loading": "Carregando…",

@@ -16,6 +16,7 @@ fecha: 2026-11-18
 
 - **Alcance por equipo** en un solo lugar: `requireBrandAccess(userId, brandId, permiso)` y `requireTeamRole(userId, teamId, rol)` en `packages/shared/auth`. Todo route handler y toda tool del agente pasan por ahí. Ninguna consulta de marca se arma sin `team_id`.
 - Holo depende de RLS de Supabase. Aquí la base no se expone al cliente, así que la autorización vive en el servidor, con tests de acceso cruzado entre equipos para cada recurso.
+- **Enlaces públicos** (`/share/{token}`): la única lectura sin sesión de contenido de marca. Token aleatorio de 144 bits (no derivable del id), revocable, y la vista expone solo marca, título, contenido y URL firmada, sin prompt ni ids internos. No se muestra si el asset está en la papelera o la marca fue borrada.
 - **Permisos por rol**: billing y borrado de equipo, solo `owner`; miembros e invitaciones, `owner` y `admin`; contenido, todos.
 - **Tools del agente**: además del rol, las acciones irreversibles (publicar, lanzar ads, gastar sobre el umbral) requieren `agent_action_requests` aprobado por un humano. El prompt orienta; la tool hace cumplir.
 

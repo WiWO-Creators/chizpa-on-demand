@@ -10,6 +10,7 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { requireBrandAccess, isUuid } from "./access";
 import { toAssetView, type AssetView } from "./assets";
 import { db } from "./db";
+import { shareUrl } from "./share";
 import { storage } from "./storage";
 
 const { creativeAssets, emailAssets, blogAssets, uploads } = schema;
@@ -18,6 +19,8 @@ type AssetRow = typeof creativeAssets.$inferSelect;
 export interface AssetDetail extends AssetView {
   email: { subject: string; preheader: string; html: string } | null;
   blog: { title: string; metaDescription: string | null; bodyMd: string } | null;
+  /** Enlace público activo, si el asset está compartido. */
+  shareUrl: string | null;
 }
 
 /**
@@ -45,6 +48,7 @@ export async function assetDetail(row: AssetRow): Promise<AssetDetail> {
     ...(await toAssetView(row)),
     email: email ? { subject: email.subject, preheader: email.preheader, html: email.html } : null,
     blog: blog ? { title: blog.title, metaDescription: blog.metaDescription, bodyMd: blog.bodyMd } : null,
+    shareUrl: row.shareToken ? shareUrl(row.shareToken) : null,
   };
 }
 

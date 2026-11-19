@@ -38,12 +38,15 @@ export const creativeAssets = pgTable(
     isFavourite: boolean("is_favourite").notNull().default(false),
     isLibraryVisible: boolean("is_library_visible").notNull().default(true),
     viewedAt: tstz("viewed_at"),
+    /** Token del enlace público `/share/{token}`; null = no compartido. */
+    shareToken: text("share_token"),
     deletedAt: tstz("deleted_at"),
     ...timestamps(),
   },
   (t) => [
     index("creative_assets_library_idx").on(t.brandId, t.deletedAt, t.assetType, t.createdAt.desc()),
     index("creative_assets_trash_idx").on(t.deletedAt).where(sql`${t.deletedAt} is not null`),
+    uniqueIndex("creative_assets_share_token_idx").on(t.shareToken).where(sql`${t.shareToken} is not null`),
   ],
 );
 
