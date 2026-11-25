@@ -12,7 +12,7 @@ Colas (`packages/jobs/src/index.ts`) con su concurrencia por proceso y reintento
 | `generate.image` | 8 | 2 (backoff exp. 5 s) | `jobId = asset-{id}` |
 | `generate.text` | 10 | 2 | |
 | `generate.video` | 3 | 1 | `lockDuration` 120 s |
-| `maintenance` | 1 | 1 | `release-stale` cada 5 min, `expire-grants` 15 min, `plan-credits` 07:00, `purge-trash` 03:30 |
+| `maintenance` | 1 | 1 | `release-stale` cada 5 min, `expire-grants` 15 min, `plan-credits` 07:00, `purge-trash` 03:30, `purge-observability` 03:40 |
 | `export.zip` | 2 | 2 | |
 | `brand.research` | 2 | 2 | |
 | `publishing.tick` | 2 | 1 | la siguiente pasada retoma lo pendiente |

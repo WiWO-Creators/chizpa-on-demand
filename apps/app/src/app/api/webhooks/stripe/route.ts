@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type Stripe from "stripe";
 import { claimEvent, handleStripeEvent, unclaimEvent } from "@/lib/billing/webhook";
 import { stripe } from "@/lib/billing/stripe";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { trackEvent } from "@/lib/observability";
 
 /**
  * Webhook de Stripe: verifica la firma, deduplica por ID de evento y procesa.
@@ -31,5 +33,21 @@ export async function POST(req: NextRequest) {
     await unclaimEvent(db, event.id);
     return NextResponse.json({ error: "Procesamiento fallido" }, { status: 500 });
   }
+  trackSubscriptionActivated(event);
   return NextResponse.json({ received: true });
+}
+
+/**
+ * Registra `subscription_activated` cuando un checkout de suscripción de la
+ * plataforma se completa. Los reintentos de Stripe no duplican: el evento ya
+ * quedó reclamado en `claimEvent`.
+ * @param event Evento de Stripe ya procesado.
+ */
+function trackSubscriptionActivated(event: Stripe.Event): void {
+  if (event.type !== "checkout.session.completed") return;
+  const session = event.data.object;
+  if (session.mode !== "subscription" || session.metadata?.app !== "platform") return;
+  const teamId = session.client_reference_id ?? session.metadata.teamId;
+  if (!teamId) return;
+  trackEvent("subscription_activated", { teamId, userId: session.metadata.userId });
 }

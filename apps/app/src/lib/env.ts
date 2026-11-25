@@ -43,6 +43,10 @@ const schema = z.object({
   SHOPIFY_CLIENT_ID: optional,
   SHOPIFY_CLIENT_SECRET: optional,
   SHOPIFY_SCOPES: optional,
+  /** Observabilidad propia: ver `docs/plataforma/17-observabilidad.md`. */
+  OBSERVABILITY_ENABLED: z.enum(["true", "false"]).default("true"),
+  OBSERVABILITY_ALERT_WEBHOOK_URL: z.union([z.string().url(), z.literal("")]).optional(),
+  OBSERVABILITY_CLIENT_RATE_PER_MINUTE: z.string().regex(/^[1-9]\d*$/, "Debe ser un entero positivo").default("10"),
 });
 
 export type Env = z.infer<typeof schema>;

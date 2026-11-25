@@ -9,6 +9,7 @@ import {
   subscriptionCheckoutSchema,
   topupCheckoutSchema,
 } from "@/lib/billing/checkout";
+import { trackEvent } from "@/lib/observability";
 
 /**
  * Acciones de cobro (solo el dueño del equipo):
@@ -21,8 +22,12 @@ export const POST = authed<{ teamId: string; action: string }>(async ({ req, par
   await requireTeamRole(session.user.id, params.teamId, ["owner"]);
   const { email } = session.user;
   switch (params.action) {
-    case "checkout":
-      return { url: await createSubscriptionCheckout(params.teamId, email, await parseBody(req, subscriptionCheckoutSchema)) };
+    case "checkout": {
+      const input = await parseBody(req, subscriptionCheckoutSchema);
+      const url = await createSubscriptionCheckout(params.teamId, email, input, session.user.id);
+      trackEvent("checkout_started", { userId: session.user.id, teamId: params.teamId }, { plan: input.plan, cadence: input.cadence });
+      return { url };
+    }
     case "topup": {
       const input = await parseBody(req, topupCheckoutSchema);
       const t = await getTranslations("billing");

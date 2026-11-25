@@ -5,5 +5,6 @@ export * from "./auth";
 export * from "./billing";
 export * from "./brands";
 export * from "./credits";
+export * from "./observability";
 export * from "./publishing";
 export * from "./site";

@@ -12,6 +12,7 @@ import { db } from "./db";
 import { actionEmailHtml, sendEmail } from "./email";
 import { env } from "./env";
 import { attachImpersonationSession, IMPERSONATION_SECONDS, pendingImpersonation } from "./impersonation";
+import { trackEvent } from "./observability";
 import { teamQuotas } from "./quotas";
 import { REFERRAL_COOKIE } from "./referral-code";
 import { ensureTeam } from "./teams";
@@ -90,6 +91,13 @@ export const auth = betterAuth({
   // Solo en producción: en local las pruebas e2e registran usuarios en ráfaga.
   rateLimit: { enabled: process.env.NODE_ENV === "production", window: 60, max: 30 },
   databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          trackEvent("signup", { userId: user.id });
+        },
+      },
+    },
     // El equipo personal se crea al abrir la primera sesión: los hooks `after`
     // de usuario corren después de crear la sesión del registro.
     session: {

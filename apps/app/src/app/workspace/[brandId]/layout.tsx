@@ -1,8 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AppError } from "@chizpa/shared";
 import { WorkspaceShell } from "@/components/workspace/shell";
 import { getUiState, listTeams, mergeUiState } from "@/lib/account";
 import { requireBrandAccess } from "@/lib/access";
+import { shouldRedirectToNoSubscription } from "@/lib/billing/access-state";
+import { teamAccessState } from "@/lib/billing/queries";
 import { listBrands } from "@/lib/brands";
 import { teamCredits } from "@/lib/credits";
 import { requirePageSession } from "@/lib/session";
@@ -26,6 +28,9 @@ export default async function WorkspaceLayout({
     throw error;
   });
   const { brand, role } = access;
+  const teamAccess = await teamAccessState(brand.teamId);
+  const actor = { isStaff: isStaffSession(session), impersonating: Boolean(session.session.impersonatedBy) };
+  if (shouldRedirectToNoSubscription(teamAccess, actor)) redirect(`/no-subscription?team=${brand.teamId}`);
   const [brands, credits, uiState, teams] = await Promise.all([
     listBrands(brand.teamId),
     teamCredits(brand.teamId),

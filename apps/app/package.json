@@ -17,6 +17,7 @@
     "@chizpa/credits": "*",
     "@chizpa/db": "^0.1.0",
     "@chizpa/integrations": "*",
+    "@chizpa/observability": "*",
     "@chizpa/publishing": "*",
     "@chizpa/shared": "*",
     "@chizpa/storage": "^0.1.0",

@@ -1677,6 +1677,68 @@
     "deniedToast": "You cancelled the connection.",
     "failedToast": "We couldn't connect the account. Try again."
   },
+  "statusPages": {
+    "home": "Go home",
+    "notFound": {
+      "kicker": "Error 404",
+      "title": "Nothing here",
+      "body": "Chizpita looked everywhere and this page doesn't exist. The link may have changed.",
+      "alt": "Chizpita, a white clay dog with sunglasses, pointing the other way"
+    },
+    "error": {
+      "kicker": "Something broke",
+      "title": "One sec, something broke",
+      "body": "Chizpita already told the team. Take a breath and try again.",
+      "retry": "Try again",
+      "reference": "Reference code",
+      "alt": "Chizpita meditating, seated with eyes closed"
+    }
+  },
+  "noSubscription": {
+    "meta": "Inactive plan",
+    "kicker": "Inactive plan",
+    "states": {
+      "none": { "title": "You don't have a plan yet", "body": "Pick one and Chizpita gets to work." },
+      "canceled": { "title": "Your plan ended", "body": "Your content is still saved. Reactivate the plan to create again." },
+      "paused": { "title": "Your plan is paused", "body": "Your credits don't expire meanwhile. Resume whenever you want." },
+      "past_due": { "title": "We couldn't charge your plan", "body": "More than 3 days went by without payment, so it's now read-only. Update your payment method." }
+    },
+    "endedOn": "Ended on {date}.",
+    "graceEndedOn": "Full access ended on {date}.",
+    "ownerOnly": "Only the team owner can reactivate the plan. Let them know.",
+    "cta": {
+      "reactivate": "Reactivate",
+      "resume": "Resume plan",
+      "payment": "Update payment",
+      "plans": "See plans",
+      "changePlan": "Change plan",
+      "help": "Help center"
+    },
+    "alt": "Chizpita leaning back, waiting calmly"
+  },
+  "accountError": {
+    "meta": "Account problem",
+    "kicker": "Your account",
+    "states": {
+      "unverified": { "title": "Confirm your email", "body": "We sent you a link when you signed up. Open it and you're in. Didn't get it? We'll resend it." },
+      "link_expired": { "title": "That link no longer works", "body": "Confirmation links expire. Get a new one and use it right away." },
+      "suspended": { "title": "Your account is suspended", "body": "We can't open it for now. Write to us and we'll take a look." },
+      "no_access": { "title": "You don't have access to this", "body": "Your user isn't part of this team. Ask whoever manages it for an invite, or sign in with another account." },
+      "generic": { "title": "There's a problem with your account", "body": "We couldn't open it. Try signing in again or write to us." }
+    },
+    "resend": {
+      "label": "Your email",
+      "cta": "Resend link",
+      "sent": "Done. Check your inbox and spam folder.",
+      "error": "We couldn't send it. Try again in a minute."
+    },
+    "cta": {
+      "login": "Sign in",
+      "help": "Help center",
+      "support": "Contact support"
+    },
+    "alt": "Chizpita with a laptop, checking your account"
+  },
   "errors": {
     "ACCOUNT_REQUIRED": "Connect the account or blog before scheduling.",
     "SCHEDULE_IN_PAST": "That time has passed. Pick one in the future.",

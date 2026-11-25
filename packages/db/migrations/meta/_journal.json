@@ -99,6 +99,13 @@
       "when": 1795455680312,
       "tag": "0013_webhook_eventos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795640129805,
+      "tag": "0014_observabilidad",
+      "breakpoints": true
     }
   ]
 }

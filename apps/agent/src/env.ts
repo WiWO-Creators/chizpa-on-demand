@@ -20,6 +20,9 @@ const schema = z.object({
   /** Turnos por minuto que puede iniciar un equipo entero. */
   AGENT_MESSAGES_PER_MINUTE_TEAM: z.coerce.number().int().positive().default(60),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  /** Observabilidad propia: ver `docs/plataforma/17-observabilidad.md`. */
+  OBSERVABILITY_ENABLED: z.enum(["true", "false"]).default("true"),
+  OBSERVABILITY_ALERT_WEBHOOK_URL: z.union([z.url(), z.literal("")]).optional(),
 });
 export type AgentEnv = z.infer<typeof schema>;
 

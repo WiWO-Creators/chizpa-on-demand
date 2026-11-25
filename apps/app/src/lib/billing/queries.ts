@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, lt, or, isNull } from "drizzle-orm";
 import { billingPolicy, fromHundredths } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { db } from "../db";
+import { type AccessState, evaluateAccess } from "./access-state";
 
 const { creditBalances, creditGrants, creditReservations, creditTransactions, invoices, planPrices, plans, subscriptions, topupProducts } =
   schema;
@@ -97,6 +98,31 @@ export async function subscriptionOverview(teamId: string) {
     },
     invoices: recent,
   };
+}
+
+/**
+ * Nivel de acceso del equipo según su suscripción.
+ * @param teamId Equipo.
+ * @returns Acceso completo o de solo lectura, con el estado y la fecha relevante.
+ */
+export async function teamAccessState(teamId: string): Promise<AccessState> {
+  const [row] = await db
+    .select({
+      status: subscriptions.status,
+      currentPeriodStart: subscriptions.currentPeriodStart,
+      currentPeriodEnd: subscriptions.currentPeriodEnd,
+      cancelAt: subscriptions.cancelAt,
+      updatedAt: subscriptions.updatedAt,
+    })
+    .from(subscriptions)
+    .where(eq(subscriptions.teamId, teamId));
+  if (!row) return evaluateAccess(null);
+  return evaluateAccess({
+    status: row.status,
+    currentPeriodEnd: row.currentPeriodEnd,
+    cancelAt: row.cancelAt,
+    pastDueSince: row.currentPeriodStart ?? row.updatedAt,
+  });
 }
 
 /**

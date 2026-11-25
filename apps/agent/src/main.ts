@@ -7,6 +7,7 @@ import { toHundredths } from "@chizpa/credits";
 import { createDb } from "@chizpa/db";
 import { adLibraryFromEnv, socialProviderFromEnv } from "@chizpa/integrations";
 import { createQueues, redisConnection } from "@chizpa/jobs";
+import { configFromEnv, createObservability, installProcessErrorHandlers, setObservability } from "@chizpa/observability";
 import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
 import { loadEnv } from "./env";
@@ -17,6 +18,9 @@ import { buildServer } from "./server";
 async function main(): Promise<void> {
   const env = loadEnv();
   const db = createDb(env.DATABASE_URL);
+  const observability = createObservability({ db, config: configFromEnv("agent") });
+  setObservability(observability);
+  installProcessErrorHandlers(observability.captureError);
   const redis = redisConnection(env.REDIS_URL);
   const subscriber = redisConnection(env.REDIS_URL);
   const hub = new EventHub();

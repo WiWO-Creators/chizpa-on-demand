@@ -1683,6 +1683,68 @@
     "deniedToast": "Cancelaste la conexión.",
     "failedToast": "No pudimos conectar la cuenta. Intenta de nuevo."
   },
+  "statusPages": {
+    "home": "Ir al inicio",
+    "notFound": {
+      "kicker": "Error 404",
+      "title": "Aquí no hay nada",
+      "body": "Chizpita buscó por todos lados y esta página no existe. Puede que el enlace haya cambiado.",
+      "alt": "Chizpita, un perro de arcilla blanco con lentes de sol, señalando hacia otro lado"
+    },
+    "error": {
+      "kicker": "Algo falló",
+      "title": "Un segundo, algo se rompió",
+      "body": "Chizpita ya avisó al equipo. Respira y vuelve a intentarlo.",
+      "retry": "Reintentar",
+      "reference": "Código de referencia",
+      "alt": "Chizpita meditando sentado con los ojos cerrados"
+    }
+  },
+  "noSubscription": {
+    "meta": "Plan inactivo",
+    "kicker": "Plan inactivo",
+    "states": {
+      "none": { "title": "Aún no tienes un plan", "body": "Elige uno y Chizpita se pone a trabajar." },
+      "canceled": { "title": "Tu plan terminó", "body": "Tu contenido sigue guardado. Reactiva el plan para volver a crear." },
+      "paused": { "title": "Tu plan está en pausa", "body": "Tus créditos no vencen mientras tanto. Reanúdalo cuando quieras." },
+      "past_due": { "title": "No pudimos cobrar tu plan", "body": "Pasaron más de 3 días sin pago, así que quedó en solo lectura. Actualiza tu método de pago." }
+    },
+    "endedOn": "Terminó el {date}.",
+    "graceEndedOn": "El acceso completo terminó el {date}.",
+    "ownerOnly": "Solo el dueño del equipo puede reactivar el plan. Avísale para que lo haga.",
+    "cta": {
+      "reactivate": "Reactivar",
+      "resume": "Reanudar plan",
+      "payment": "Actualizar pago",
+      "plans": "Ver planes",
+      "changePlan": "Cambiar de plan",
+      "help": "Centro de ayuda"
+    },
+    "alt": "Chizpita recostado, esperando con calma"
+  },
+  "accountError": {
+    "meta": "Problema con tu cuenta",
+    "kicker": "Tu cuenta",
+    "states": {
+      "unverified": { "title": "Falta confirmar tu email", "body": "Te mandamos un enlace al registrarte. Ábrelo y listo. ¿No te llegó? Te lo reenviamos." },
+      "link_expired": { "title": "Ese enlace ya no sirve", "body": "Los enlaces de confirmación vencen. Pide uno nuevo y úsalo al tiro." },
+      "suspended": { "title": "Tu cuenta está suspendida", "body": "Por ahora no podemos abrirla. Escríbenos y lo revisamos." },
+      "no_access": { "title": "No tienes acceso a esto", "body": "Tu usuario no pertenece a este equipo. Pide una invitación a quien lo administra o entra con otra cuenta." },
+      "generic": { "title": "Hay un problema con tu cuenta", "body": "No pudimos abrirla. Intenta entrar de nuevo o escríbenos." }
+    },
+    "resend": {
+      "label": "Tu email",
+      "cta": "Reenviar enlace",
+      "sent": "Listo. Revisa tu bandeja de entrada y el spam.",
+      "error": "No pudimos enviarlo. Intenta de nuevo en un minuto."
+    },
+    "cta": {
+      "login": "Iniciar sesión",
+      "help": "Centro de ayuda",
+      "support": "Escribir a soporte"
+    },
+    "alt": "Chizpita con un computador, revisando tu cuenta"
+  },
   "errors": {
     "ACCOUNT_REQUIRED": "Conecta la cuenta o el blog antes de programar.",
     "SCHEDULE_IN_PAST": "La fecha ya pasó. Elige una en el futuro.",

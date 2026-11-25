@@ -5,6 +5,7 @@
  */
 import { schema } from "@chizpa/db";
 import { QUEUES, QUEUE_CONCURRENCY, type Queues, type SchedulerJob } from "@chizpa/jobs";
+import { captureError, describeJobFailure } from "@chizpa/observability";
 import { claimDueTasks, failStuckRuns, finishTaskRun, type ScheduledTaskRow, startTaskRun } from "@chizpa/publishing";
 import { appendItem } from "@chizpa/threads";
 import { Worker } from "bullmq";
@@ -98,7 +99,7 @@ export async function startScheduler(deps: AgentDeps, queues: Queues, connection
     { pattern: SEO_AUTOMATIONS_PATTERN },
     { name: "seo-automations", data: { task: "seo-automations" } },
   );
-  return new Worker<SchedulerJob>(
+  const worker = new Worker<SchedulerJob>(
     QUEUES.scheduler,
     async (job) => {
       if (job.data.task === "seo-automations") {
@@ -111,4 +112,10 @@ export async function startScheduler(deps: AgentDeps, queues: Queues, connection
     },
     { connection, concurrency: QUEUE_CONCURRENCY[QUEUES.scheduler] },
   );
+  worker.on("failed", (job, error) => {
+    const { final, context } = describeJobFailure(worker.name, job, error);
+    if (final) void captureError(error, context);
+  });
+  worker.on("error", (error) => void captureError(error, { queue: worker.name, kind: "worker-error" }));
+  return worker;
 }

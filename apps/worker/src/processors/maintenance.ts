@@ -1,10 +1,11 @@
 /**
- * Tareas periódicas: reservas vencidas, grants vencidos, créditos de plan y
- * purga de la papelera de la Library.
+ * Tareas periódicas: reservas vencidas, grants vencidos, créditos de plan,
+ * purga de la papelera de la Library y retención de errores y eventos de producto.
  */
 import { expire, grantDuePlanCredits, releaseStale } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import type { MaintenanceJob } from "@chizpa/jobs";
+import { purgeOldObservability, retentionDaysFromEnv } from "@chizpa/observability";
 import { TRASH_RETENTION_DAYS } from "@chizpa/shared";
 import { and, inArray, isNotNull, lt } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
@@ -15,6 +16,7 @@ export const MAINTENANCE_SCHEDULE: Record<MaintenanceJob["task"], string> = {
   "expire-grants": "0 */15 * * * *",
   "plan-credits": "0 7 * * * *",
   "purge-trash": "0 30 3 * * *",
+  "purge-observability": "0 40 3 * * *",
 };
 
 const PURGE_BATCH = 500;
@@ -61,5 +63,9 @@ export async function processMaintenance(deps: WorkerDeps, job: MaintenanceJob):
       return grantDuePlanCredits(deps.db, now);
     case "purge-trash":
       return purgeTrash(deps, now);
+    case "purge-observability": {
+      const { errors, events } = await purgeOldObservability(deps.db, retentionDaysFromEnv(), now);
+      return errors + events;
+    }
   }
 }

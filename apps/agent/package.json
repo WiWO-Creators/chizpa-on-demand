@@ -16,6 +16,7 @@
     "@chizpa/db": "*",
     "@chizpa/integrations": "*",
     "@chizpa/jobs": "*",
+    "@chizpa/observability": "*",
     "@chizpa/publishing": "*",
     "@chizpa/scrape": "*",
     "@chizpa/shared": "*",

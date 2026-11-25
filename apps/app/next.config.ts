@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     "@chizpa/credits",
     "@chizpa/brand",
     "@chizpa/integrations",
+    "@chizpa/observability",
     "@chizpa/publishing",
     "@chizpa/scrape",
   ],

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { StaffPanel } from "@/components/staff/staff-panel";
+import { StaffTabs } from "@/components/staff/staff-tabs";
 import { requirePageSession } from "@/lib/session";
 import { isStaffSession } from "@/lib/staff";
 
@@ -29,7 +29,7 @@ export default async function StaffPage() {
           <h1 className="font-display text-4xl font-bold">{t("title")}</h1>
           <p className="mt-2 text-muted-foreground">{t("subtitle")}</p>
         </header>
-        <StaffPanel />
+        <StaffTabs />
       </main>
     </div>
   );

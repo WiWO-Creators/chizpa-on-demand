@@ -47,6 +47,7 @@ const appUrl = (path: string) => new URL(path, env().APP_URL).toString();
  * @param teamId Equipo que paga.
  * @param email Email del pagador.
  * @param input Plan y cadencia.
+ * @param userId Quien inicia el pago; viaja en los metadatos para atribuir el evento de activación.
  * @returns URL de Stripe Checkout.
  * @throws AppError NOT_FOUND si el plan no tiene precio activo en Stripe.
  * @throws AppError CONFLICT si el equipo ya tiene una suscripción vigente.
@@ -55,6 +56,7 @@ export async function createSubscriptionCheckout(
   teamId: string,
   email: string,
   input: z.infer<typeof subscriptionCheckoutSchema>,
+  userId?: string,
 ): Promise<string> {
   const [price] = await db
     .select({ stripePriceId: planPrices.stripePriceId })
@@ -75,7 +77,7 @@ export async function createSubscriptionCheckout(
     allow_promotion_codes: true,
     automatic_tax: { enabled: true },
     customer_update: { address: "auto", name: "auto" },
-    metadata: { app: STRIPE_APP, teamId, kind: "subscription" },
+    metadata: { app: STRIPE_APP, teamId, kind: "subscription", ...(userId ? { userId } : {}) },
     subscription_data: { metadata: { app: STRIPE_APP, teamId } },
     success_url: appUrl("/billing/success?session_id={CHECKOUT_SESSION_ID}"),
     cancel_url: appUrl("/billing/upgrade"),

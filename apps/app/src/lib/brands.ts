@@ -4,6 +4,7 @@ import { AppError, isValidTimezone, type CreateBrandInput, type UpdateBrandInput
 import { schema } from "@chizpa/db";
 import type { Brand } from "./access";
 import { db } from "./db";
+import { trackEvent } from "./observability";
 import { assertQuota, teamQuotas } from "./quotas";
 
 const { brandDna, brands } = schema;
@@ -34,7 +35,7 @@ export async function listBrands(teamId: string): Promise<Brand[]> {
  * @throws AppError QUOTA_EXCEEDED si el plan no permite más marcas.
  */
 export async function createBrand(teamId: string, userId: string, input: CreateBrandInput, timezone: string): Promise<Brand> {
-  return db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`brands:${teamId}`}))`);
     const quotas = await teamQuotas(teamId);
     assertQuota(quotas.brands, "brands");
@@ -54,6 +55,8 @@ export async function createBrand(teamId: string, userId: string, input: CreateB
     await tx.insert(brandDna).values({ brandId: brand.id });
     return brand;
   });
+  trackEvent("brand_created", { userId, teamId, brandId: created.id });
+  return created;
 }
 
 /**

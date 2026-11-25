@@ -1,5 +1,6 @@
 /** Construye la app Fastify del agente (separada de `main` para probarla). */
 import cors from "@fastify/cors";
+import { captureError } from "@chizpa/observability";
 import { AppError } from "@chizpa/shared";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
@@ -29,6 +30,7 @@ export async function buildServer(deps: Omit<AgentDeps, "log">, options: ServerO
     const status = (error as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ error: { code: "VALIDATION", message: (error as Error).message } });
     request.log.error({ err: error }, "error no controlado");
+    void captureError(error, { route: request.routeOptions.url, method: request.method });
     return reply.code(500).send({ error: { code: "INTERNAL", message: "Error interno." } });
   });
 

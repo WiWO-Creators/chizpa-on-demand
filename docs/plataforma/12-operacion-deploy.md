@@ -54,8 +54,7 @@ fecha: 2026-11-18
 
 ## Observabilidad
 
-- **Sentry** en las cuatro apps (errores + performance), con `release` = SHA del commit.
-- **PostHog**: eventos de producto, feature flags y experimentos (`generation_credits_multiplier`, `mobile_gate`), y grabación de sesión con máscaras.
+- **Observabilidad propia** (sin Sentry ni PostHog, sin servicios de terceros): errores agrupados por huella en `error_events`, eventos de producto en `product_events` y feature flags en `feature_flags`, todo en el mismo Postgres. Cada error lleva `release` = SHA del commit. Se consulta desde `/staff` (pestañas Errores y Producto) y avisa por un webhook opcional. Detalle, variables y retención en [17-observabilidad.md](17-observabilidad.md).
 - **Logs**: pino en JSON, rotados con `pm2-logrotate`. En Vercel, sus logs nativos.
 - **Health**: `/healthz` en agent y worker (Redis, base, ffmpeg) con un monitor externo cada minuto.
 - **Alertas**: tasa de fallo de colas, espera p95 de `generate.*`, cola de `publish` atrasada más de 5 min, reconciliación de créditos descuadrada y webhooks de Stripe con error.

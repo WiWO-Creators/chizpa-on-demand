@@ -120,7 +120,7 @@ export interface VideoUgcJob {
 
 export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob | VideoCaptionsJob;
 
-export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" };
+export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" | "purge-observability" };
 
 /** ZIP de assets de la Library; el id del job es el del export. */
 export interface ExportJob {

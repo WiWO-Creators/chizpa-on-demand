@@ -19,6 +19,14 @@ import {
   type TextJob,
   type VideoJob,
 } from "@chizpa/jobs";
+import {
+  configFromEnv,
+  createObservability,
+  describeJobFailure,
+  installProcessErrorHandlers,
+  type Observability,
+  setObservability,
+} from "@chizpa/observability";
 import { createSafeFetcher } from "@chizpa/scrape";
 import { createStorage } from "@chizpa/storage";
 import { type Job, UnrecoverableError, Worker } from "bullmq";
@@ -61,12 +69,30 @@ function withFailure<T extends GenerationJob>(
   };
 }
 
+/**
+ * Envía a observabilidad los jobs que agotaron sus intentos y los errores del
+ * worker. Solo lleva contexto de cola/job (id, nombre, intentos), nunca el payload.
+ * @param worker Worker de BullMQ.
+ * @param capture Función de captura de errores.
+ */
+function reportWorkerFailures(worker: Worker, capture: Observability["captureError"]): void {
+  worker.on("failed", (job, error) => {
+    const { final, context } = describeJobFailure(worker.name, job, error);
+    if (final) void capture(error, context);
+  });
+  worker.on("error", (error) => void capture(error, { queue: worker.name, kind: "worker-error" }));
+}
+
 async function main(): Promise<void> {
   const env = loadEnv();
   const log = pino({ level: env.LOG_LEVEL });
   const connection = redisConnection(env.REDIS_URL);
+  const db = createDb(env.DATABASE_URL);
+  const observability = createObservability({ db, config: configFromEnv("worker"), logger: log });
+  setObservability(observability);
+  installProcessErrorHandlers(observability.captureError);
   const deps: WorkerDeps = {
-    db: createDb(env.DATABASE_URL),
+    db,
     publisher: redisConnection(env.REDIS_URL),
     storage: createStorage({
       endpoint: env.S3_ENDPOINT,
@@ -144,6 +170,7 @@ async function main(): Promise<void> {
       concurrency: QUEUE_CONCURRENCY[QUEUES.ads],
     }),
   ];
+  for (const worker of workers) reportWorkerFailures(worker, observability.captureError);
 
   const queues = createQueues(connection);
   for (const [task, pattern] of Object.entries(MAINTENANCE_SCHEDULE)) {
