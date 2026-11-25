@@ -272,3 +272,13 @@ export const adInsightsDaily = pgTable(
   },
   (t) => [uniqueIndex("ad_insights_daily_unique").on(t.adAccountId, t.day, t.campaignExternalId)],
 );
+
+/**
+ * Eventos de webhook de Zernio ya procesados. La clave es el ID del evento
+ * (`id` del cuerpo / `X-Zernio-Event-Id`), idéntico en cada reintento: repetirlo es un no-op.
+ */
+export const webhookEvents = pgTable("webhook_events", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  processedAt: tstz("processed_at").notNull().defaultNow(),
+});

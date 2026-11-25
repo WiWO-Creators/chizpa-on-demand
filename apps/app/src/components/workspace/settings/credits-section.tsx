@@ -51,7 +51,7 @@ export function CreditsSection() {
 
   return (
     <div className="grid gap-8">
-      <PlanCard data={subscription.data} teamId={team.id} canManage={team.role === "owner" || team.role === "admin"} />
+      <PlanCard data={subscription.data} teamId={team.id} canManage={team.role === "owner"} />
       {first && <BalanceTiles available={first.available} reserved={first.reserved} />}
       {first && <GrantList grants={first.grants} />}
       <History

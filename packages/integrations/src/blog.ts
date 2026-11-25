@@ -1,3 +1,4 @@
+import { createPublicFetch } from "@chizpa/scrape/safe-fetch";
 import { Marked } from "marked";
 import { hmacHex } from "./crypto";
 import { assertPublicUrl } from "./safe-url";
@@ -51,11 +52,36 @@ const WPCOM_API_URL = "https://public-api.wordpress.com/wp/v2/sites";
 /** Blogs de Shopify que se listan para elegir destino. */
 const SHOPIFY_BLOGS_LIMIT = 50;
 
-/** Markdown a HTML sin dejar pasar HTML crudo del texto generado. */
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Esquemas permitidos en enlaces e imágenes; sin esquema es una ruta relativa. */
+const SAFE_URL_SCHEMES = new Set(["http", "https", "mailto"]);
+
+/**
+ * Indica si un `href`/`src` del Markdown es seguro de publicar: http(s),
+ * mailto o una ruta relativa (nunca `javascript:`, `data:`, `vbscript:`…).
+ * @param href Destino tal como lo escribió el texto.
+ */
+export function isSafeHref(href: string): boolean {
+  // Los navegadores ignoran espacios y controles dentro del esquema («java\tscript:»).
+  // eslint-disable-next-line no-control-regex
+  const compact = href.replace(/[\u0000- \u007f-\u009f]/g, "");
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(compact)?.[1];
+  return !scheme || SAFE_URL_SCHEMES.has(scheme.toLowerCase());
+}
+
+/** Markdown a HTML sin dejar pasar HTML crudo ni URLs peligrosas del texto generado. */
 const markdown = new Marked({
   gfm: true,
   renderer: {
-    html: ({ text }) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+    html: ({ text }) => escapeHtml(text),
+    // `false` = render por defecto de marked; si el destino no es seguro queda solo el texto.
+    link(token) {
+      return isSafeHref(token.href) ? false : this.parser.parseInline(token.tokens);
+    },
+    image(token) {
+      return isSafeHref(token.href) ? false : escapeHtml(token.text);
+    },
   },
 });
 
@@ -67,12 +93,23 @@ export function markdownToHtml(bodyMd: string): string {
   return markdown.parse(bodyMd, { async: false });
 }
 
+let publicFetch: typeof fetch | undefined;
+
+/**
+ * `fetch` compartido que solo conecta a IPs públicas, validadas al conectar
+ * (cubre el DNS rebinding entre `checkUrl` y la petición).
+ */
+function pinnedFetch(): typeof fetch {
+  publicFetch ??= createPublicFetch();
+  return publicFetch;
+}
+
 /**
  * Cliente HTTP con timeout, sin seguir redirecciones y con validación de URL.
  * @param options Opciones del cliente.
  */
 function httpClient(options: BlogClientOptions) {
-  const doFetch = options.fetch ?? fetch;
+  const doFetch = options.fetch ?? pinnedFetch();
   const check = options.checkUrl ?? assertPublicUrl;
   return async (url: string, init: RequestInit): Promise<Response> => {
     await check(url);

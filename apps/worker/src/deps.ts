@@ -2,7 +2,7 @@
 import type { AiConfig } from "@chizpa/ai";
 import { balanceOf, fromHundredths } from "@chizpa/credits";
 import type { Database } from "@chizpa/db";
-import type { AdLibraryProvider, AdsProvider, BlogArticle, BlogDestination, BlogPublishResult, SocialProvider } from "@chizpa/integrations";
+import type { AdLibraryProvider, AdsProvider, BlogArticle, BlogDestination, BlogPublishResult, EncryptionKeys, SocialProvider } from "@chizpa/integrations";
 import { creditsChannel, progressChannel, type ProgressMessage } from "@chizpa/jobs";
 import type { SafeFetcher } from "@chizpa/scrape";
 import type { AssetSnapshot } from "@chizpa/shared";
@@ -32,7 +32,7 @@ export interface WorkerDeps {
 
 export interface BlogPublisher {
   /** Clave para descifrar las credenciales; sin ella no se publica en blogs. */
-  credentialsKey: string | null;
+  credentialsKey: EncryptionKeys | null;
   publish(destination: BlogDestination, article: BlogArticle): Promise<BlogPublishResult>;
 }
 

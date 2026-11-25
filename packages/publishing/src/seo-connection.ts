@@ -3,7 +3,7 @@
  * guarda (configuración pública + secreto cifrado) y el destino que usa el
  * worker para publicar.
  */
-import { type BlogDestination, decryptSecret, encryptSecret, type SiteGrant } from "@chizpa/integrations";
+import { type BlogDestination, decryptSecret, encryptSecret, type EncryptionKeys, type SiteGrant } from "@chizpa/integrations";
 import type { SeoConnectionInput, SeoProvider } from "@chizpa/shared";
 import { randomBytes } from "node:crypto";
 import type { SeoConnectionRow } from "./seo-articles";
@@ -43,7 +43,7 @@ const randomToken = (bytes: number) => randomBytes(bytes).toString("base64url");
  */
 export function sealSeoConnection(
   input: SeoConnectionInput,
-  key: string,
+  key: EncryptionKeys,
   existing: SeoConnectionRow | null,
 ): { sealed: SealedSeoConnection; webhookSecret: string | null } {
   const base = { provider: input.provider, canAutoPublish: true };
@@ -77,7 +77,7 @@ export function sealSeoConnection(
  * @param key Clave de cifrado (`CREDENTIALS_ENCRYPTION_KEY`).
  * @param blogId Blog de Shopify, si ya se conoce.
  */
-export function sealSeoOAuthConnection(grant: SiteGrant, key: string, blogId: string | null = null): SealedSeoConnection {
+export function sealSeoOAuthConnection(grant: SiteGrant, key: EncryptionKeys, blogId: string | null = null): SealedSeoConnection {
   const secretEnc = encryptSecret(grant.accessToken, key);
   if (grant.platform === "wordpress") {
     return { provider: "wordpress", config: { mode: "oauth", siteUrl: grant.siteUrl, siteId: grant.siteId }, secretEnc, canAutoPublish: true };
@@ -106,7 +106,7 @@ function configText(row: SeoConnectionRow, field: string): string {
  * Secreto descifrado de la conexión.
  * @throws Error si no hay secreto o no se puede descifrar.
  */
-function openSecret(row: SeoConnectionRow, key: string): string {
+function openSecret(row: SeoConnectionRow, key: EncryptionKeys): string {
   if (!row.secretEnc) throw new Error("La conexión del blog no tiene credenciales.");
   return decryptSecret(row.secretEnc, key);
 }
@@ -117,7 +117,7 @@ function openSecret(row: SeoConnectionRow, key: string): string {
  * @param key Clave de cifrado.
  * @throws Error si la conexión está incompleta o el secreto no descifra.
  */
-export function seoDestination(row: SeoConnectionRow, key: string): BlogDestination {
+export function seoDestination(row: SeoConnectionRow, key: EncryptionKeys): BlogDestination {
   switch (row.provider) {
     case "wordpress":
       if (isOAuthConnection(row)) {

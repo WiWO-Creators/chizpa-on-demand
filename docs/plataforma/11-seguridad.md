@@ -9,7 +9,8 @@ fecha: 2026-11-18
 
 - Better Auth con sesiones en base de datos y cookie `httpOnly`, `Secure`, `SameSite=Lax`.
 - Métodos: Google OAuth, magic link y email + contraseña (argon2id). 2FA TOTP opcional para owners.
-- **Token del agente**: JWT HS256 de 5 min con `sub`, `teamId`, `brandId`, `aud = agent`. Se renueva antes de vencer. `apps/agent` además verifica en la base que la membresía siga vigente al iniciar cada turno.
+- Email + contraseña exige email verificado (`REQUIRE_EMAIL_VERIFICATION`, activo por defecto; solo las pruebas e2e lo apagan): el registro envía un enlace de confirmación y no abre sesión hasta usarlo.
+- **Token del agente**: JWT HS256 de 5 min con `sub`, `teamId`, `brandId`, `aud = agent` y `imp` cuando la sesión es una impersonación (el agente rechaza con 403 las acciones destructivas, de aprobación y de lanzamiento de Ads). Se renueva antes de vencer. `apps/agent` además verifica en la base que la membresía siga vigente al iniciar cada turno.
 - **Impersonación** de staff: sesión nueva de 30 min marcada `impersonatedBy`, aviso permanente en la UI [holo] y registro en `impersonation_log` con motivo obligatorio, creado antes de la sesión (el hook de sesión rechaza cualquier impersonación sin registro, incluso por la API de Better Auth). No se puede impersonar a otro staff. Durante la impersonación quedan bloqueados (403) los cobros, todo `DELETE` y los cambios de cuenta de Better Auth (borrar usuario, contraseña, email, equipo o miembros); la política vive en `lib/impersonation-policy.ts`.
 
 ## Autorización
@@ -31,13 +32,14 @@ fecha: 2026-11-18
 ## Secretos
 
 - Variables de entorno en Vercel (por entorno) y en el VPS (`/etc/chizpa/*.env`, permisos 600, dueño el usuario de servicio). Nada en el repo; `.env.example` documenta las claves vacías.
-- Tokens de integraciones cifrados con AES-256-GCM (`INTEGRATIONS_ENC_KEY`) y rotables por versión de clave.
+- Tokens de integraciones cifrados con AES-256-GCM (`CREDENTIALS_ENCRYPTION_KEY` = versión 1) y rotables por versión de clave: cada secreto lleva el prefijo `v<n>:`, se cifra con la versión más alta (`CREDENTIALS_ENCRYPTION_KEY_V<n>`, o la de `CREDENTIALS_ENCRYPTION_KEY_CURRENT`) y las anteriores siguen descifrando. `reencryptSecret` migra un secreto a la versión actual.
 - Claves de Stripe restringidas (`rk_`) con permisos mínimos donde se pueda (el repo ya lo contempla).
 
 ## Webhooks
 
 - **Stripe**: firma verificada con `STRIPE_WEBHOOK_SECRET` sobre el body crudo; idempotencia en `stripe_events`.
-- **Zernio y Meta**: firma HMAC del proveedor; los eventos sin firma válida se descartan con 401.
+- **Zernio**: firma HMAC (`X-Zernio-Signature`) sobre el body crudo; el `timestamp` del cuerpo debe caer dentro de `ZERNIO_WEBHOOK_TOLERANCE_SECONDS` (24 h por defecto, porque Zernio conserva el timestamp original en sus reintentos) y el `id` del evento se registra en `webhook_events`: un evento repetido se confirma sin repetir efectos.
+- **Meta**: firma HMAC del proveedor; los eventos sin firma válida se descartan con 401.
 - **Salientes (SEO webhook)**: firma HMAC-SHA256 por conexión con timestamp, y reintentos con backoff.
 - **Vercel ↔ VPS**: HMAC con timestamp y ventana de 5 min; se rechazan los nonces repetidos (Redis).
 

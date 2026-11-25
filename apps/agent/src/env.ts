@@ -15,6 +15,10 @@ const schema = z.object({
   S3_PUBLIC_URL: z.url().optional(),
   /** Créditos por turno que el agente gasta sin pedir aprobación. */
   AGENT_SPEND_APPROVAL_CREDITS: z.coerce.number().min(0).default(10),
+  /** Turnos por minuto que puede iniciar un usuario (mensajes, respuestas, aprobaciones). */
+  AGENT_MESSAGES_PER_MINUTE_USER: z.coerce.number().int().positive().default(20),
+  /** Turnos por minuto que puede iniciar un equipo entero. */
+  AGENT_MESSAGES_PER_MINUTE_TEAM: z.coerce.number().int().positive().default(60),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 export type AgentEnv = z.infer<typeof schema>;

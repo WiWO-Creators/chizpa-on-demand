@@ -35,6 +35,23 @@ describe("blog", () => {
     expect(html).not.toContain("<script>");
   });
 
+  it("filtra esquemas peligrosos en enlaces e imágenes y conserva los seguros", () => {
+    const html = markdownToHtml(
+      [
+        "[malo](javascript:alert(1)) [raro](JaVa\tScRiPt:alert(1)) [datos](data:text/html;base64,AAAA) [vb](vbscript:x)",
+        "![img](javascript:alert(1)) ![ok](https://cdn.example.com/a.png)",
+        "[web](https://ejemplo.cl/a) [mail](mailto:hola@ejemplo.cl) [rel](/blog/otro) [ancla](#seccion)",
+      ].join("\n\n"),
+    );
+    expect(html).not.toMatch(/javascript:|data:text|vbscript:/i);
+    expect(html).toContain('<a href="https://ejemplo.cl/a">web</a>');
+    expect(html).toContain('href="mailto:hola@ejemplo.cl"');
+    expect(html).toContain('href="/blog/otro"');
+    expect(html).toContain('href="#seccion"');
+    expect(html).toContain('<img src="https://cdn.example.com/a.png"');
+    expect(html).toContain("malo");
+  });
+
   it("firma el webhook con HMAC sobre timestamp y cuerpo", async () => {
     const { calls, fetch } = fakeFetch(Response.json({ url: "https://blog.example.com/como-preparar-cafe" }));
     const now = () => new Date("2026-11-19T12:00:00Z");
@@ -102,6 +119,13 @@ describe("safe-url", () => {
       expect(isPrivateIp(ip)).toBe(true);
     }
     expect(isPrivateIp("93.184.216.34")).toBe(false);
+  });
+
+  it("detecta IPv6 que embeben IPv4 interno (mapeadas, compatibles, NAT64, 6to4)", () => {
+    for (const ip of ["::ffff:7f00:1", "::7f00:1", "0:0:0:0:0:0:7f00:1", "64:ff9b::7f00:1", "64:ff9b::a00:1", "2002:7f00:1::1", "2002:a9fe:a9fe::1"]) {
+      expect(isPrivateIp(ip), ip).toBe(true);
+    }
+    expect(isPrivateIp("2606:4700::1111")).toBe(false);
   });
 
   it("exige HTTPS y destinos públicos", async () => {

@@ -49,6 +49,7 @@
     "passwordHint": "At least 8 characters.",
     "magicLink": "Email me a sign-in link",
     "magicLinkSent": "We sent a link to your email. It expires in 15 minutes.",
+    "verifySent": "We sent you a link to confirm your email. Open it to sign in.",
     "emailRequired": "Enter your email so we can send you the link.",
     "loading": "One moment…",
     "genericError": "We couldn't sign you in. Check your details."
@@ -385,7 +386,8 @@
     "approval": {
       "title": {
         "spend_credits": "Confirm the spend",
-        "disconnect": "Confirm the disconnection"
+        "disconnect": "Confirm the disconnection",
+        "launch_ad": "Confirm the campaign activation"
       },
       "credits": "Estimated cost: {credits} credits",
       "approve": "Approve",
@@ -1722,7 +1724,7 @@
     "subscribe": "Subscribe",
     "currentPlan": "Your current plan",
     "unavailable": "Unavailable",
-    "managersOnly": "Only owners and admins can manage billing.",
+    "managersOnly": "Only the team owner can manage billing.",
     "reasons": {
       "brands": "You reached your plan's brand limit.",
       "members": "You reached your plan's people limit.",
@@ -1778,6 +1780,11 @@
   },
   "emails": {
     "defaultTeamName": "{name}'s team",
+    "verification": {
+      "subject": "Confirm your email on Chizpa",
+      "body": "Click the button to confirm your email and activate your account. The link expires in 24 hours.",
+      "cta": "Confirm my email"
+    },
     "magicLink": {
       "subject": "Your Chizpa sign-in link",
       "body": "Click the button to sign in. The link expires in 15 minutes and works only once.",

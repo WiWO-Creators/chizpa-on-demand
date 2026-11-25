@@ -372,6 +372,31 @@ export interface PostWebhookEvent {
   post: { id: string; platforms: { status: string; publishedUrl?: string; error?: string }[]; metadata?: Record<string, string> };
 }
 
+/**
+ * Registra un evento de webhook como procesado; solo el primero lo consigue.
+ * @param db Conexión.
+ * @param eventId ID estable del evento (igual en cada reintento).
+ * @param type Tipo de evento.
+ * @returns `true` si es la primera vez que se ve; `false` si es un reintento.
+ */
+export async function claimWebhookEvent(db: Database, eventId: string, type: string): Promise<boolean> {
+  const claimed = await db
+    .insert(schema.webhookEvents)
+    .values({ id: eventId, type })
+    .onConflictDoNothing()
+    .returning({ id: schema.webhookEvents.id });
+  return claimed.length > 0;
+}
+
+/**
+ * Libera un evento reclamado cuya aplicación falló, para que Zernio lo reintente.
+ * @param db Conexión.
+ * @param eventId ID del evento.
+ */
+export async function releaseWebhookEvent(db: Database, eventId: string): Promise<void> {
+  await db.delete(schema.webhookEvents).where(eq(schema.webhookEvents.id, eventId));
+}
+
 const WEBHOOK_STATUS: Record<string, "published" | "failed" | "partial"> = {
   "post.published": "published",
   "post.failed": "failed",

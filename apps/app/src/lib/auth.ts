@@ -23,6 +23,7 @@ const SESSION_TTL = 60 * 60 * 24 * 30;
 const SESSION_REFRESH = 60 * 60 * 24;
 const INVITATION_TTL = 60 * 60 * 24 * 7;
 const MAGIC_LINK_TTL = 60 * 15;
+const VERIFICATION_TTL = 60 * 60 * 24;
 
 /**
  * Traductor de correos según el idioma del destinatario.
@@ -57,7 +58,27 @@ export const auth = betterAuth({
     updateAge: SESSION_REFRESH,
     cookieCache: { enabled: true, maxAge: 300 },
   },
-  emailAndPassword: { enabled: true, minPasswordLength: 8, autoSignIn: true },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    autoSignIn: true,
+    requireEmailVerification: config.REQUIRE_EMAIL_VERIFICATION === "true",
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: VERIFICATION_TTL,
+    async sendVerificationEmail({ user, url }) {
+      const t = await emailTranslator((user as { locale?: string | null }).locale);
+      await sendEmail({
+        to: user.email,
+        subject: t("verification.subject"),
+        text: `${t("verification.body")}\n${url}`,
+        html: actionEmailHtml(t("verification.subject"), t("verification.body"), t("verification.cta"), url),
+      });
+    },
+  },
   socialProviders,
   account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
   user: {

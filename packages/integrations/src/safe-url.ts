@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { isPublicAddress } from "@chizpa/scrape/safe-fetch";
 
 /** URL que no se puede usar como destino (no es HTTPS o apunta a una red interna). */
 export class UnsafeUrlError extends Error {
@@ -9,44 +10,20 @@ export class UnsafeUrlError extends Error {
   }
 }
 
-/** Rangos IPv4 privados, de loopback, link-local y reservados. */
-const PRIVATE_V4 = [
-  [0x00000000, 8],
-  [0x0a000000, 8],
-  [0x64400000, 10],
-  [0x7f000000, 8],
-  [0xa9fe0000, 16],
-  [0xac100000, 12],
-  [0xc0000000, 24],
-  [0xc0a80000, 16],
-  [0xc6120000, 15],
-  [0xe0000000, 3],
-] as const;
-
 /**
- * Indica si una IPv4 es de una red interna.
- * @param ip Dirección en formato decimal con puntos.
- */
-function isPrivateV4(ip: string): boolean {
-  const value = ip.split(".").reduce((acc, part) => (acc << 8) + Number(part), 0) >>> 0;
-  return PRIVATE_V4.some(([base, bits]) => value >>> (32 - bits) === base >>> (32 - bits));
-}
-
-/**
- * Indica si una IP (v4 o v6) es de una red interna.
+ * Indica si una IP (v4 o v6) no es enrutable públicamente: redes internas,
+ * loopback, link-local, reservadas y las formas IPv6 que embeben IPv4
+ * (mapeadas, compatibles, NAT64 y 6to4). Comparte la lista con el fetcher de scraping.
  * @param ip Dirección IP.
  */
 export function isPrivateIp(ip: string): boolean {
-  if (isIP(ip) === 4) return isPrivateV4(ip);
-  const lower = ip.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (mapped) return isPrivateV4(mapped[1]!);
-  return lower === "::" || lower === "::1" || /^f[cd]/.test(lower) || /^fe[89ab]/.test(lower);
+  return !isPublicAddress(ip);
 }
 
 /**
  * Exige que la URL sea HTTPS y que su host resuelva solo a IPs públicas
- * (evita SSRF hacia la red interna del VPS).
+ * (evita SSRF hacia la red interna del VPS). Es una validación temprana: la
+ * conexión real se fija a IPs públicas con `createPublicFetch`.
  * @param raw URL elegida por el usuario.
  * @param resolve Resolución DNS (inyectable en pruebas).
  * @returns La URL normalizada.

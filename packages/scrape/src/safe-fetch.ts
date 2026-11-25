@@ -45,8 +45,11 @@ export class ScrapeError extends Error {
 export function isPublicAddress(address: string): boolean {
   if (!ipaddr.isValid(address)) return false;
   let parsed = ipaddr.parse(address);
-  if (parsed.kind() === "ipv6" && (parsed as ipaddr.IPv6).isIPv4MappedAddress()) {
-    parsed = (parsed as ipaddr.IPv6).toIPv4Address();
+  if (parsed.kind() === "ipv6") {
+    const v6 = parsed as ipaddr.IPv6;
+    if (v6.isIPv4MappedAddress()) parsed = v6.toIPv4Address();
+    // ::/96 (IPv4 compatible, p. ej. ::7f00:1) no es unicast global aunque ipaddr.js lo clasifique así.
+    else if (v6.parts.slice(0, 6).every((part) => part === 0)) return false;
   }
   return parsed.range() === "unicast";
 }
@@ -81,7 +84,7 @@ type LookupCallback = (err: NodeJS.ErrnoException | null, address: string | Look
 /**
  * `lookup` para undici que rechaza destinos privados tras resolver el DNS.
  */
-function publicLookup(hostname: string, options: { all?: boolean }, callback: LookupCallback): void {
+export function publicLookup(hostname: string, options: { all?: boolean }, callback: LookupCallback): void {
   dnsLookup(hostname, { all: true }, (error, addresses) => {
     if (error) return callback(error, []);
     if (addresses.length === 0 || addresses.some((entry) => !isPublicAddress(entry.address))) {
@@ -120,17 +123,37 @@ export interface SafeFetcher {
 }
 
 /**
- * Crea un fetcher con su propio pool de conexiones.
- * @param options `allowHosts`: IPs literales exentas del filtro (solo tests).
+ * Agente de undici que solo conecta a IPs públicas: la IP se valida en el
+ * mismo `lookup` que se usa para conectar, así un cambio de DNS entre la
+ * validación y la conexión (DNS rebinding) no puede llevar a una red interna.
  */
-export function createSafeFetcher(options: { allowHosts?: string[] } = {}): SafeFetcher {
-  const allowHosts = options.allowHosts ?? [];
-  const dispatcher = new Agent({
+export function createPublicAgent(): Agent {
+  return new Agent({
     connect: { timeout: 5_000, lookup: publicLookup },
     headersTimeout: 10_000,
     bodyTimeout: 10_000,
     connections: 8,
   });
+}
+
+/**
+ * `fetch` con la forma del global que conecta solo a IPs públicas (ver
+ * `createPublicAgent`). No sigue ni valida redirecciones: quien lo use debe
+ * pasar `redirect: "manual"` o revalidar cada salto.
+ * @returns Función compatible con `fetch`.
+ */
+export function createPublicFetch(): typeof globalThis.fetch {
+  const dispatcher = createPublicAgent();
+  return ((input: string | URL, init?: object) => fetch(input, { ...init, dispatcher })) as unknown as typeof globalThis.fetch;
+}
+
+/**
+ * Crea un fetcher con su propio pool de conexiones.
+ * @param options `allowHosts`: IPs literales exentas del filtro (solo tests).
+ */
+export function createSafeFetcher(options: { allowHosts?: string[] } = {}): SafeFetcher {
+  const allowHosts = options.allowHosts ?? [];
+  const dispatcher = createPublicAgent();
 
   async function get(raw: string, limits: FetchLimits): Promise<FetchedResource> {
     const signal = AbortSignal.timeout(limits.timeoutMs);

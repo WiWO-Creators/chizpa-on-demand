@@ -24,6 +24,7 @@ import {
 } from "@chizpa/shared";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
+import { approvalField, consumeApproval, requestApproval, toolCall } from "./approvals";
 import type { TurnContext } from "./tools";
 
 const MAX_DAYS = 90;
@@ -111,12 +112,19 @@ export function adsTools(ctx: TurnContext): ToolSet {
     }),
     update_ad_campaign_status: tool({
       description:
-        "Pausa o reanuda una campaña de Meta Ads. Úsala SOLO si el usuario lo pidió explícitamente en este turno; nunca por iniciativa propia ni en tareas programadas. El cambio se aplica en segundo plano.",
-      inputSchema: z.object({ campaignId: z.uuid(), status: z.enum(["active", "paused"]) }),
-      execute: ({ campaignId, status }) =>
+        "Pausa o reanuda una campaña de Meta Ads. Úsala SOLO si el usuario lo pidió explícitamente en este turno; nunca por iniciativa propia ni en tareas programadas. Pausar es inmediato; activar (gasta presupuesto) muestra una confirmación y, cuando el usuario la acepte, vuelve a llamarla con el approvalId. El cambio se aplica en segundo plano.",
+      inputSchema: z.object({ campaignId: z.uuid(), status: z.enum(["active", "paused"]), ...approvalField }),
+      execute: (input) =>
         adsResult(async () => {
+          const { campaignId, status } = input;
           await requireAdAccount(db, ctx.brand.id);
           const campaign = await getAdCampaign(db, ctx.brand.id, campaignId);
+          if (status === "active") {
+            const { call, approvalId } = toolCall("update_ad_campaign_status", input);
+            if (!approvalId || !(await consumeApproval(ctx, approvalId, "launch_ad", call))) {
+              return requestApproval(ctx, "launch_ad", call, `Activar la campaña «${campaign.name}» de Meta Ads`);
+            }
+          }
           await queues.ads.add("status", { kind: "status", brandId: ctx.brand.id, campaignId, status });
           return { status: "queued", campaign: campaign.name, requested: status };
         }),

@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cssFontFamilies, dominantColors, extractPage, googleFontFamilies, researchSite, scrapeProductPage } from "./index";
-import { assertFetchableUrl, createSafeFetcher, isPublicAddress, ScrapeError } from "./safe-fetch";
+import { assertFetchableUrl, createPublicFetch, createSafeFetcher, isPublicAddress, ScrapeError } from "./safe-fetch";
 
 const HOME = `<!doctype html><html lang="es"><head>
 <title>Café Ana · Tostadores</title>
@@ -56,7 +56,7 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 describe("protección SSRF", () => {
   it("clasifica IPs públicas y privadas", () => {
     expect(isPublicAddress("8.8.8.8")).toBe(true);
-    for (const ip of ["127.0.0.1", "10.0.0.1", "192.168.1.1", "169.254.169.254", "::1", "::ffff:127.0.0.1", "fd00::1", "0.0.0.0"]) {
+    for (const ip of ["127.0.0.1", "10.0.0.1", "192.168.1.1", "169.254.169.254", "::1", "::ffff:127.0.0.1", "fd00::1", "0.0.0.0", "::ffff:7f00:1", "::7f00:1", "64:ff9b::7f00:1", "2002:7f00:1::1"]) {
       expect(isPublicAddress(ip), ip).toBe(false);
     }
   });
@@ -73,6 +73,12 @@ describe("protección SSRF", () => {
     const fetcher = createSafeFetcher({ allowHosts: ["localhost"] });
     await expect(fetcher.get(`http://localhost:${new URL(base).port}/`,{ maxBytes: 1000, timeoutMs: 3000, accept: [] })).rejects.toMatchObject({ reason: "blocked" });
     await fetcher.close();
+  });
+
+  it("createPublicFetch fija la conexión a IPs públicas (DNS rebinding)", async () => {
+    const publicFetch = createPublicFetch();
+    const error = await publicFetch(`http://localhost:${new URL(base).port}/`).catch((e: unknown) => e as { cause?: { code?: string } });
+    expect((error as { cause?: { code?: string } }).cause?.code).toBe("EBLOCKED");
   });
 
   it("revalida las redirecciones", async () => {

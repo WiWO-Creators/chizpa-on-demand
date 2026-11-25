@@ -21,7 +21,7 @@ export async function signAgentToken(claims: AgentTokenClaims, now = new Date())
   if (!AGENT_JWT_SECRET) throw new AppError("INTERNAL", "El agente no está configurado.");
   const issuedAt = Math.floor(now.getTime() / 1000);
   const expiresAt = issuedAt + AGENT_TOKEN_TTL_SECONDS;
-  const token = await new SignJWT({ teamId: claims.teamId, brandId: claims.brandId })
+  const token = await new SignJWT({ teamId: claims.teamId, brandId: claims.brandId, ...(claims.imp ? { imp: true } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(claims.sub)
     .setAudience(AGENT_TOKEN_AUDIENCE)

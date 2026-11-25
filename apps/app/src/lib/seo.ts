@@ -2,6 +2,7 @@ import "server-only";
 import {
   assertPublicUrl,
   BlogPublishError,
+  credentialKeysFromEnv,
   UnsafeUrlError,
   verifyShopify,
   verifyWordPress,
@@ -13,7 +14,6 @@ import {
   type SeoConnectionRow,
 } from "@chizpa/publishing";
 import { AppError, type SeoConnectionInput } from "@chizpa/shared";
-import { env } from "./env";
 import { storage } from "./storage";
 
 /** Tiempo máximo para comprobar credenciales al conectar. */
@@ -103,10 +103,10 @@ export async function prepareSeoConnection(
   input: SeoConnectionInput,
   existing: SeoConnectionRow | null,
 ): Promise<{ sealed: SealedSeoConnection; webhookSecret: string | null }> {
-  const key = env().CREDENTIALS_ENCRYPTION_KEY;
-  if (!key && input.provider !== "custom") {
+  const keys = credentialKeysFromEnv(process.env);
+  if (!keys && input.provider !== "custom") {
     throw new AppError("INTERNAL", "Falta CREDENTIALS_ENCRYPTION_KEY.");
   }
   await verifyDestination(input);
-  return sealSeoConnection(input, key ?? "", existing);
+  return sealSeoConnection(input, keys ?? "", existing);
 }

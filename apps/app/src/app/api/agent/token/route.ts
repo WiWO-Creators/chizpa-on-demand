@@ -9,5 +9,5 @@ const bodySchema = z.object({ brandId: z.string().min(1) });
 export const POST = authed(async ({ req, session }) => {
   const { brandId } = await parseBody(req, bodySchema);
   const { brand } = await requireBrandAccess(session.user.id, brandId);
-  return signAgentToken({ sub: session.user.id, teamId: brand.teamId, brandId: brand.id });
+  return signAgentToken({ sub: session.user.id, teamId: brand.teamId, brandId: brand.id, imp: Boolean(session.session.impersonatedBy) });
 });

@@ -9,6 +9,7 @@ import type { LanguageModel } from "ai";
 import type { Redis } from "ioredis";
 import type { FastifyBaseLogger } from "fastify";
 import type { EventHub } from "./hub";
+import type { MessageLimits } from "./rate-limit";
 
 export interface AgentDeps {
   db: Database;
@@ -26,6 +27,8 @@ export interface AgentDeps {
   adLibrary: AdLibraryProvider;
   /** Gasto por turno (centésimas) a partir del cual el agente pide aprobación. */
   spendApprovalHundredths: number;
+  /** Turnos por minuto por usuario y por equipo. */
+  messageLimits: MessageLimits;
   /** Modelos en orden de preferencia: primario y fallback. */
   models: LanguageModel[];
   /** Rutas de modelos para tareas puntuales (ideas de contenido). */

@@ -28,15 +28,39 @@ export async function verifyAgentToken(header: string | undefined, secret: strin
  * El token dura minutos, pero la membresía puede revocarse antes.
  * @param db Cliente.
  * @param claims Claims del token.
+ * @returns Rol del usuario en el equipo.
  * @throws AppError FORBIDDEN si no corresponde.
  */
-export async function assertBrandAccess(db: Database, claims: AgentTokenClaims): Promise<void> {
+export async function assertBrandAccess(db: Database, claims: AgentTokenClaims): Promise<string> {
   const [row] = await db
-    .select({ brandId: brands.id })
+    .select({ role: member.role })
     .from(brands)
     .innerJoin(member, and(eq(member.organizationId, brands.teamId), eq(member.userId, claims.sub)))
     .where(and(eq(brands.id, claims.brandId), eq(brands.teamId, claims.teamId), isNull(brands.deletedAt)));
   if (!row) throw new AppError("FORBIDDEN", "Sin acceso a esta marca.");
+  return row.role;
+}
+
+/** Roles que administran integraciones, anuncios y facturación (igual que `MANAGER_ROLES` de la app). */
+export const MANAGER_ROLES: readonly string[] = ["owner", "admin"];
+
+/**
+ * Exige un rol de administración.
+ * @param role Rol del usuario en el equipo.
+ * @throws AppError FORBIDDEN si es un miembro sin permisos de gestión.
+ */
+export function assertManager(role: string): void {
+  if (!MANAGER_ROLES.includes(role)) throw new AppError("FORBIDDEN", "Solo dueños y admins pueden hacer esto.");
+}
+
+/**
+ * Rechaza la acción si el token viene de una impersonación del staff: aprobar
+ * acciones, lanzar anuncios y borrar hilos exigen al usuario real.
+ * @param claims Claims del token.
+ * @throws AppError FORBIDDEN durante una impersonación.
+ */
+export function assertNotImpersonating(claims: AgentTokenClaims): void {
+  if (claims.imp) throw new AppError("FORBIDDEN", "No disponible mientras el staff impersona al usuario.");
 }
 
 /**

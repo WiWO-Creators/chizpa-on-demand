@@ -38,6 +38,8 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   const hub = new EventHub();
   const jobs: { name: string; data: Record<string, unknown>; jobId?: string }[] = [];
   const userId = `user-${crypto.randomUUID()}`;
+  /** Miembro sin permisos de administración del mismo equipo. */
+  const memberId = `member-${crypto.randomUUID()}`;
   const teamId = crypto.randomUUID();
   const poorTeamId = crypto.randomUUID();
   let brandId: string;
@@ -108,8 +110,8 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   };
   const fetcher = createSafeFetcher({ allowHosts: ["127.0.0.1"] });
 
-  async function token(brand: string, team: string, sub = userId): Promise<string> {
-    const jwt = await new SignJWT({ teamId: team, brandId: brand })
+  async function token(brand: string, team: string, sub = userId, extra: Record<string, unknown> = {}): Promise<string> {
+    const jwt = await new SignJWT({ teamId: team, brandId: brand, ...extra })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(sub)
       .setAudience(AGENT_TOKEN_AUDIENCE)
@@ -131,11 +133,15 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
   beforeAll(async () => {
     db = createDb(dbUrl, { max: 5 });
     redis = new Redis(redisUrl!, { maxRetriesPerRequest: null });
-    await db.insert(schema.user).values({ id: userId, name: "Agente", email: `${userId}@test.chizpa.dev` });
+    await db.insert(schema.user).values([
+      { id: userId, name: "Agente", email: `${userId}@test.chizpa.dev` },
+      { id: memberId, name: "Miembro", email: `${memberId}@test.chizpa.dev` },
+    ]);
     for (const [id, name] of [[teamId, "Agente"], [poorTeamId, "Sin saldo"]] as const) {
       await db.insert(schema.organization).values({ id, name, slug: `agent-${id}` });
       await db.insert(schema.member).values({ id: crypto.randomUUID(), organizationId: id, userId, role: "owner" });
     }
+    await db.insert(schema.member).values({ id: crypto.randomUUID(), organizationId: teamId, userId: memberId, role: "member" });
     [{ id: brandId }] = await db.insert(schema.brands).values({ teamId, name: "Café Test" }).returning({ id: schema.brands.id }) as [{ id: string }];
     [{ id: poorBrandId }] = await db.insert(schema.brands).values({ teamId: poorTeamId, name: "Pobre" }).returning({ id: schema.brands.id }) as [{ id: string }];
     await grant(db, { teamId, source: "topup", amountHundredths: 10_000, ref: `agent-test-${teamId}` });
@@ -143,7 +149,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     site = `http://127.0.0.1:${(siteServer.address() as AddressInfo).port}`;
     const queues = { image: fakeQueue("image"), text: fakeQueue("text"), video: fakeQueue("video"), maintenance: fakeQueue("maintenance"), export: exportQueue, research: researchQueue, ads: adsQueue } as unknown as Queues;
     const ai = aiConfig({ AI_PROVIDER: "fake" });
-    const deps = { db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map(), social, adLibrary: createFakeAdLibrary(), spendApprovalHundredths: 100_000 };
+    const deps = { db, redis, queues, storage: storage as unknown as Storage, hub, fetcher, models: agentModels(ai), ai, runs: new Map(), social, adLibrary: createFakeAdLibrary(), spendApprovalHundredths: 100_000, messageLimits: { perUserPerMinute: 1_000, perTeamPerMinute: 1_000 } };
     const options = { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: process.env.TEST_LOG_LEVEL ?? "silent" };
     app = await buildServer(deps, options);
     agentDeps = { ...deps, log: app.log };
@@ -159,7 +165,7 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     await redis.del(`research-lock:${brandId}`);
     await db.delete(schema.organization).where(eq(schema.organization.id, teamId));
     await db.delete(schema.organization).where(eq(schema.organization.id, poorTeamId));
-    await db.delete(schema.user).where(eq(schema.user.id, userId));
+    await db.delete(schema.user).where(inArray(schema.user.id, [userId, memberId]));
     redis.disconnect();
     await db.$client.end();
   });
@@ -635,6 +641,88 @@ describe.skipIf(!dbUrl || !redisUrl)("agente", () => {
     expect((await listSocialAccounts(db, brandId)).some((account) => account.provider === "instagram")).toBe(true);
     await decide(threadId, pending!.id, "approved", auth);
     expect((await listSocialAccounts(db, brandId)).some((account) => account.provider === "instagram")).toBe(false);
+  });
+
+  it("activar una campaña exige aprobación; pausarla no", async () => {
+    const auth = await token(brandId, teamId);
+    const [adAccount] = await db.select().from(schema.adAccounts).where(eq(schema.adAccounts.brandId, brandId));
+    const [campaign] = await db
+      .insert(schema.adCampaigns)
+      .values({ adAccountId: adAccount!.id, externalId: `c-${crypto.randomUUID()}`, name: "Verano", status: "paused" })
+      .returning({ id: schema.adCampaigns.id });
+    const before = adsJobs.length;
+    const paused = await post(`/v1/brands/${brandId}/threads`, { text: `Pausa la campaña ${campaign!.id}`, attachments: [] }, auth, strictApp);
+    expect(approvalOf(paused.events)).toBeUndefined();
+    expect(adsJobs.slice(before)).toEqual([{ kind: "status", brandId, campaignId: campaign!.id, status: "paused" }]);
+
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: `Activa la campaña ${campaign!.id}`, attachments: [] }, auth, strictApp);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const pending = approvalOf(created.events);
+    expect(pending?.payload).toMatchObject({ widget: { action: "launch_ad", tool: "update_ad_campaign_status", args: { campaignId: campaign!.id, status: "active" } } });
+    expect(adsJobs).toHaveLength(before + 1);
+    await decide(threadId, pending!.id, "approved", auth);
+    expect(adsJobs.at(-1)).toEqual({ kind: "status", brandId, campaignId: campaign!.id, status: "active" });
+    expect(adsJobs).toHaveLength(before + 2);
+  });
+
+  it("impersonación (claim imp): no aprueba acciones, no lanza ads ni borra hilos", async () => {
+    const auth = await token(brandId, teamId);
+    const imp = await token(brandId, teamId, userId, { imp: true });
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Crea 1 imagen de un latte", attachments: [] }, auth, strictApp);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const pending = approvalOf(created.events);
+    const before = jobs.length;
+    expect((await decide(threadId, pending!.id, "approved", imp)).status).toBe(403);
+    expect(jobs).toHaveLength(before);
+    expect((await app.inject({ method: "DELETE", url: `/v1/threads/${threadId}`, headers: { authorization: imp } })).statusCode).toBe(403);
+    const launch = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ads/drafts/${crypto.randomUUID()}/launch`, headers: { authorization: imp } });
+    expect(launch.statusCode).toBe(403);
+    // Sin `imp` el mismo hilo sí se puede decidir y borrar.
+    expect((await decide(threadId, pending!.id, "rejected", auth)).status).toBe(200);
+    expect((await app.inject({ method: "DELETE", url: `/v1/threads/${threadId}`, headers: { authorization: auth } })).statusCode).toBe(204);
+  });
+
+  it("un miembro sin rol de administración no lanza ads ni aprueba activarlas o desconectar", async () => {
+    const member = await token(brandId, teamId, memberId);
+    const launch = await app.inject({ method: "POST", url: `/v1/brands/${brandId}/ads/drafts/${crypto.randomUUID()}/launch`, headers: { authorization: member } });
+    expect(launch.statusCode).toBe(403);
+
+    await upsertSocialAccount(db, brandId, { id: "fake-instagram-member", platform: "instagram", username: "demo", displayName: "Demo", avatarUrl: null, active: true });
+    const created = await post(`/v1/brands/${brandId}/threads`, { text: "Desconecta instagram", attachments: [] }, member, strictApp);
+    const threadId = (created.events[0]!.data as { thread: { id: string } }).thread.id;
+    const pending = approvalOf(created.events);
+    expect((await decide(threadId, pending!.id, "approved", member)).status).toBe(403);
+    expect((await listSocialAccounts(db, brandId)).some((account) => account.provider === "instagram")).toBe(true);
+    // Rechazar sí puede cualquier miembro.
+    expect((await decide(threadId, pending!.id, "rejected", member)).status).toBe(200);
+  });
+
+  it("limita los turnos por usuario y por equipo", async () => {
+    const limited = await buildServer({ ...agentDeps, messageLimits: { perUserPerMinute: 2, perTeamPerMinute: 1_000 } } as never, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
+    const sender = `limit-user-${crypto.randomUUID()}`;
+    await db.insert(schema.user).values({ id: sender, name: "Límite", email: `${sender}@test.chizpa.dev` });
+    await db.insert(schema.member).values({ id: crypto.randomUUID(), organizationId: teamId, userId: sender, role: "member" });
+    const auth = await token(brandId, teamId, sender);
+    const statuses = [];
+    for (let i = 0; i < 3; i++) statuses.push((await post(`/v1/brands/${brandId}/threads`, { text: "Hola", attachments: [] }, auth, limited)).status);
+    expect(statuses).toEqual([200, 200, 429]);
+    await limited.close();
+
+    const teamLimited = await buildServer({ ...agentDeps, messageLimits: { perUserPerMinute: 1_000, perTeamPerMinute: 1 } } as never, { appUrl: "http://localhost:3000", jwtSecret: SECRET, logLevel: "silent" });
+    // Equipo nuevo: el contador del equipo es por ventana y lo comparten las demás pruebas.
+    const freshTeam = crypto.randomUUID();
+    await db.insert(schema.organization).values({ id: freshTeam, name: "Límite", slug: `agent-${freshTeam}` });
+    await db.insert(schema.member).values([
+      { id: crypto.randomUUID(), organizationId: freshTeam, userId: sender, role: "owner" },
+      { id: crypto.randomUUID(), organizationId: freshTeam, userId: memberId, role: "member" },
+    ]);
+    const [freshBrand] = await db.insert(schema.brands).values({ teamId: freshTeam, name: "Límite" }).returning({ id: schema.brands.id });
+    const first = await post(`/v1/brands/${freshBrand!.id}/threads`, { text: "Hola", attachments: [] }, await token(freshBrand!.id, freshTeam, sender), teamLimited);
+    const second = await post(`/v1/brands/${freshBrand!.id}/threads`, { text: "Hola", attachments: [] }, await token(freshBrand!.id, freshTeam, memberId), teamLimited);
+    expect([first.status, second.status]).toEqual([200, 429]);
+    await teamLimited.close();
+    await db.delete(schema.organization).where(eq(schema.organization.id, freshTeam));
+    await db.delete(schema.user).where(eq(schema.user.id, sender));
   });
 
   it("consulta integraciones y analytics del perfil social", async () => {

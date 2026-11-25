@@ -65,6 +65,8 @@ export interface TurnContext {
   threadId: string;
   userId: string;
   brand: BrandContext;
+  /** `threads.origin` del hilo: `chat`, `scheduled_task`, primer chat… */
+  origin: string;
   /** Pilar del primer chat guiado tras el onboarding; null u omitido en hilos normales. */
   firstChatPillar?: Pillar | null;
   /**

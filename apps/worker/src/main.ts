@@ -4,7 +4,7 @@
  */
 import { aiConfig } from "@chizpa/ai";
 import { createDb } from "@chizpa/db";
-import { adLibraryFromEnv, adsProviderFromEnv, publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
+import { adLibraryFromEnv, adsProviderFromEnv, credentialKeysFromEnv, publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
 import {
   type AdsJob,
   createQueues,
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
     ads: adsProviderFromEnv(),
     adLibrary: adLibraryFromEnv(),
     blog: {
-      credentialsKey: env.CREDENTIALS_ENCRYPTION_KEY ?? null,
+      credentialsKey: credentialKeysFromEnv(process.env),
       publish: (destination, article) => publishBlogArticle(destination, article, { timeoutMs: env.BLOG_TIMEOUT_MS }),
     },
     log,

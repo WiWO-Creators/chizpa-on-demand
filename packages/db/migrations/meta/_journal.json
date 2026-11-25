@@ -92,6 +92,13 @@
       "when": 1795111256658,
       "tag": "0012_seo_automatizaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795455680312,
+      "tag": "0013_webhook_eventos",
+      "breakpoints": true
     }
   ]
 }

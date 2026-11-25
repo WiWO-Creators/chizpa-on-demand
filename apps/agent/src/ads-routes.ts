@@ -9,6 +9,7 @@ import { AD_HEADLINE_MAX, AD_PRIMARY_TEXT_MAX, AppError } from "@chizpa/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { loadBrandContext } from "./agent/prompt";
+import { assertManager, assertNotImpersonating } from "./auth";
 import type { AgentDeps } from "./deps";
 import { hitRateLimit } from "./rate-limit";
 import { brandParams, routeParams } from "./route-params";
@@ -31,6 +32,8 @@ const COPIES_PER_MINUTE = 20;
 export function registerAdsRoutes(v1: FastifyInstance, deps: AgentDeps): void {
   v1.post("/brands/:brandId/ads/drafts/:draftId/launch", async (request, reply) => {
     const { brandId, draftId } = routeParams(request, draftParams);
+    assertManager(request.role);
+    assertNotImpersonating(request.claims);
     await hitRateLimit(deps.redis, `ads-launch:${request.claims.sub}`, LAUNCHES_PER_MINUTE, 60);
     const draft = await startAdLaunch(deps.db, brandId, draftId);
     await deps.queues.ads.add("launch", { kind: "launch", brandId, draftId }, { jobId: adLaunchJobId(draft.id, draft.updatedAt) });

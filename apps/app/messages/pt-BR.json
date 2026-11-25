@@ -49,6 +49,7 @@
     "passwordHint": "Mínimo de 8 caracteres.",
     "magicLink": "Enviar um link de acesso",
     "magicLinkSent": "Enviamos um link para seu email. Ele expira em 15 minutos.",
+    "verifySent": "Enviamos um link para confirmar seu email. Abra-o para entrar.",
     "emailRequired": "Escreva seu email para enviarmos o link.",
     "loading": "Um momento…",
     "genericError": "Não conseguimos concluir o acesso. Confira seus dados."
@@ -385,7 +386,8 @@
     "approval": {
       "title": {
         "spend_credits": "Confirme o gasto",
-        "disconnect": "Confirme a desconexão"
+        "disconnect": "Confirme a desconexão",
+        "launch_ad": "Confirme a ativação da campanha"
       },
       "credits": "Custo estimado: {credits} créditos",
       "approve": "Aprovar",
@@ -1731,7 +1733,7 @@
     "subscribe": "Assinar",
     "currentPlan": "Seu plano atual",
     "unavailable": "Indisponível",
-    "managersOnly": "Só donos e admins podem gerenciar a cobrança.",
+    "managersOnly": "Só o dono da equipe pode gerenciar a cobrança.",
     "reasons": {
       "brands": "Você atingiu o limite de marcas do seu plano.",
       "members": "Você atingiu o limite de pessoas do seu plano.",
@@ -1787,6 +1789,11 @@
   },
   "emails": {
     "defaultTeamName": "Equipe de {name}",
+    "verification": {
+      "subject": "Confirme seu email na Chizpa",
+      "body": "Clique no botão para confirmar seu email e ativar sua conta. O link expira em 24 horas.",
+      "cta": "Confirmar meu email"
+    },
     "magicLink": {
       "subject": "Seu link para entrar na Chizpa",
       "body": "Clique no botão para entrar. O link expira em 15 minutos e só funciona uma vez.",

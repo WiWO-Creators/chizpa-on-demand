@@ -15,6 +15,7 @@ import type { TextJob } from "@chizpa/jobs";
 import { autoApproveDrafts, failArticleWriting, finishArticleWriting } from "@chizpa/publishing";
 import { and, eq } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
+import { sanitizeEmailHtml } from "../sanitize-email";
 import { runGeneration } from "./generation";
 
 const { blogAssets, brandDna, brands, creativeAssets, emailAssets } = schema;
@@ -110,7 +111,8 @@ async function translatedBlog(deps: WorkerDeps, job: TextJob, translation: Trans
 export async function processText(deps: WorkerDeps, job: TextJob, signal?: AbortSignal): Promise<void> {
   await runGeneration(deps, job, async (asset) => {
     if (job.kind === "email") {
-      const email = await emailForJob(deps, job, signal);
+      const generated = await emailForJob(deps, job, signal);
+      const email = { ...generated, html: sanitizeEmailHtml(generated.html) };
       await deps.db.transaction(async (tx) => {
         await tx.insert(emailAssets).values({ assetId: asset.id, ...email }).onConflictDoUpdate({ target: emailAssets.assetId, set: email });
         await tx.update(creativeAssets).set({ status: "ready", title: email.subject, mime: "text/html", error: null }).where(eq(creativeAssets.id, asset.id));

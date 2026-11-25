@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { decryptSecret, encryptSecret, hmacHex, verifyHmac } from "./crypto";
+import { credentialKeysFromEnv, decryptSecret, encryptSecret, hmacHex, reencryptSecret, verifyHmac } from "./crypto";
 import { socialProviderFromEnv } from "./index";
-import { createFakeSocialProvider, createZernioProvider, verifyZernioSignature } from "./social";
+import { checkZernioEvent, createFakeSocialProvider, createZernioProvider, verifyZernioSignature } from "./social";
 
 const KEY = randomBytes(32).toString("base64");
 
@@ -22,12 +22,53 @@ describe("cifrado de secretos", () => {
     expect(() => encryptSecret("x", "corta")).toThrow(/32 bytes/);
   });
 
+  it("rota por versión: cifra con la actual y descifra según el prefijo", () => {
+    const keyV2 = randomBytes(32).toString("base64");
+    const legacy = encryptSecret("viejo", KEY);
+    expect(legacy.startsWith("v1:")).toBe(true);
+    const ring = credentialKeysFromEnv({ CREDENTIALS_ENCRYPTION_KEY: KEY, CREDENTIALS_ENCRYPTION_KEY_V2: keyV2 })!;
+    expect(ring.current).toBe(2);
+    const fresh = encryptSecret("nuevo", ring);
+    expect(fresh.startsWith("v2:")).toBe(true);
+    expect(decryptSecret(legacy, ring)).toBe("viejo");
+    expect(decryptSecret(fresh, ring)).toBe("nuevo");
+    expect(() => decryptSecret(fresh, KEY)).toThrow(/v2/);
+    const migrated = reencryptSecret(legacy, ring);
+    expect(migrated.startsWith("v2:")).toBe(true);
+    expect(decryptSecret(migrated, ring)).toBe("viejo");
+  });
+
+  it("lee las claves del entorno y valida la versión actual", () => {
+    expect(credentialKeysFromEnv({})).toBeNull();
+    expect(credentialKeysFromEnv({ CREDENTIALS_ENCRYPTION_KEY: KEY })).toEqual({ current: 1, keys: { 1: KEY } });
+    const both = { CREDENTIALS_ENCRYPTION_KEY: KEY, CREDENTIALS_ENCRYPTION_KEY_V2: KEY, CREDENTIALS_ENCRYPTION_KEY_CURRENT: "1" };
+    expect(credentialKeysFromEnv(both)?.current).toBe(1);
+    expect(() => credentialKeysFromEnv({ ...both, CREDENTIALS_ENCRYPTION_KEY_CURRENT: "3" })).toThrow(/versión 3/);
+  });
+
   it("verifica firmas HMAC sin aceptar firmas ajenas", () => {
     const signature = hmacHex("{}", "s3cret");
     expect(verifyHmac("{}", signature, "s3cret")).toBe(true);
     expect(verifyHmac("{ }", signature, "s3cret")).toBe(false);
     expect(verifyHmac("{}", "abc", "s3cret")).toBe(false);
     expect(verifyZernioSignature("{}", null, "s3cret")).toBe(false);
+  });
+});
+
+describe("eventos del webhook de Zernio", () => {
+  const now = new Date("2026-11-23T12:00:00Z");
+  const at = (offsetMs: number) => new Date(now.getTime() + offsetMs).toISOString();
+
+  it("acepta un evento reciente y devuelve su id", () => {
+    expect(checkZernioEvent({ id: "evt1", timestamp: at(-60_000) }, now, 3_600)).toEqual({ ok: true, eventId: "evt1" });
+  });
+
+  it("rechaza eventos vencidos, del futuro o sin id/timestamp", () => {
+    expect(checkZernioEvent({ id: "e", timestamp: at(-7_200_000) }, now, 3_600)).toEqual({ ok: false, reason: "stale" });
+    expect(checkZernioEvent({ id: "e", timestamp: at(10 * 60_000) }, now, 3_600)).toEqual({ ok: false, reason: "stale" });
+    expect(checkZernioEvent({ timestamp: at(0) }, now, 3_600)).toEqual({ ok: false, reason: "malformed" });
+    expect(checkZernioEvent({ id: "e" }, now, 3_600)).toEqual({ ok: false, reason: "malformed" });
+    expect(checkZernioEvent({ id: "e", timestamp: "ayer" }, now, 3_600)).toEqual({ ok: false, reason: "malformed" });
   });
 });
 

@@ -42,6 +42,7 @@ async function main(): Promise<void> {
     social: socialProviderFromEnv(),
     adLibrary: adLibraryFromEnv(),
     spendApprovalHundredths: toHundredths(env.AGENT_SPEND_APPROVAL_CREDITS),
+    messageLimits: { perUserPerMinute: env.AGENT_MESSAGES_PER_MINUTE_USER, perTeamPerMinute: env.AGENT_MESSAGES_PER_MINUTE_TEAM },
     models: agentModels(ai),
     ai,
     runs,

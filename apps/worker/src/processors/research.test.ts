@@ -70,6 +70,7 @@ describe.skipIf(!url)("research de marca", () => {
       url: async (key: string) => `https://cdn.test/${key}`,
       downloadUrl: async (key: string) => `https://cdn.test/${key}?download`,
       uploadUrl: async (key: string) => `https://cdn.test/${key}?upload`,
+      getHead: async () => new Uint8Array(),
       head: async (key: string) => (files.has(key) ? { size: 1, contentType: undefined } : null),
       remove: async (keys: string[]) => keys.forEach((key) => files.delete(key)),
     } satisfies Storage;

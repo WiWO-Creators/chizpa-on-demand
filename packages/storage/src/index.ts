@@ -128,6 +128,18 @@ export function createStorage(config: StorageConfig) {
     },
 
     /**
+     * Lee solo los primeros bytes de un objeto (para comprobar su firma).
+     * @param key Clave.
+     * @param length Cantidad de bytes.
+     * @throws Error si no existe.
+     */
+    async getHead(key: string, length: number): Promise<Uint8Array> {
+      const response = await client.send(new GetObjectCommand({ Bucket, Key: key, Range: `bytes=0-${length - 1}` }));
+      if (!response.Body) throw new Error(`Objeto vacío: ${key}`);
+      return response.Body.transformToByteArray();
+    },
+
+    /**
      * URL para mostrar un objeto: pública si hay dominio, si no firmada por 1 h.
      * @param key Clave.
      */

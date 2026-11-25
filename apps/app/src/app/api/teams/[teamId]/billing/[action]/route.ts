@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { AppError } from "@chizpa/shared";
-import { MANAGER_ROLES, requireTeamRole } from "@/lib/access";
+import { requireTeamRole } from "@/lib/access";
 import { authed, parseBody } from "@/lib/api";
 import {
   createPortalSession,
@@ -11,14 +11,14 @@ import {
 } from "@/lib/billing/checkout";
 
 /**
- * Acciones de cobro (solo dueños y admins):
+ * Acciones de cobro (solo el dueño del equipo):
  * - `checkout`: suscribirse a un plan.
  * - `topup`: comprar créditos.
  * - `portal`: abrir el Customer Portal.
  * Devuelve `{ url }` para redirigir.
  */
 export const POST = authed<{ teamId: string; action: string }>(async ({ req, params, session }) => {
-  await requireTeamRole(session.user.id, params.teamId, MANAGER_ROLES);
+  await requireTeamRole(session.user.id, params.teamId, ["owner"]);
   const { email } = session.user;
   switch (params.action) {
     case "checkout":

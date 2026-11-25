@@ -129,7 +129,7 @@ export type CompositeWidget =
   | ApprovalWidget;
 
 /** Acciones que el agente solo ejecuta con la aprobación explícita del usuario. */
-export const APPROVAL_ACTIONS = ["spend_credits", "disconnect"] as const;
+export const APPROVAL_ACTIONS = ["spend_credits", "disconnect", "launch_ad"] as const;
 export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
 export const APPROVAL_DECISIONS = ["approved", "rejected"] as const;
 export type ApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
@@ -236,5 +236,7 @@ export const agentTokenClaimsSchema = z.object({
   sub: z.string().min(1),
   teamId: z.string().min(1),
   brandId: z.uuid(),
+  /** `true` si el staff está impersonando al usuario: el agente rechaza aprobar, lanzar ads y borrar hilos. */
+  imp: z.boolean().optional(),
 });
 export type AgentTokenClaims = z.infer<typeof agentTokenClaimsSchema>;

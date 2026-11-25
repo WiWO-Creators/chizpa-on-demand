@@ -5,12 +5,13 @@
  * cliente se pone al día con `/resume`.
  */
 import { balanceOf, capture, fromHundredths, release, reserve } from "@chizpa/credits";
-import { AppError, type ThreadItem, type ThreadSummary } from "@chizpa/shared";
+import { AppError, firstChatPillar, type ThreadItem, type ThreadSummary } from "@chizpa/shared";
 import { appendItem, recentItems, setThreadStatus, updateItem } from "@chizpa/threads";
 import { hasToolCall, isStepCount, streamText, type LanguageModel } from "ai";
 import type { AgentDeps } from "../deps";
-import { HISTORY_LIMIT, loadBrandContext, systemPrompt, threadFirstChatPillar, toModelMessages } from "./prompt";
+import { HISTORY_LIMIT, loadBrandContext, systemPrompt, threadOrigin, toModelMessages } from "./prompt";
 import { createTools, type TurnContext } from "./tools";
+import { toolsForOrigin } from "./untrusted";
 
 export const MAX_STEPS = 12;
 
@@ -53,7 +54,7 @@ async function consume(ctx: TurnContext, model: LanguageModel, signal: AbortSign
     model,
     system: await systemPrompt(deps.db, ctx.brand, { firstChatPillar: ctx.firstChatPillar }),
     messages: toModelMessages(items),
-    tools: createTools(ctx),
+    tools: toolsForOrigin(createTools(ctx), ctx.origin),
     // Un pedido de aprobación también deja el turno esperando al usuario.
     stopWhen: [isStepCount(MAX_STEPS), hasToolCall("ask_user"), hasToolCall("ask_user_for_assets"), () => ctx.state.awaitingInput],
     abortSignal: signal,
@@ -163,13 +164,14 @@ async function chargeMessage(ctx: TurnContext, userItemId: string): Promise<stri
  * @returns Estado final del hilo.
  */
 export async function runTurn(deps: AgentDeps, input: TurnInput, signal: AbortSignal): Promise<ThreadSummary["status"]> {
-  const [brand, pillar] = await Promise.all([loadBrandContext(deps.db, input.brandId), threadFirstChatPillar(deps.db, input.threadId)]);
+  const [brand, origin] = await Promise.all([loadBrandContext(deps.db, input.brandId), threadOrigin(deps.db, input.threadId)]);
   const ctx: TurnContext = {
     deps,
     threadId: input.threadId,
     userId: input.userId,
     brand,
-    firstChatPillar: pillar,
+    origin,
+    firstChatPillar: firstChatPillar(origin),
     state: { awaitingInput: false, spentHundredths: 0 },
     added: (item) => deps.hub.emit(input.threadId, { event: "thread.item.added", data: { item } }),
   };

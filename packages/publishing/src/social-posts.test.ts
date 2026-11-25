@@ -10,12 +10,14 @@ import {
   approvePost,
   cancelPost,
   claimDuePosts,
+  claimWebhookEvent,
   createPostsFromLibrary,
   createSocialPost,
   deletePost,
   failStuckPosts,
   listPostsInRange,
   recordPublishResult,
+  releaseWebhookEvent,
   STUCK_PUBLISHING_MS,
   updatePost,
 } from "./social-posts";
@@ -115,6 +117,15 @@ describe.skipIf(!dbUrl)("posts sociales", () => {
     const row = range.find((entry) => entry.post.id === post.id)!;
     expect(row.post).toMatchObject({ status: "published", externalUrl: "https://ig/p/1" });
     expect(row.media.map((media) => media.assetId)).toEqual([assetId]);
+  });
+
+  it("un evento de webhook solo se reclama una vez y se puede liberar", async () => {
+    const eventId = `evt-${crypto.randomUUID()}`;
+    expect(await claimWebhookEvent(db, eventId, "post.published")).toBe(true);
+    expect(await claimWebhookEvent(db, eventId, "post.published")).toBe(false);
+    await releaseWebhookEvent(db, eventId);
+    expect(await claimWebhookEvent(db, eventId, "post.published")).toBe(true);
+    await releaseWebhookEvent(db, eventId);
   });
 
   it("marca como fallidos los que quedaron publicándose sin respuesta", async () => {

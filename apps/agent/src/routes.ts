@@ -28,8 +28,8 @@ import { z } from "zod";
 import { loadBrandContext } from "./agent/prompt";
 import { decideApproval } from "./agent/approvals";
 import { runTurn } from "./agent/run-turn";
-import { hitRateLimit } from "./rate-limit";
-import { assertBrandAccess, loadThread, verifyAgentToken } from "./auth";
+import { hitMessageLimits, hitRateLimit, hitResumeLimit } from "./rate-limit";
+import { assertBrandAccess, assertNotImpersonating, loadThread, verifyAgentToken } from "./auth";
 import { registerAdsRoutes } from "./ads-routes";
 import { registerCompetitorRoutes } from "./competitor-routes";
 import { registerSeoRoutes } from "./seo-routes";
@@ -47,6 +47,8 @@ const CONTINUE_MESSAGE = "Continúa";
 declare module "fastify" {
   interface FastifyRequest {
     claims: AgentTokenClaims;
+    /** Rol del usuario en el equipo, leído de la base en cada petición. */
+    role: string;
   }
 }
 
@@ -169,10 +171,11 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
 
   app.register(async (v1) => {
     v1.decorateRequest("claims", null as unknown as AgentTokenClaims);
+    v1.decorateRequest("role", "");
     v1.addHook("onRequest", async (request) => {
       if (request.method === "OPTIONS") return;
       request.claims = await verifyAgentToken(request.headers.authorization, secret);
-      await assertBrandAccess(deps.db, request.claims);
+      request.role = await assertBrandAccess(deps.db, request.claims);
     });
 
     registerBrandRoutes(v1, deps);
@@ -196,6 +199,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       const { brandId } = brandParams.parse(request.params);
       if (brandId !== request.claims.brandId) throw new AppError("FORBIDDEN", "El token es de otra marca.");
       const input = newThreadInputSchema.parse(request.body);
+      await hitMessageLimits(deps.redis, deps.messageLimits, request.claims);
       const [thread] = await deps.db
         .insert(threads)
         .values({
@@ -258,6 +262,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
     });
 
     v1.delete("/threads/:id", async (request, reply) => {
+      assertNotImpersonating(request.claims);
       const { id } = idParams.parse(request.params);
       await loadThread(deps.db, request.claims, id);
       deps.runs.get(id)?.abort();
@@ -269,6 +274,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       const { id } = idParams.parse(request.params);
       const input = userMessageInputSchema.parse(request.body);
       const thread = await loadThread(deps.db, request.claims, id);
+      await hitMessageLimits(deps.redis, deps.messageLimits, request.claims);
       const lock = await lockOrConflict(deps, id);
       await startTurnStream(deps, request, reply, thread, input, lock);
     });
@@ -280,6 +286,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       const [row] = await deps.db.select().from(threadItems).where(and(eq(threadItems.id, itemId), eq(threadItems.threadId, id)));
       if (!row || row.type !== "structured_input") throw new AppError("NOT_FOUND", "Pregunta inexistente.");
       if (row.status !== "in_progress") throw new AppError("CONFLICT", "La pregunta ya fue respondida.");
+      await hitMessageLimits(deps.redis, deps.messageLimits, request.claims);
       const lock = await lockOrConflict(deps, id);
       const question = toThreadItem(row).payload as StructuredInputPayload;
       const answered = await updateItem(deps.db, itemId, { ...question, answers }, "done");
@@ -295,12 +302,15 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       if (action.type !== "chizpa.continue_stopped_response" && action.type !== APPROVAL_DECIDE_ACTION) throw new AppError("VALIDATION", `Acción no soportada: ${action.type}`);
       const thread = await loadThread(deps.db, request.claims, id);
       if (action.type === "chizpa.continue_stopped_response") {
+        await hitMessageLimits(deps.redis, deps.messageLimits, request.claims);
         const lock = await lockOrConflict(deps, id);
         return startTurnStream(deps, request, reply, thread, { text: CONTINUE_MESSAGE, attachments: [] }, lock);
       }
+      assertNotImpersonating(request.claims);
       const { decision } = approvalDecisionSchema.parse(action.payload);
+      await hitMessageLimits(deps.redis, deps.messageLimits, request.claims);
       const lock = await lockOrConflict(deps, id);
-      const decided = await decideApproval(deps.db, id, action.itemId, decision, request.claims.sub).catch(async (error: unknown) => {
+      const decided = await decideApproval(deps.db, id, action.itemId, decision, request.claims.sub, request.role).catch(async (error: unknown) => {
         await lock.release();
         throw error;
       });
@@ -313,6 +323,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       const { id } = idParams.parse(request.params);
       const { afterSeq } = resumeSchema.parse(request.body);
       const thread = await loadThread(deps.db, request.claims, id);
+      await hitResumeLimit(deps.redis, deps.messageLimits, request.claims);
       await serveThreadStream(deps, request, reply, { threadId: id, teamId: thread.teamId, afterSeq, turn: false });
     });
 

@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 
 type Mode = "login" | "signup";
-type Status = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string } | { kind: "sent" };
+type Status = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string } | { kind: "sent" } | { kind: "verify" };
 
 interface AuthFormProps {
   mode: Mode;
@@ -43,6 +43,11 @@ export function AuthForm({ mode, googleEnabled, next }: AuthFormProps) {
         : await authClient.signIn.email({ email, password });
     if (result.error) {
       setStatus({ kind: "error", message: result.error.message ?? t("genericError") });
+      return;
+    }
+    // Con verificación de email obligatoria el registro no abre sesión.
+    if (mode === "signup" && !result.data?.token) {
+      setStatus({ kind: "verify" });
       return;
     }
     router.replace(callbackURL);
@@ -108,6 +113,7 @@ export function AuthForm({ mode, googleEnabled, next }: AuthFormProps) {
         <div aria-live="polite" className="min-h-5 text-sm">
           {status.kind === "error" ? <p className="text-destructive">{status.message}</p> : null}
           {status.kind === "sent" ? <p className="text-purple">{t("magicLinkSent")}</p> : null}
+          {status.kind === "verify" ? <p className="text-purple">{t("verifySent")}</p> : null}
         </div>
 
         <Button type="submit" size="lg" disabled={loading}>

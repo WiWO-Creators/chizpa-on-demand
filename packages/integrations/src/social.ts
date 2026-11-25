@@ -352,3 +352,29 @@ export function createFakeSocialProvider(): SocialProvider {
 export function verifyZernioSignature(rawBody: string, signature: string | null, secret: string): boolean {
   return Boolean(signature) && verifyHmac(rawBody, signature!, secret);
 }
+
+/** Desfase tolerado hacia el futuro entre el reloj de Zernio y el nuestro. */
+const WEBHOOK_FUTURE_SKEW_MS = 5 * 60_000;
+
+/**
+ * Valida los campos `id` y `timestamp` del evento (van dentro del cuerpo firmado).
+ * Zernio conserva el `timestamp` original en cada reintento, así que la ventana
+ * debe cubrir su calendario de reintentos; la repetición dentro de ella la
+ * frena la idempotencia por `id`.
+ * @param payload Cuerpo ya verificado y parseado.
+ * @param now Instante actual.
+ * @param toleranceSeconds Antigüedad máxima aceptada del evento.
+ * @returns El ID del evento, o el motivo del rechazo.
+ */
+export function checkZernioEvent(
+  payload: { id?: unknown; timestamp?: unknown },
+  now: Date,
+  toleranceSeconds: number,
+): { ok: true; eventId: string } | { ok: false; reason: "malformed" | "stale" } {
+  if (typeof payload.id !== "string" || !payload.id || typeof payload.timestamp !== "string") return { ok: false, reason: "malformed" };
+  const sentAt = Date.parse(payload.timestamp);
+  if (Number.isNaN(sentAt)) return { ok: false, reason: "malformed" };
+  const age = now.getTime() - sentAt;
+  if (age > toleranceSeconds * 1000 || age < -WEBHOOK_FUTURE_SKEW_MS) return { ok: false, reason: "stale" };
+  return { ok: true, eventId: payload.id };
+}

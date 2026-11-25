@@ -1,5 +1,5 @@
 import "server-only";
-import { MANAGER_ROLES, type TeamRole, requireTeamRole } from "../access";
+import { type TeamRole, requireTeamRole } from "../access";
 import type { Session } from "../auth";
 import { activeTeamId } from "../session";
 
@@ -14,5 +14,5 @@ import { activeTeamId } from "../session";
 export async function billingTeam(session: Session, teamParam: string | string[] | undefined) {
   const teamId = typeof teamParam === "string" && teamParam ? teamParam : await activeTeamId(session);
   const role: TeamRole = await requireTeamRole(session.user.id, teamId);
-  return { teamId, role, canManage: (MANAGER_ROLES as readonly string[]).includes(role) };
+  return { teamId, role, canManage: role === "owner" };
 }

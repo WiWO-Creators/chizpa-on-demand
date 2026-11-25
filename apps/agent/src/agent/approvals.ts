@@ -9,9 +9,13 @@ import { AppError, type ApprovalAction, type ApprovalDecision, type ApprovalWidg
 import { appendItem, toThreadItem, updateItem } from "@chizpa/threads";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { assertManager } from "../auth";
 import type { TurnContext } from "./tools";
 
 const { agentActionRequests, threadItems } = schema;
+
+/** Acciones que en la app exigen dueño o admin; aprobarlas aquí también. */
+const MANAGER_ONLY_ACTIONS: readonly ApprovalAction[] = ["launch_ad", "disconnect"];
 
 /** Campo que las tools sensibles aceptan para ejecutar con una aprobación. */
 export const approvalField = {
@@ -153,14 +157,23 @@ export async function spendGate(ctx: TurnContext, call: ToolCall, approvalId: st
  * @param itemId Ítem del widget.
  * @param decision Aprobado o rechazado.
  * @param userId Quién decide.
+ * @param role Rol de quien decide en el equipo.
  * @returns Ítem actualizado y el mensaje que inicia el turno siguiente.
- * @throws AppError NOT_FOUND si el widget no es una aprobación del hilo; CONFLICT si ya se decidió.
+ * @throws AppError NOT_FOUND si el widget no es una aprobación del hilo; CONFLICT si ya se decidió; FORBIDDEN si aprobar exige rol de administración y no lo tiene.
  */
-export async function decideApproval(db: Database, threadId: string, itemId: string, decision: ApprovalDecision, userId: string): Promise<{ item: ThreadItem | null; text: string }> {
+export async function decideApproval(
+  db: Database,
+  threadId: string,
+  itemId: string,
+  decision: ApprovalDecision,
+  userId: string,
+  role: string,
+): Promise<{ item: ThreadItem | null; text: string }> {
   const [row] = await db.select().from(threadItems).where(and(eq(threadItems.id, itemId), eq(threadItems.threadId, threadId)));
   const payload = row ? toThreadItem(row).payload : null;
   const widget = payload && "widget" in payload ? payload.widget : null;
   if (!widget || widget.kind !== "approval") throw new AppError("NOT_FOUND", "Aprobación inexistente.");
+  if (decision === "approved" && MANAGER_ONLY_ACTIONS.includes(widget.action)) assertManager(role);
   const decided = await db
     .update(agentActionRequests)
     .set({ status: decision, decidedBy: userId, decidedAt: new Date(), updatedAt: new Date() })

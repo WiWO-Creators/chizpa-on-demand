@@ -1,0 +1,527 @@
+{
+  "environment": {
+    "cpus": 6,
+    "totalMemMb": 9946,
+    "loadAverageAtEnd": [
+      11.2,
+      11.9,
+      9.5
+    ],
+    "node": "v24.18.1"
+  },
+  "generatedAt": "2026-11-23T17:59:38.077Z",
+  "aiProvider": "fake",
+  "chat": [
+    {
+      "concurrency": 1,
+      "turns": 40,
+      "ok": 40,
+      "errors": {},
+      "throughputPerSecond": 2.2,
+      "wallSeconds": 17.9,
+      "ttfbMs": {
+        "n": 40,
+        "min": 17,
+        "mean": 64,
+        "p50": 36,
+        "p95": 196,
+        "p99": 435,
+        "max": 435
+      },
+      "doneMs": {
+        "n": 40,
+        "min": 273,
+        "mean": 444,
+        "p50": 347,
+        "p95": 1022,
+        "p99": 1283,
+        "max": 1283
+      },
+      "closeMs": {
+        "n": 40,
+        "min": 275,
+        "mean": 449,
+        "p50": 359,
+        "p95": 1022,
+        "p99": 1286,
+        "max": 1286
+      },
+      "agentCpuPercent": 22,
+      "agentPeakRssMb": 332,
+      "workerCpuPercent": 16,
+      "workerPeakRssMb": 350
+    },
+    {
+      "concurrency": 10,
+      "turns": 40,
+      "ok": 40,
+      "errors": {},
+      "throughputPerSecond": 9.7,
+      "wallSeconds": 4.1,
+      "ttfbMs": {
+        "n": 40,
+        "min": 33,
+        "mean": 114,
+        "p50": 97,
+        "p95": 189,
+        "p99": 326,
+        "max": 326
+      },
+      "doneMs": {
+        "n": 40,
+        "min": 529,
+        "mean": 981,
+        "p50": 891,
+        "p95": 1386,
+        "p99": 1494,
+        "max": 1494
+      },
+      "closeMs": {
+        "n": 40,
+        "min": 531,
+        "mean": 987,
+        "p50": 910,
+        "p95": 1390,
+        "p99": 1508,
+        "max": 1508
+      },
+      "agentCpuPercent": 57,
+      "agentPeakRssMb": 361,
+      "workerCpuPercent": 0,
+      "workerPeakRssMb": 339
+    },
+    {
+      "concurrency": 25,
+      "turns": 100,
+      "ok": 100,
+      "errors": {},
+      "throughputPerSecond": 22.2,
+      "wallSeconds": 4.5,
+      "ttfbMs": {
+        "n": 100,
+        "min": 78,
+        "mean": 111,
+        "p50": 106,
+        "p95": 149,
+        "p99": 216,
+        "max": 236
+      },
+      "doneMs": {
+        "n": 100,
+        "min": 770,
+        "mean": 1032,
+        "p50": 1003,
+        "p95": 1243,
+        "p99": 1342,
+        "max": 1438
+      },
+      "closeMs": {
+        "n": 100,
+        "min": 855,
+        "mean": 1087,
+        "p50": 1056,
+        "p95": 1291,
+        "p99": 1505,
+        "max": 1547
+      },
+      "agentCpuPercent": 85,
+      "agentPeakRssMb": 451,
+      "workerCpuPercent": 0,
+      "workerPeakRssMb": 339
+    },
+    {
+      "concurrency": 50,
+      "turns": 200,
+      "ok": 200,
+      "errors": {},
+      "throughputPerSecond": 11.4,
+      "wallSeconds": 17.5,
+      "ttfbMs": {
+        "n": 200,
+        "min": 199,
+        "mean": 435,
+        "p50": 348,
+        "p95": 874,
+        "p99": 1319,
+        "max": 1921
+      },
+      "doneMs": {
+        "n": 200,
+        "min": 2493,
+        "mean": 3981,
+        "p50": 4091,
+        "p95": 4758,
+        "p99": 4914,
+        "max": 5099
+      },
+      "closeMs": {
+        "n": 200,
+        "min": 2495,
+        "mean": 4262,
+        "p50": 4228,
+        "p95": 5072,
+        "p99": 5264,
+        "max": 6009
+      },
+      "agentCpuPercent": 66,
+      "agentPeakRssMb": 548,
+      "workerCpuPercent": 0,
+      "workerPeakRssMb": 339
+    },
+    {
+      "concurrency": 100,
+      "turns": 400,
+      "ok": 400,
+      "errors": {},
+      "throughputPerSecond": 9.7,
+      "wallSeconds": 41.3,
+      "ttfbMs": {
+        "n": 400,
+        "min": 303,
+        "mean": 931,
+        "p50": 876,
+        "p95": 1365,
+        "p99": 1696,
+        "max": 2428
+      },
+      "doneMs": {
+        "n": 400,
+        "min": 5640,
+        "mean": 9751,
+        "p50": 9888,
+        "p95": 10944,
+        "p99": 11571,
+        "max": 11909
+      },
+      "closeMs": {
+        "n": 400,
+        "min": 8117,
+        "mean": 10279,
+        "p50": 10060,
+        "p95": 11450,
+        "p99": 11965,
+        "max": 12988
+      },
+      "agentCpuPercent": 51,
+      "agentPeakRssMb": 961,
+      "workerCpuPercent": 0,
+      "workerPeakRssMb": 339
+    },
+    {
+      "concurrency": 200,
+      "turns": 800,
+      "ok": 800,
+      "errors": {},
+      "throughputPerSecond": 10.9,
+      "wallSeconds": 73.6,
+      "ttfbMs": {
+        "n": 800,
+        "min": 506,
+        "mean": 1877,
+        "p50": 1641,
+        "p95": 3535,
+        "p99": 3601,
+        "max": 3620
+      },
+      "doneMs": {
+        "n": 800,
+        "min": 11062,
+        "mean": 17149,
+        "p50": 16644,
+        "p95": 21225,
+        "p99": 21395,
+        "max": 21614
+      },
+      "closeMs": {
+        "n": 800,
+        "min": 11250,
+        "mean": 18332,
+        "p50": 19647,
+        "p95": 21904,
+        "p99": 22303,
+        "max": 22675
+      },
+      "agentCpuPercent": 58,
+      "agentPeakRssMb": 1435,
+      "workerCpuPercent": 1,
+      "workerPeakRssMb": 337
+    }
+  ],
+  "image": [
+    {
+      "concurrency": 10,
+      "turns": 30,
+      "ok": 30,
+      "errors": {},
+      "throughputPerSecond": 5.6,
+      "wallSeconds": 5.3,
+      "ttfbMs": {
+        "n": 30,
+        "min": 23,
+        "mean": 65,
+        "p50": 62,
+        "p95": 130,
+        "p99": 163,
+        "max": 163
+      },
+      "doneMs": {
+        "n": 30,
+        "min": 1133,
+        "mean": 1603,
+        "p50": 1594,
+        "p95": 2010,
+        "p99": 2065,
+        "max": 2065
+      },
+      "closeMs": {
+        "n": 30,
+        "min": 1155,
+        "mean": 1678,
+        "p50": 1636,
+        "p95": 2140,
+        "p99": 2328,
+        "max": 2328
+      },
+      "agentCpuPercent": 50,
+      "agentPeakRssMb": 1435,
+      "workerCpuPercent": 93,
+      "workerPeakRssMb": 299
+    },
+    {
+      "concurrency": 40,
+      "turns": 120,
+      "ok": 120,
+      "errors": {},
+      "throughputPerSecond": 5.5,
+      "wallSeconds": 21.8,
+      "ttfbMs": {
+        "n": 120,
+        "min": 116,
+        "mean": 487,
+        "p50": 362,
+        "p95": 1356,
+        "p99": 2244,
+        "max": 2713
+      },
+      "doneMs": {
+        "n": 120,
+        "min": 4463,
+        "mean": 6533,
+        "p50": 6298,
+        "p95": 8593,
+        "p99": 8718,
+        "max": 8958
+      },
+      "closeMs": {
+        "n": 120,
+        "min": 4522,
+        "mean": 6905,
+        "p50": 6634,
+        "p95": 8935,
+        "p99": 9182,
+        "max": 9445
+      },
+      "agentCpuPercent": 57,
+      "agentPeakRssMb": 1436,
+      "workerCpuPercent": 78,
+      "workerPeakRssMb": 377
+    }
+  ],
+  "sameThread": {
+    "accepted": 1,
+    "conflicts": 19
+  },
+  "creditExhaustion": {
+    "http200": 60,
+    "chargedTurns": 20,
+    "topupWidgets": 40
+  },
+  "imageExhaustion": {
+    "http200": 30,
+    "spentCredits": 40,
+    "readyImages": 10
+  },
+  "messageLimit": {
+    "accepted": 20,
+    "limited": 10
+  },
+  "checks": [
+    {
+      "label": "chat: reconcile ok tras la carga",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 9842000,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 9842000,
+        "ledgerSumHundredths": 9842000
+      }
+    },
+    {
+      "label": "imagen: todos los assets quedaron ready",
+      "ok": true,
+      "detail": {
+        "readyN": 150,
+        "totalAssets": 150
+      }
+    },
+    {
+      "label": "imagen: sin reservas held colgadas",
+      "ok": true,
+      "detail": {
+        "n": 0
+      }
+    },
+    {
+      "label": "imagen: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 9970000,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 9970000,
+        "ledgerSumHundredths": 9970000
+      }
+    },
+    {
+      "label": "mismo hilo: 1 de 20 aceptado, 19 con 409",
+      "ok": true,
+      "detail": {
+        "accepted": 1,
+        "conflicts": 19
+      }
+    },
+    {
+      "label": "mismo hilo: se cobraron 2 créditos (hilo inicial + 1 mensaje)",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 4800,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "mismo hilo: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 4800,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 4800,
+        "ledgerSumHundredths": 4800
+      }
+    },
+    {
+      "label": "agotamiento: exactamente 20 turnos cobrados de 60",
+      "ok": true,
+      "detail": {
+        "n": 20
+      }
+    },
+    {
+      "label": "agotamiento: los otros 40 recibieron el widget de recarga",
+      "ok": true,
+      "detail": {
+        "n": 40
+      }
+    },
+    {
+      "label": "agotamiento: saldo final 0 y nada reservado (sin gasto de más)",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 0,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "agotamiento: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 0,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 0,
+        "ledgerSumHundredths": 0
+      }
+    },
+    {
+      "label": "imagen+saldo: lo gastado nunca supera el saldo inicial (40)",
+      "ok": true,
+      "detail": {
+        "spentHundredths": 4000
+      }
+    },
+    {
+      "label": "imagen+saldo: saldo + gastado = 40 créditos",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 0,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "imagen+saldo: imágenes listas = capturas de chat_image",
+      "ok": true,
+      "detail": {
+        "readyImages": 10,
+        "imageCaptures": 10
+      }
+    },
+    {
+      "label": "imagen+saldo: sin reservas held",
+      "ok": true,
+      "detail": {
+        "held": 0
+      }
+    },
+    {
+      "label": "imagen+saldo: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 0,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 0,
+        "ledgerSumHundredths": 0
+      }
+    },
+    {
+      "label": "límite de mensajes: 20 aceptados y 10 con 429 (30 simultáneos de un usuario)",
+      "ok": true,
+      "detail": {
+        "accepted": 20,
+        "limited": 10
+      }
+    },
+    {
+      "label": "límite de mensajes: solo se cobraron los 20 aceptados",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 8000,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "límite de mensajes: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 8000,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 8000,
+        "ledgerSumHundredths": 8000
+      }
+    }
+  ]
+}

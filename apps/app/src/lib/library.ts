@@ -5,7 +5,7 @@ import "server-only";
  */
 import { schema } from "@chizpa/db";
 import { blogDocx, blogHtmlDocument } from "@chizpa/integrations/blog-export";
-import { AppError, type BulkAction, UPLOAD_TYPES, type UploadRequest } from "@chizpa/shared";
+import { AppError, type BulkAction, FILE_SIGNATURE_BYTES, matchesFileSignature, UPLOAD_TYPES, type UploadRequest } from "@chizpa/shared";
 import { uploadKey } from "@chizpa/storage";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { requireBrandAccess, isUuid } from "./access";
@@ -195,14 +195,23 @@ export async function completeUpload(userId: string, uploadId: string): Promise<
   const object = await storage().head(upload.fileKey);
   if (!object) throw new AppError("VALIDATION", "El archivo no llegó al almacenamiento.");
   const type = UPLOAD_TYPES[upload.mime as keyof typeof UPLOAD_TYPES];
-  if (!type || object.size > type.maxBytes || object.contentType !== upload.mime) {
-    await db.update(uploads).set({ status: "rejected" }).where(eq(uploads.id, uploadId));
+  const declaredOk = Boolean(type) && object.size <= type!.maxBytes && object.contentType === upload.mime;
+  // El Content-Type del PUT lo elige el cliente: se confirma con los bytes reales.
+  const signatureOk = declaredOk && matchesFileSignature(upload.mime, await storage().getHead(upload.fileKey, FILE_SIGNATURE_BYTES));
+  if (!type || !signatureOk) {
+    await db.update(uploads).set({ status: "rejected" }).where(and(eq(uploads.id, uploadId), eq(uploads.status, "pending")));
     await storage().remove([upload.fileKey]);
     throw new AppError("VALIDATION", "El archivo no coincide con lo declarado.");
   }
 
   const [asset] = await db.transaction(async (tx) => {
-    await tx.update(uploads).set({ status: "ready", size: object.size }).where(eq(uploads.id, uploadId));
+    // Reclamo atómico: dos confirmaciones simultáneas no crean dos assets.
+    const claimed = await tx
+      .update(uploads)
+      .set({ status: "ready", size: object.size })
+      .where(and(eq(uploads.id, uploadId), eq(uploads.status, "pending")))
+      .returning({ id: uploads.id });
+    if (claimed.length === 0) throw new AppError("CONFLICT", "La subida ya fue procesada.");
     return tx
       .insert(creativeAssets)
       .values({

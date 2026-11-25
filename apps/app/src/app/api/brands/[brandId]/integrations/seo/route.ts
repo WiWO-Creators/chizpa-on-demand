@@ -5,7 +5,7 @@ import {
   saveSeoConnection,
 } from "@chizpa/publishing";
 import { seoConnectionSchema } from "@chizpa/shared";
-import { requireBrandAccess } from "@/lib/access";
+import { MANAGER_ROLES, requireBrandAccess } from "@/lib/access";
 import { authed, parseBody } from "@/lib/api";
 import { db } from "@/lib/db";
 import { prepareSeoConnection } from "@/lib/seo";
@@ -24,7 +24,7 @@ export const GET = authed<Params>(async ({ params, session }) => {
  * devuelve una sola vez el secreto del webhook si se generó.
  */
 export const PUT = authed<Params>(async ({ req, params, session }) => {
-  const { brand } = await requireBrandAccess(session.user.id, params.brandId);
+  const { brand } = await requireBrandAccess(session.user.id, params.brandId, MANAGER_ROLES);
   const input = await parseBody(req, seoConnectionSchema);
   const existing = await getSeoConnection(db, brand.id);
   const { sealed, webhookSecret } = await prepareSeoConnection(input, existing);
@@ -34,7 +34,7 @@ export const PUT = authed<Params>(async ({ req, params, session }) => {
 
 /** Desconecta el blog. */
 export const DELETE = authed<Params>(async ({ params, session }) => {
-  const { brand } = await requireBrandAccess(session.user.id, params.brandId);
+  const { brand } = await requireBrandAccess(session.user.id, params.brandId, MANAGER_ROLES);
   await removeSeoConnection(db, brand.id);
   return { ok: true };
 });

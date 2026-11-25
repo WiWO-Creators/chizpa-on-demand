@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     "@chizpa/brand",
     "@chizpa/integrations",
     "@chizpa/publishing",
+    "@chizpa/scrape",
   ],
   // La media se sirve desde R2; Vercel no optimiza imágenes (costo).
   images: { unoptimized: true },

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@chizpa/scrape": "*",
     "@chizpa/shared": "*",
     "docx": "^9.16.0",
     "marked": "^18.2.1"

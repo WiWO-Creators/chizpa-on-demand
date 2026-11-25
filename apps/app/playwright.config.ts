@@ -15,5 +15,12 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "npm run dev", url: `${baseURL}/api/health`, reuseExistingServer: true, timeout: 120_000 },
+    : {
+        command: "npm run dev",
+        url: `${baseURL}/api/health`,
+        reuseExistingServer: true,
+        timeout: 120_000,
+        // Las pruebas registran usuarios por API sin abrir su bandeja de entrada.
+        env: { REQUIRE_EMAIL_VERIFICATION: "false" },
+      },
 });

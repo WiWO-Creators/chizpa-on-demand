@@ -1,7 +1,9 @@
-import { verifyZernioSignature } from "@chizpa/integrations";
+import { checkZernioEvent, verifyZernioSignature } from "@chizpa/integrations";
 import {
   applyPostWebhook,
+  claimWebhookEvent,
   expireSocialAccount,
+  releaseWebhookEvent,
   type PostWebhookEvent,
 } from "@chizpa/publishing";
 import { NextResponse, type NextRequest } from "next/server";
@@ -36,10 +38,27 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   }
-  if (payload.event === "account.disconnected") {
-    await expireSocialAccount(db, (payload as AccountEvent).account.accountId);
-  } else if ("post" in payload && payload.post?.id) {
-    await applyPostWebhook(db, payload);
+  const checked = checkZernioEvent(
+    payload as { id?: unknown; timestamp?: unknown },
+    new Date(),
+    Number(env().ZERNIO_WEBHOOK_TOLERANCE_SECONDS),
+  );
+  if (!checked.ok) {
+    return NextResponse.json({ error: "Evento inválido o vencido" }, { status: 400 });
+  }
+  // Reintento ya procesado: se confirma sin repetir efectos.
+  if (!(await claimWebhookEvent(db, checked.eventId, payload.event))) {
+    return NextResponse.json({ received: true, duplicate: true });
+  }
+  try {
+    if (payload.event === "account.disconnected") {
+      await expireSocialAccount(db, (payload as AccountEvent).account.accountId);
+    } else if ("post" in payload && payload.post?.id) {
+      await applyPostWebhook(db, payload);
+    }
+  } catch (error) {
+    await releaseWebhookEvent(db, checked.eventId);
+    throw error;
   }
   return NextResponse.json({ received: true });
 }

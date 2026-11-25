@@ -1,6 +1,8 @@
 import "server-only";
 import {
+  credentialKeysFromEnv,
   decryptSecret,
+  type KeyRing,
   type SiteGrant,
   type SiteOAuthProvider,
   type SitePlatform,
@@ -53,10 +55,10 @@ const callbackUrl = () => new URL(SITE_CALLBACK_PATH, env().APP_URL).toString();
  * Clave de cifrado de credenciales.
  * @throws AppError INTERNAL si falta.
  */
-function encryptionKey(): string {
-  const key = env().CREDENTIALS_ENCRYPTION_KEY;
-  if (!key) throw new AppError("INTERNAL", "Falta CREDENTIALS_ENCRYPTION_KEY.");
-  return key;
+function encryptionKey(): KeyRing {
+  const keys = credentialKeysFromEnv(process.env);
+  if (!keys) throw new AppError("INTERNAL", "Falta CREDENTIALS_ENCRYPTION_KEY.");
+  return keys;
 }
 
 /**

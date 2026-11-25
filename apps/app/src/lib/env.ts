@@ -12,6 +12,8 @@ const schema = z.object({
   APP_URL: z.string().url().default("http://localhost:3000"),
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
+  /** Exige email verificado para entrar con contraseña. Solo las pruebas e2e lo apagan. */
+  REQUIRE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("true"),
   RESEND_API_KEY: optional,
   EMAIL_FROM: z.string().default("Chizpa <hola@chizpa.com>"),
   STRIPE_SECRET_KEY: optional,
@@ -32,6 +34,8 @@ const schema = z.object({
   ZERNIO_API_KEY: optional,
   ZERNIO_BASE_URL: optional,
   ZERNIO_WEBHOOK_SECRET: optional,
+  /** Antigüedad máxima (s) del `timestamp` de un webhook de Zernio; cubre sus reintentos. */
+  ZERNIO_WEBHOOK_TOLERANCE_SECONDS: z.string().regex(/^[1-9]\d*$/, "Debe ser un entero positivo").default("86400"),
   /** `fake` en desarrollo: el OAuth de WordPress.com y Shopify no sale de la app. */
   SITE_OAUTH_PROVIDER: z.enum(["fake", "real"]).default("fake"),
   WPCOM_CLIENT_ID: optional,
