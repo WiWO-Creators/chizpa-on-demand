@@ -114,6 +114,28 @@ export function reencryptSecret(sealed: string, keys: EncryptionKeys): string {
 }
 
 /**
+ * Versión de clave con la que se cifró un secreto.
+ * @param sealed Texto cifrado.
+ * @returns La versión, o `null` si no tiene el formato `v<n>:…`.
+ */
+export function sealedVersion(sealed: string): number | null {
+  const version = SEALED_VERSION_PATTERN.exec(sealed.split(":")[0] ?? "")?.[1];
+  return version ? Number(version) : null;
+}
+
+/**
+ * Paso idempotente de la rotación: re-cifra solo si el secreto no usa ya la versión actual.
+ * @param sealed Texto cifrado con cualquier versión conocida.
+ * @param keys Juego de claves.
+ * @returns El secreto cifrado con la versión actual, o `null` si ya la usaba.
+ * @throws Error si el secreto no se puede descifrar con las claves dadas.
+ */
+export function rotateSecret(sealed: string, keys: KeyRing): string | null {
+  if (sealedVersion(sealed) === keys.current) return null;
+  return reencryptSecret(sealed, keys);
+}
+
+/**
  * Firma HMAC-SHA256 en hexadecimal.
  * @param payload Contenido firmado.
  * @param secret Secreto compartido.

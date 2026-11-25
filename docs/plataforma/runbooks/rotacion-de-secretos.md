@@ -42,7 +42,11 @@ Procedimiento (orden obligatorio, porque app y worker deben poder descifrar lo q
 1. Generar la clave: `openssl rand -base64 32` (debe decodificar a 32 bytes; si no, el servicio lanza error).
 2. En **worker y app**, agregar `CREDENTIALS_ENCRYPTION_KEY_V2=<nueva>` y **fijar** `CREDENTIALS_ENCRYPTION_KEY_CURRENT=1` (conserva v1 como clave de cifrado). Desplegar worker y luego app. A partir de aquí, todos pueden descifrar v1 y v2, y todo sigue cifrándose con v1.
 3. Cambiar `CREDENTIALS_ENCRYPTION_KEY_CURRENT=2` (o quitar la variable). Desplegar worker y luego app. Los secretos nuevos y las reconexiones se cifran con v2.
-4. Migrar lo existente: `reencryptSecret` (en `packages/integrations/src/crypto.ts`) vuelve a cifrar un secreto con la versión actual. **No hay todavía un script que lo aplique a las filas**: hay que escribir y ejecutar uno puntual (recorrer ambas columnas, `reencryptSecret`, `UPDATE` en una transacción por lotes, con backup previo). Es una brecha abierta de la fase 8.
+4. Migrar lo existente con `scripts/rotate-credentials/reencrypt.ts` (usa `rotateSecret` de `packages/integrations/src/crypto.ts`). Con un backup reciente (`scripts/backup/backup.ts`) y las claves de **todas** las versiones presentes en el entorno:
+   - Ensayo, sin escribir: `DATABASE_URL=<conexión directa> npx tsx scripts/rotate-credentials/reencrypt.ts`
+   - Aplicar: el mismo comando con `--apply` (opcional `--batch 100`).
+   - Es idempotente (omite lo que ya usa la versión actual) y cada `UPDATE` exige que el valor siga igual a lo leído, así que no pisa escrituras concurrentes. Nunca imprime secretos; las filas que no se pueden descifrar se listan por id y el script sale con código 1.
+   - Pendiente: probarlo contra una base real antes de la primera rotación en producción (no se pudo en local por falta de Postgres nativo).
 5. Verificar que no queda nada con el prefijo viejo:
    - `select count(*) from integration_accounts where credentials_enc like 'v1:%';`
    - `select count(*) from seo_connections where secret_enc like 'v1:%';`

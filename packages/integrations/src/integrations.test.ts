@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { credentialKeysFromEnv, decryptSecret, encryptSecret, hmacHex, reencryptSecret, verifyHmac } from "./crypto";
+import { credentialKeysFromEnv, decryptSecret, encryptSecret, hmacHex, reencryptSecret, rotateSecret, sealedVersion, verifyHmac } from "./crypto";
 import { socialProviderFromEnv } from "./index";
 import { checkZernioEvent, createFakeSocialProvider, createZernioProvider, verifyZernioSignature } from "./social";
 
@@ -36,6 +36,19 @@ describe("cifrado de secretos", () => {
     const migrated = reencryptSecret(legacy, ring);
     expect(migrated.startsWith("v2:")).toBe(true);
     expect(decryptSecret(migrated, ring)).toBe("viejo");
+  });
+
+  it("rotateSecret es idempotente y falla si falta la clave de la versión vieja", () => {
+    const keyV2 = randomBytes(32).toString("base64");
+    const legacy = encryptSecret("viejo", KEY);
+    const ring = credentialKeysFromEnv({ CREDENTIALS_ENCRYPTION_KEY: KEY, CREDENTIALS_ENCRYPTION_KEY_V2: keyV2 })!;
+    expect(sealedVersion(legacy)).toBe(1);
+    expect(sealedVersion("sin-formato")).toBeNull();
+    const rotated = rotateSecret(legacy, ring)!;
+    expect(rotated.startsWith("v2:")).toBe(true);
+    expect(decryptSecret(rotated, ring)).toBe("viejo");
+    expect(rotateSecret(rotated, ring)).toBeNull();
+    expect(() => rotateSecret(legacy, { current: 2, keys: { 2: keyV2 } })).toThrow(/v1/);
   });
 
   it("lee las claves del entorno y valida la versión actual", () => {
