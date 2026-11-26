@@ -1,12 +1,15 @@
 /**
  * Ruteo de modelos por capacidad. Se configura con variables de entorno:
- * `AI_PROVIDER=fake` fuerza el modo de prueba; `AGENT_MODEL`, `TEXT_MODEL` e
- * `IMAGE_MODEL` usan el formato `proveedor:modelo` (por ejemplo `xai:grok-4`).
+ * `AI_PROVIDER=fake` fuerza el modo de prueba; `AGENT_MODEL`, `AGENT_FALLBACK_MODEL`,
+ * `TEXT_MODEL` e `IMAGE_MODEL` usan el formato `proveedor:modelo` (por ejemplo
+ * `xai:grok-4`); los proveedores válidos están en `providers.ts`. `AGENT_MODELS`
+ * (lista separada por comas, en orden de preferencia) tiene prioridad sobre
+ * `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`.
  * El video va por fal: `FAL_KEY` y los ids de modelo `VIDEO_MODEL`,
  * `VIDEO_IMAGE_MODEL` y `VIDEO_TRANSLATE_MODEL`; `VIDEO_POLL_MS` y
  * `VIDEO_TIMEOUT_MS` acotan la espera; `FFMPEG_PATH`/`FFPROBE_PATH` ubican ffmpeg.
  */
-export type Provider = "xai" | "openai";
+import { isProvider, PROVIDERS, type Provider, supportsImages } from "./providers";
 
 export interface ModelRoute {
   provider: Provider;
@@ -47,8 +50,8 @@ function positiveInt(value: string | undefined, fallback: number): number {
 
 export interface AiConfig {
   fake: boolean;
-  agent: ModelRoute;
-  agentFallback: ModelRoute;
+  /** Modelos del agente en orden de preferencia; el primero es el principal. */
+  agentChain: ModelRoute[];
   text: ModelRoute;
   image: ModelRoute;
   video: VideoConfig;
@@ -74,10 +77,48 @@ const DEFAULTS = {
  * @throws Error si el proveedor no es soportado.
  */
 export function parseRoute(value: string): ModelRoute {
-  const [provider, ...rest] = value.split(":");
-  const model = rest.join(":");
-  if ((provider !== "xai" && provider !== "openai") || !model) throw new Error(`Ruta de modelo inválida: ${value}`);
+  const [provider = "", ...rest] = value.trim().split(":");
+  const model = rest.join(":").trim();
+  if (!isProvider(provider) || !model) throw new Error(`Ruta de modelo inválida: "${value}" (use proveedor:modelo con proveedor ${PROVIDERS.join(", ")})`);
   return { provider, model };
+}
+
+/**
+ * Interpreta una lista `proveedor:modelo,proveedor:modelo` en orden de preferencia.
+ * @param value Texto de `AGENT_MODELS`.
+ * @throws Error si la lista queda vacía, una ruta es inválida o hay rutas repetidas.
+ */
+export function parseRouteList(value: string): ModelRoute[] {
+  const items = value.split(",").map((item) => item.trim()).filter(Boolean);
+  if (items.length === 0) throw new Error("AGENT_MODELS no tiene rutas");
+  const seen = new Set<string>();
+  return items.map((item) => {
+    const route = parseRoute(item);
+    const key = `${route.provider}:${route.model}`;
+    if (seen.has(key)) throw new Error(`Ruta repetida en AGENT_MODELS: ${key}`);
+    seen.add(key);
+    return route;
+  });
+}
+
+/**
+ * Cadena de modelos del agente: `AGENT_MODELS` si existe; si no, `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`.
+ * @param env Variables de entorno.
+ */
+function agentChain(env: Record<string, string | undefined>): ModelRoute[] {
+  if (env.AGENT_MODELS?.trim()) return parseRouteList(env.AGENT_MODELS);
+  return [parseRoute(env.AGENT_MODEL ?? DEFAULTS.agent), parseRoute(env.AGENT_FALLBACK_MODEL ?? DEFAULTS.agentFallback)];
+}
+
+/**
+ * Ruta de imagen validada: su proveedor debe generar imágenes.
+ * @param value Texto de `IMAGE_MODEL`.
+ * @throws Error si la ruta es inválida o el proveedor no genera imágenes.
+ */
+function imageRoute(value: string): ModelRoute {
+  const route = parseRoute(value);
+  if (!supportsImages(route.provider)) throw new Error(`IMAGE_MODEL: el proveedor "${route.provider}" no genera imágenes`);
+  return route;
 }
 
 /**
@@ -87,10 +128,9 @@ export function parseRoute(value: string): ModelRoute {
 export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
   return {
     fake: env.AI_PROVIDER === "fake",
-    agent: parseRoute(env.AGENT_MODEL ?? DEFAULTS.agent),
-    agentFallback: parseRoute(env.AGENT_FALLBACK_MODEL ?? DEFAULTS.agentFallback),
+    agentChain: agentChain(env),
     text: parseRoute(env.TEXT_MODEL ?? DEFAULTS.text),
-    image: parseRoute(env.IMAGE_MODEL ?? DEFAULTS.image),
+    image: imageRoute(env.IMAGE_MODEL ?? DEFAULTS.image),
     video: {
       falKey: env.FAL_KEY || null,
       textModel: env.VIDEO_MODEL ?? DEFAULTS.videoText,

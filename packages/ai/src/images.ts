@@ -1,9 +1,8 @@
 /** Generación de imágenes: proveedor real (AI SDK) o falso (sharp). */
-import { openai } from "@ai-sdk/openai";
-import { xai } from "@ai-sdk/xai";
 import { generateImage } from "ai";
 import sharp from "sharp";
 import type { AiConfig } from "./config";
+import { createImageModel } from "./providers";
 
 export const ASPECT_RATIOS = ["1:1", "4:5", "9:16", "16:9"] as const;
 export type AspectRatio = (typeof ASPECT_RATIOS)[number];
@@ -69,10 +68,9 @@ export async function fakeImage(input: ImageInput): Promise<GeneratedImage> {
  */
 export async function generateImages(config: AiConfig, input: ImageInput, count: number, signal?: AbortSignal): Promise<GeneratedImage[]> {
   if (config.fake) return Promise.all(Array.from({ length: count }, () => fakeImage(input)));
-  const route = config.image;
-  const model = route.provider === "openai" ? openai.image(route.model) : xai.image(route.model);
+  const { provider, model } = config.image;
   const { images } = await generateImage({
-    model,
+    model: createImageModel(provider, model),
     prompt: input.references?.length ? { text: input.prompt, images: input.references } : input.prompt,
     aspectRatio: input.aspectRatio,
     n: count,

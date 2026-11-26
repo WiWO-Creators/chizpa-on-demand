@@ -9,7 +9,7 @@ Qué hace el código cuando un proveedor falla (`apps/agent/src/agent/run-turn.t
 
 ## Chat del agente
 
-- Modelos en orden: `AGENT_MODEL` (por defecto `xai:grok-4`) y `AGENT_FALLBACK_MODEL`. Formato `proveedor:modelo`, con proveedor `xai` u `openai`; cualquier otro valor lanza error al arrancar.
+- Modelos en orden: `AGENT_MODELS` (lista separada por comas, si existe) o, si no, `AGENT_MODEL` (por defecto `xai:grok-4`) y `AGENT_FALLBACK_MODEL`. Formato `proveedor:modelo`, con proveedor `xai`, `openai`, `google`, `anthropic` u `openai-compatible`; cualquier otro valor, o una clave faltante de la cadena, lanza error al arrancar.
 - Si el primario falla **antes de emitir nada**, el turno se reintenta con el fallback. Si ya había emitido texto o una herramienta (`produced`), no se cambia de modelo para no duplicar salida: el turno falla.
 - Si fallan todos, el usuario ve el evento `error` con código `PROVIDER_FAILED` (`retryable: true`) y los créditos reservados del turno se **liberan**: no se cobra un turno fallido.
 - Un caído parcial (lento, no error) no activa el fallback: el turno tarda. Cambiar el modelo primario por configuración es la medida.
@@ -24,7 +24,7 @@ Qué hace el código cuando un proveedor falla (`apps/agent/src/agent/run-turn.t
 ## Pasos
 
 1. **Confirmar** que es el proveedor: logs del worker `falló la generación` con `lastAttempt` y el error; en el agente, errores del modelo. Revisar la página de estado del proveedor y la cuota/saldo de la cuenta (un 401/402/429 sostenido suele ser clave o cuota, no caída).
-2. **Si es el modelo del chat**: poner en `AGENT_MODEL` el modelo alternativo (por ejemplo `openai:...`) o ajustar `AGENT_FALLBACK_MODEL`; reiniciar el agente. Hace falta la clave del otro proveedor (`XAI_API_KEY`, `OPENAI_API_KEY`) cargada.
+2. **Si es el modelo del chat**: poner en `AGENT_MODEL` el modelo alternativo (por ejemplo `openai:...`) o ajustar `AGENT_FALLBACK_MODEL`; reiniciar el agente. Hace falta la clave del otro proveedor cargada (`XAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY` u `OPENAI_COMPATIBLE_*`).
 3. **Si es texto o imagen del worker**: cambiar `TEXT_MODEL` o `IMAGE_MODEL` (misma sintaxis) y reiniciar el worker. Para video el proveedor es fal: `FAL_KEY` y los `VIDEO_*_MODEL`; no hay alternativo configurado por defecto.
 4. **Mientras dure**: los jobs fallan, se liberan los créditos y los assets quedan `failed`. Si la caída es larga, avisar a los usuarios; no hay cola de espera hasta que el proveedor vuelva (los jobs agotan sus 2 intentos en segundos).
 5. **Al volver**: no hay reintento masivo automático. Los usuarios regeneran desde la app. Si se quiere reintentar por lote, hacerlo por cola y con concurrencia baja para no disparar los límites del proveedor.

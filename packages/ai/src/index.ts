@@ -6,6 +6,7 @@ export * from "./ideas";
 export * from "./images";
 export * from "./media";
 export * from "./models";
+export * from "./providers";
 export * from "./research";
 export * from "./text";
 export * from "./translate";

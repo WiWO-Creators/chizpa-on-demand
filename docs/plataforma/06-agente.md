@@ -12,7 +12,7 @@ y conserva el mismo contrato de ítems y widgets.
 ## Runtime
 
 - **Loop**: `streamText` del AI SDK con tools y `stopWhen` por número de pasos (máx. 12 por turno). Cada paso persiste sus ítems antes de emitirlos.
-- **Modelo principal**: configurable por variable (`AGENT_MODEL`), por defecto un modelo de xAI Grok, con fallback a OpenAI si el proveedor falla dos veces seguidas.
+- **Modelo principal**: configurable por variable (`AGENT_MODEL`), por defecto un modelo de xAI Grok, con fallback a OpenAI (`AGENT_FALLBACK_MODEL`) si el proveedor falla antes de emitir salida. `AGENT_MODELS` define una cadena de fallback de cualquier largo (`proveedor:modelo,...`) y tiene prioridad. Proveedores: xAI, OpenAI, Google, Anthropic y `openai-compatible` (p. ej. BytePlus ModelArk); detalle en [07-generacion-colas.md](07-generacion-colas.md#proveedores-de-lenguaje-e-imagen-implementado).
 - **Contexto por turno**: prompt del sistema, Brand DNA resumido, memorias de marca relevantes, integraciones conectadas, saldo de créditos, fecha y zona horaria de la marca, y los últimos N ítems del hilo. Los ítems antiguos se resumen en `threads.summary`.
 - **Concurrencia**: un turno activo por hilo (lock en Redis `thread:{id}:lock`). Un segundo mensaje mientras corre devuelve 409, y la UI lo encola.
 - **Cancelación**: `stop` aborta el `AbortController` del turno, persiste `response_stopped` y libera las reservas no iniciadas.

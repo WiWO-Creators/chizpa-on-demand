@@ -47,12 +47,30 @@ interface TextProvider  { /* AI SDK directo */ }
 
 | Capacidad | Primario | Alternativo | Notas |
 |---|---|---|---|
-| Agente y texto | xAI Grok | OpenAI | AI SDK |
-| Imagen | OpenAI Images | Gemini (imagen), fal | Edición con referencias (hasta 4) |
+| Agente y texto | xAI Grok | OpenAI, Google, Anthropic, `openai-compatible` | AI SDK; ver «Proveedores de lenguaje e imagen» |
+| Imagen | OpenAI Images | Google (Gemini), xAI, `openai-compatible`, fal | Edición con referencias (hasta 4) |
 | Video | fal (Kling, Veo y similares) | Gemini Veo | Asíncrono: `start` + `poll` cada 5 s desde el worker |
 | Lipsync, UGC, traducción de video | fal | — | Costo por segundo |
 | Subtítulos | Whisper (OpenAI) + ffmpeg | — | Se queman con ffmpeg |
 | Embeddings (búsqueda de assets y memorias) | OpenAI | — | `pgvector` en Neon |
+
+### Proveedores de lenguaje e imagen (implementado)
+
+`packages/ai/src/providers.ts` es el único lugar que mapea proveedor a fábrica de modelo (lenguaje e imagen); `models.ts` e `images.ts` solo lo consultan. Las rutas son `proveedor:modelo` en `AGENT_MODEL`, `AGENT_FALLBACK_MODEL`, `TEXT_MODEL` e `IMAGE_MODEL`.
+
+| Proveedor | Variables obligatorias | Imagen |
+|---|---|---|
+| `xai` | `XAI_API_KEY` | sí |
+| `openai` | `OPENAI_API_KEY` | sí |
+| `google` | `GOOGLE_GENERATIVE_AI_API_KEY` | sí (modelos Gemini `gemini-*`, p. ej. Nano Banana) |
+| `anthropic` | `ANTHROPIC_API_KEY` | no |
+| `openai-compatible` | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY` | sí, si el endpoint expone `/images/generations` |
+
+- **Cadena del agente**: `AGENT_MODELS` (rutas separadas por comas, en orden de preferencia) tiene prioridad sobre `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`. Una ruta inválida, una lista vacía o una ruta repetida lanzan error al arrancar; no se omite ninguna en silencio.
+- **Claves**: si falta una variable del proveedor elegido, el error nombra la variable y el proveedor. El agente exige las claves de **toda** la cadena al arrancar (con `AI_PROVIDER=fake` no se lee ninguna).
+- **Imagen**: `IMAGE_MODEL` con un proveedor sin imagen (`anthropic`) falla al configurar.
+- **BytePlus ModelArk (Ark) u otro endpoint compatible con OpenAI**: usar el proveedor `openai-compatible` con `OPENAI_COMPATIBLE_BASE_URL` (en Ark, la URL base de la API v3 de su región, p. ej. `https://ark.<región>.bytepluses.com/api/v3`; confirmar en la consola) y `OPENAI_COMPATIBLE_API_KEY` (la API key de Ark). El id del modelo es el que acepta el endpoint (en Ark, el model id o el endpoint id `ep-...`). Ejemplo: `AGENT_MODELS=openai-compatible:<id-del-modelo>,openai:gpt-5-mini`. Se usa Chat Completions, así que el modelo debe soportar tool calling para servir al agente. No hay verificación contra Ark en CI (sin claves).
+- **Perfil económico** (opcional, comentado en los `.env.example`): `AGENT_MODELS=google:gemini-3.1-flash-lite,openai:gpt-5-mini`, `TEXT_MODEL=google:gemini-3.1-flash-lite`, `IMAGE_MODEL=google:gemini-3.1-flash-lite-image`. Ids y precios según ai.google.dev (`/gemini-api/docs/models` y `/pricing`, consultados el 2026-11-26): Gemini 3.1 Flash-Lite, estable, USD 0,25 entrada y 1,50 salida por millón de tokens; Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite), estable, unos USD 0,0336 por imagen de 1K. Los defaults del código no cambian.
 
 ### Video (implementado)
 
