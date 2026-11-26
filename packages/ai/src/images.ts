@@ -2,7 +2,7 @@
 import { generateImage } from "ai";
 import sharp from "sharp";
 import type { AiConfig } from "./config";
-import { createImageModel } from "./providers";
+import { createImageModel, type Provider } from "./providers";
 
 export const ASPECT_RATIOS = ["1:1", "4:5", "9:16", "16:9"] as const;
 export type AspectRatio = (typeof ASPECT_RATIOS)[number];
@@ -59,6 +59,41 @@ export async function fakeImage(input: ImageInput): Promise<GeneratedImage> {
 }
 
 /**
+ * Proporción que se pide a un proveedor cuando no acepta la deseada: se genera con la cercana y se
+ * recorta al centro. xAI no admite 4:5 (el formato de feed por defecto).
+ */
+const SUBSTITUTE_RATIOS: Partial<Record<Provider, Partial<Record<AspectRatio, `${number}:${number}`>>>> = {
+  xai: { "4:5": "3:4" },
+};
+
+/**
+ * Proporción a pedir al proveedor para obtener `ratio`.
+ * @param provider Proveedor de imagen.
+ * @param ratio Proporción deseada.
+ */
+export function requestedRatio(provider: Provider, ratio: AspectRatio): `${number}:${number}` {
+  return SUBSTITUTE_RATIOS[provider]?.[ratio] ?? ratio;
+}
+
+/**
+ * Recorta una imagen al centro hasta la proporción indicada (sin reescalar).
+ * @param bytes Imagen original.
+ * @param ratio Proporción final.
+ * @throws Error si la imagen no tiene dimensiones legibles.
+ */
+export async function cropToRatio(bytes: Uint8Array, ratio: AspectRatio): Promise<Uint8Array> {
+  const { width: sourceWidth, height: sourceHeight } = await imageSize(bytes);
+  const [w, h] = ratio.split(":").map(Number) as [number, number];
+  const target = w / h;
+  const width = sourceWidth / sourceHeight > target ? Math.round(sourceHeight * target) : sourceWidth;
+  const height = sourceWidth / sourceHeight > target ? sourceHeight : Math.round(sourceWidth / target);
+  const cropped = await sharp(bytes)
+    .extract({ left: Math.floor((sourceWidth - width) / 2), top: Math.floor((sourceHeight - height) / 2), width, height })
+    .toBuffer();
+  return new Uint8Array(cropped);
+}
+
+/**
  * Genera imágenes con el proveedor configurado.
  * @param config Configuración de IA.
  * @param input Prompt, formato y referencias.
@@ -69,17 +104,19 @@ export async function fakeImage(input: ImageInput): Promise<GeneratedImage> {
 export async function generateImages(config: AiConfig, input: ImageInput, count: number, signal?: AbortSignal): Promise<GeneratedImage[]> {
   if (config.fake) return Promise.all(Array.from({ length: count }, () => fakeImage(input)));
   const { provider, model } = config.image;
+  const requested = requestedRatio(provider, input.aspectRatio);
   const { images } = await generateImage({
     model: createImageModel(provider, model),
     prompt: input.references?.length ? { text: input.prompt, images: input.references } : input.prompt,
-    aspectRatio: input.aspectRatio,
+    aspectRatio: requested,
     n: count,
     abortSignal: signal,
   });
   return Promise.all(
     images.map(async (image) => {
-      const meta = await sharp(image.uint8Array).metadata();
-      return { bytes: image.uint8Array, mime: image.mediaType, width: meta.width ?? 0, height: meta.height ?? 0 };
+      const bytes = requested === input.aspectRatio ? image.uint8Array : await cropToRatio(image.uint8Array, input.aspectRatio);
+      const meta = await sharp(bytes).metadata();
+      return { bytes, mime: image.mediaType, width: meta.width ?? 0, height: meta.height ?? 0 };
     }),
   );
 }

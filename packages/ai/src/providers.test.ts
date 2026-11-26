@@ -31,18 +31,18 @@ describe("rutas de modelo", () => {
 describe("cadena del agente", () => {
   it("sin AGENT_MODELS usa AGENT_MODEL y AGENT_FALLBACK_MODEL con los defaults actuales", () => {
     expect(aiConfig({}).agentChain).toEqual([
-      { provider: "xai", model: "grok-4" },
-      { provider: "openai", model: "gpt-5-mini" },
+      { provider: "xai", model: "grok-4.7" },
+      { provider: "openai", model: "gpt-6.2-sol" },
     ]);
     expect(aiConfig({ AGENT_MODEL: "google:a", AGENT_FALLBACK_MODEL: "anthropic:b" }).agentChain.map((r) => r.provider)).toEqual(["google", "anthropic"]);
   });
 
   it("AGENT_MODELS tiene prioridad y respeta el orden", () => {
-    const config = aiConfig({ AGENT_MODEL: "xai:grok-4", AGENT_MODELS: " google:flash , openai-compatible:ep-1,openai:gpt-5-mini, " });
+    const config = aiConfig({ AGENT_MODEL: "xai:grok-4.7", AGENT_MODELS: " google:flash , openai-compatible:ep-1,openai:gpt-6-luna, " });
     expect(config.agentChain).toEqual([
       { provider: "google", model: "flash" },
       { provider: "openai-compatible", model: "ep-1" },
-      { provider: "openai", model: "gpt-5-mini" },
+      { provider: "openai", model: "gpt-6-luna" },
     ]);
   });
 
@@ -110,8 +110,8 @@ describe("registro de proveedores", () => {
   });
 
   it("elige la fábrica de imagen correcta", () => {
-    expect(createImageModel("openai", "gpt-image-1", ENV)).toMatchObject({ provider: "openai.image", modelId: "gpt-image-1" });
-    expect(createImageModel("xai", "grok-img", ENV)).toMatchObject({ provider: "xai.image", modelId: "grok-img" });
+    expect(createImageModel("openai", "gpt-image-2.6-flare", ENV)).toMatchObject({ provider: "openai.image", modelId: "gpt-image-2.6-flare" });
+    expect(createImageModel("xai", "grok-imagine-image-2.0", ENV)).toMatchObject({ provider: "xai.image", modelId: "grok-imagine-image-2.0" });
     expect(createImageModel("google", "gemini-x-image", ENV)).toMatchObject({ provider: expect.stringContaining("google"), modelId: "gemini-x-image" });
     expect(createImageModel("openai-compatible", "seedream", ENV)).toMatchObject({ provider: expect.stringContaining("openai-compatible"), modelId: "seedream" });
   });

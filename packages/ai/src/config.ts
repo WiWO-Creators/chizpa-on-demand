@@ -2,7 +2,7 @@
  * Ruteo de modelos por capacidad. Se configura con variables de entorno:
  * `AI_PROVIDER=fake` fuerza el modo de prueba; `AGENT_MODEL`, `AGENT_FALLBACK_MODEL`,
  * `TEXT_MODEL` e `IMAGE_MODEL` usan el formato `proveedor:modelo` (por ejemplo
- * `xai:grok-4`); los proveedores válidos están en `providers.ts`. `AGENT_MODELS`
+ * `xai:grok-4.7`); los proveedores válidos están en `providers.ts`. `AGENT_MODELS`
  * (lista separada por comas, en orden de preferencia) tiene prioridad sobre
  * `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`.
  * El video va por fal: `FAL_KEY` y los ids de modelo `VIDEO_MODEL`,
@@ -57,18 +57,24 @@ export interface AiConfig {
   video: VideoConfig;
 }
 
+/**
+ * Ids por defecto: siempre los más recientes con buena relación costo/eficacia, verificados en la
+ * documentación oficial de cada proveedor (ver `docs/plataforma/07-generacion-colas.md`, 2026-11-26).
+ * Agente, texto e imagen comparten proveedor (`xai`): basta `XAI_API_KEY` para arrancar; el respaldo
+ * se omite si falta su clave.
+ */
 const DEFAULTS = {
-  agent: "xai:grok-4",
-  agentFallback: "openai:gpt-5-mini",
-  text: "xai:grok-4",
-  image: "openai:gpt-image-1",
+  agent: "xai:grok-4.7",
+  agentFallback: "openai:gpt-6.2-sol",
+  text: "xai:grok-4.3",
+  image: "xai:grok-imagine-image-2.0",
   videoText: "fal-ai/kling-video/v2.1/master/text-to-video",
   videoImage: "fal-ai/kling-video/v2.1/standard/image-to-video",
   videoFrames: "fal-ai/kling-video/v2.1/pro/image-to-video",
   videoCaptions: "fal-ai/workflow-utilities/auto-subtitle",
   videoTranslate: "fal-ai/heygen/v2/translate/precision",
-  videoUgc: "fal-ai/veo3/fast",
-  videoUgcImage: "fal-ai/veo3/fast/image-to-video",
+  videoUgc: "fal-ai/veo3.1/fast",
+  videoUgcImage: "fal-ai/veo3.1/fast/image-to-video",
 } as const;
 
 /**

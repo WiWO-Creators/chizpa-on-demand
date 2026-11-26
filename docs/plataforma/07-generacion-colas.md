@@ -48,7 +48,7 @@ interface TextProvider  { /* AI SDK directo */ }
 | Capacidad | Primario | Alternativo | Notas |
 |---|---|---|---|
 | Agente y texto | xAI Grok | OpenAI, Google, Anthropic, `openai-compatible` | AI SDK; ver «Proveedores de lenguaje e imagen» |
-| Imagen | OpenAI Images | Google (Gemini), xAI, `openai-compatible`, fal | Edición con referencias (hasta 4) |
+| Imagen | xAI Grok Imagine | Google (Gemini), OpenAI, `openai-compatible`, fal | Edición con referencias (hasta 4) |
 | Video | fal (Kling, Veo y similares) | Gemini Veo | Asíncrono: `start` + `poll` cada 5 s desde el worker |
 | Lipsync, UGC, traducción de video | fal | — | Costo por segundo |
 | Subtítulos | Whisper (OpenAI) + ffmpeg | — | Se queman con ffmpeg |
@@ -67,10 +67,25 @@ interface TextProvider  { /* AI SDK directo */ }
 | `openai-compatible` | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY` | sí, si el endpoint expone `/images/generations` |
 
 - **Cadena del agente**: `AGENT_MODELS` (rutas separadas por comas, en orden de preferencia) tiene prioridad sobre `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`. Una ruta inválida, una lista vacía o una ruta repetida lanzan error al arrancar; no se omite ninguna en silencio.
-- **Claves**: si falta una variable del proveedor elegido, el error nombra la variable y el proveedor. El agente exige las claves de **toda** la cadena al arrancar (con `AI_PROVIDER=fake` no se lee ninguna).
+- **Claves**: si falta una variable del proveedor elegido, el error nombra la variable y el proveedor. El agente exige la clave del modelo primario; los respaldos cuya clave falta se omiten (con `AI_PROVIDER=fake` no se lee ninguna). Los defaults de agente, texto e imagen son de `xai`: basta `XAI_API_KEY` para arrancar.
 - **Imagen**: `IMAGE_MODEL` con un proveedor sin imagen (`anthropic`) falla al configurar.
-- **BytePlus ModelArk (Ark) u otro endpoint compatible con OpenAI**: usar el proveedor `openai-compatible` con `OPENAI_COMPATIBLE_BASE_URL` (en Ark, la URL base de la API v3 de su región, p. ej. `https://ark.<región>.bytepluses.com/api/v3`; confirmar en la consola) y `OPENAI_COMPATIBLE_API_KEY` (la API key de Ark). El id del modelo es el que acepta el endpoint (en Ark, el model id o el endpoint id `ep-...`). Ejemplo: `AGENT_MODELS=openai-compatible:<id-del-modelo>,openai:gpt-5-mini`. Se usa Chat Completions, así que el modelo debe soportar tool calling para servir al agente. No hay verificación contra Ark en CI (sin claves).
-- **Perfil económico** (opcional, comentado en los `.env.example`): `AGENT_MODELS=google:gemini-3.1-flash-lite,openai:gpt-5-mini`, `TEXT_MODEL=google:gemini-3.1-flash-lite`, `IMAGE_MODEL=google:gemini-3.1-flash-lite-image`. Ids y precios según ai.google.dev (`/gemini-api/docs/models` y `/pricing`, consultados el 2026-11-26): Gemini 3.1 Flash-Lite, estable, USD 0,25 entrada y 1,50 salida por millón de tokens; Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite), estable, unos USD 0,0336 por imagen de 1K. Los defaults del código no cambian.
+- **BytePlus ModelArk (Ark) u otro endpoint compatible con OpenAI**: usar el proveedor `openai-compatible` con `OPENAI_COMPATIBLE_BASE_URL` (en Ark, la URL base de la API v3 de su región, p. ej. `https://ark.<región>.bytepluses.com/api/v3`; confirmar en la consola) y `OPENAI_COMPATIBLE_API_KEY` (la API key de Ark). El id del modelo es el que acepta el endpoint (en Ark, el model id o el endpoint id `ep-...`). Ejemplo: `AGENT_MODELS=openai-compatible:<id-del-modelo>,openai:gpt-6.2-sol`. Se usa Chat Completions, así que el modelo debe soportar tool calling para servir al agente. No hay verificación contra Ark en CI (sin claves).
+- **Perfil económico** (opcional, comentado en los `.env.example`): `AGENT_MODELS=google:gemini-4-hydrogen,openai:gpt-6-luna`, `TEXT_MODEL=google:gemini-3.5-flash-lite`, `IMAGE_MODEL=google:gemini-nano-banana-2.1`. Ids y precios según ai.google.dev (`/gemini-api/docs/models` y `/pricing`, consultados el 2026-11-26): Gemini 4 Hydrogen USD 1,50 entrada y 7,50 salida por millón de tokens; Gemini 3.5 Flash-Lite USD 0,30 y 2,50; Nano Banana 2.1 unos USD 0,0336 por imagen de 1K. `gpt-6-luna` (OpenAI): USD 0,10 y 0,50.
+- **Imagen y 4:5**: xAI no admite la proporción 4:5 (la de feed por defecto). `images.ts` pide 3:4 a xAI y recorta al centro hasta 4:5 (`requestedRatio` y `cropToRatio`); Google sí admite 4:5. OpenAI ignora `aspectRatio` en el SDK.
+
+#### Política: usar siempre los últimos modelos
+
+Decisión del producto: los defaults son siempre los modelos más recientes con mejor relación costo/eficacia; los ids anticuados (p. ej. `gpt-5`, `gpt-image-1`, `grok-4`) suben el costo y bajan la eficacia. Última verificación: 2026-11-26, en la documentación oficial de cada proveedor (docs.x.ai/developers/models y /pricing, developers.openai.com/api/docs/models, ai.google.dev/gemini-api/docs/models, fal.ai/models). Ids vigentes por defecto:
+
+| Uso | Id | Precio por millón de tokens (entrada / salida) |
+|---|---|---|
+| Agente | `xai:grok-4.7` | USD 2 / 6 |
+| Respaldo del agente | `openai:gpt-6.2-sol` | USD 2 / 10 |
+| Texto | `xai:grok-4.3` | USD 1,25 / 2,50 |
+| Imagen | `xai:grok-imagine-image-2.0` | unos USD 0,04–0,08 por imagen |
+| Video UGC | `fal-ai/veo3.1/fast` (y `/image-to-video`) | USD 0,10/s sin audio, 0,15/s con audio |
+
+Kling sigue en v2.1: las versiones nuevas (v2.6, v3, v4) cambian el contrato de entrada y salida, así que no se tocan sin migrar `video.ts`. Los ids de subtítulos y traducción de fal no se revisaron en busca de versiones más nuevas. Al revisar, confirmar cada id en la documentación del proveedor antes de cambiarlo; no inventar ids.
 
 ### Video (implementado)
 

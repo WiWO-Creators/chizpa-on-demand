@@ -9,7 +9,7 @@ Qué hace el código cuando un proveedor falla (`apps/agent/src/agent/run-turn.t
 
 ## Chat del agente
 
-- Modelos en orden: `AGENT_MODELS` (lista separada por comas, si existe) o, si no, `AGENT_MODEL` (por defecto `xai:grok-4`) y `AGENT_FALLBACK_MODEL`. Formato `proveedor:modelo`, con proveedor `xai`, `openai`, `google`, `anthropic` u `openai-compatible`; cualquier otro valor, o una clave faltante de la cadena, lanza error al arrancar.
+- Modelos en orden: `AGENT_MODELS` (lista separada por comas, si existe) o, si no, `AGENT_MODEL` (por defecto `xai:grok-4.7`) y `AGENT_FALLBACK_MODEL` (por defecto `openai:gpt-6.2-sol`, se omite si falta su clave). Formato `proveedor:modelo`, con proveedor `xai`, `openai`, `google`, `anthropic` u `openai-compatible`; cualquier otro valor, o la clave faltante del modelo primario, lanza error al arrancar.
 - Si el primario falla **antes de emitir nada**, el turno se reintenta con el fallback. Si ya había emitido texto o una herramienta (`produced`), no se cambia de modelo para no duplicar salida: el turno falla.
 - Si fallan todos, el usuario ve el evento `error` con código `PROVIDER_FAILED` (`retryable: true`) y los créditos reservados del turno se **liberan**: no se cobra un turno fallido.
 - Un caído parcial (lento, no error) no activa el fallback: el turno tarda. Cambiar el modelo primario por configuración es la medida.

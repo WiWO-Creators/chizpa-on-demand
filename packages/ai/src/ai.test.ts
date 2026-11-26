@@ -4,14 +4,23 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { aiConfig, parseRoute } from "./config";
 import { fakeAgentModel, fakeToolChoice } from "./fake-agent";
-import { dimensionsFor, fakeImage } from "./images";
+import { cropToRatio, dimensionsFor, fakeImage, requestedRatio } from "./images";
 import { slugify } from "./text";
 
 describe("configuración", () => {
   it("interpreta rutas y modo fake", () => {
-    expect(parseRoute("openai:gpt-image-1")).toEqual({ provider: "openai", model: "gpt-image-1" });
+    expect(parseRoute("openai:gpt-image-2.6-flare")).toEqual({ provider: "openai", model: "gpt-image-2.6-flare" });
     expect(() => parseRoute("acme:x")).toThrow();
     expect(aiConfig({ AI_PROVIDER: "fake" }).fake).toBe(true);
+  });
+
+  it("los defaults de agente, texto e imagen dependen solo de xAI", () => {
+    const config = aiConfig({});
+    expect(config.text).toEqual({ provider: "xai", model: "grok-4.3" });
+    expect(config.image).toEqual({ provider: "xai", model: "grok-imagine-image-2.0" });
+    expect(config.agentChain[0]).toEqual({ provider: "xai", model: "grok-4.7" });
+    expect(config.video.ugcModel).toBe("fal-ai/veo3.1/fast");
+    expect(config.video.ugcImageModel).toBe("fal-ai/veo3.1/fast/image-to-video");
   });
 });
 
@@ -75,6 +84,15 @@ describe("imágenes y texto", () => {
     const image = await fakeImage({ prompt: "Latte <art>", aspectRatio: "16:9" });
     const meta = await sharp(image.bytes).metadata();
     expect([meta.width, meta.height]).toEqual([1024, 576]);
+  });
+
+  it("xAI pide 3:4 para 4:5 y recorta al centro", async () => {
+    expect(requestedRatio("xai", "4:5")).toBe("3:4");
+    expect(requestedRatio("xai", "1:1")).toBe("1:1");
+    expect(requestedRatio("google", "4:5")).toBe("4:5");
+    const threeFour = await sharp({ create: { width: 768, height: 1024, channels: 3, background: "#fff" } }).png().toBuffer();
+    const result = await sharp(await cropToRatio(new Uint8Array(threeFour), "4:5")).metadata();
+    expect([result.width, result.height]).toEqual([768, 960]);
   });
 
   it("genera slugs sin acentos", () => {
