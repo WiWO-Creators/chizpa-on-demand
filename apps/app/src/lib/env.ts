@@ -47,6 +47,10 @@ const schema = z.object({
   OBSERVABILITY_ENABLED: z.enum(["true", "false"]).default("true"),
   OBSERVABILITY_ALERT_WEBHOOK_URL: z.union([z.string().url(), z.literal("")]).optional(),
   OBSERVABILITY_CLIENT_RATE_PER_MINUTE: z.string().regex(/^[1-9]\d*$/, "Debe ser un entero positivo").default("10"),
+  /** Cabecera con la IP real del cliente que fija la plataforma; vacío = `x-vercel-forwarded-for`, `x-real-ip` o el último salto de `x-forwarded-for`. */
+  OBSERVABILITY_CLIENT_IP_HEADER: optional,
+  /** Proxies de confianza delante de la app al leer `x-forwarded-for` desde la derecha. */
+  OBSERVABILITY_CLIENT_TRUSTED_HOPS: z.string().regex(/^[1-9]\d*$/, "Debe ser un entero positivo").default("1"),
 });
 
 export type Env = z.infer<typeof schema>;

@@ -1,6 +1,7 @@
 import { createBrandSchema } from "@chizpa/shared";
 import { requireTeamRole } from "@/lib/access";
 import { authed, parseBody } from "@/lib/api";
+import { requireWritableTeam } from "@/lib/billing/write-guard";
 import { createBrand, listBrands } from "@/lib/brands";
 import { activeTeamId } from "@/lib/session";
 
@@ -16,6 +17,7 @@ export const POST = authed(async ({ req, session }) => {
   const input = await parseBody(req, createBrandSchema);
   const teamId = await activeTeamId(session);
   await requireTeamRole(session.user.id, teamId);
+  await requireWritableTeam(session, teamId);
   const brand = await createBrand(teamId, session.user.id, input, session.user.timezone ?? "America/Santiago");
   return Response.json(brand, { status: 201 });
 });

@@ -7,6 +7,7 @@ import {
   clientIp,
   createRateLimiter,
   isAllowedOrigin,
+  readBodyLimited,
   type RateLimiter,
 } from "@/lib/observability-client";
 import { env } from "@/lib/env";
@@ -40,11 +41,12 @@ export async function POST(req: NextRequest) {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > CLIENT_MAX_BODY_BYTES) return new NextResponse(null, { status: 413 });
   const { perIp, global } = clientLimiters();
-  if (!perIp.allow(clientIp(req.headers.get("x-forwarded-for"))) || !global.allow("all")) {
+  const ip = clientIp(req.headers, { trustedHeader: env().OBSERVABILITY_CLIENT_IP_HEADER, trustedHops: Number(env().OBSERVABILITY_CLIENT_TRUSTED_HOPS) });
+  if (!perIp.allow(ip) || !global.allow("all")) {
     return new NextResponse(null, { status: 429, headers: { "retry-after": "60" } });
   }
-  const raw = await req.text();
-  if (Buffer.byteLength(raw, "utf8") > CLIENT_MAX_BODY_BYTES) return new NextResponse(null, { status: 413 });
+  const raw = await readBodyLimited(req, CLIENT_MAX_BODY_BYTES);
+  if (raw === null) return new NextResponse(null, { status: 413 });
   let json: unknown;
   try {
     json = JSON.parse(raw);

@@ -15,6 +15,7 @@ import { runTurn } from "./agent/run-turn";
 import type { AgentDeps } from "./deps";
 import { acquireThreadLock } from "./lock";
 import { runSeoAutomations, SEO_AUTOMATIONS_PATTERN } from "./seo-automations";
+import { writableTeamChecker } from "./write-guard";
 
 const { brands, member, threads } = schema;
 
@@ -22,6 +23,9 @@ const { brands, member, threads } = schema;
 export const SCHEDULER_PATTERN = "*/15 * * * * *";
 /** Tareas por pasada; el resto queda para la siguiente. */
 const CLAIM_BATCH = 10;
+
+/** Motivo registrado cuando el plan del equipo está en solo lectura. */
+const READ_ONLY_TASK_ERROR = "El plan del equipo está en solo lectura: reactívalo para que la tarea corra.";
 
 /**
  * Equipo de la marca si quien creó la tarea sigue siendo miembro.
@@ -48,6 +52,11 @@ export async function executeTask(deps: AgentDeps, task: ScheduledTaskRow): Prom
   if (!teamId || !task.createdBy) {
     const run = await startTaskRun(deps.db, task.id, null);
     await finishTaskRun(deps.db, run.id, "Quien creó la tarea ya no tiene acceso a la marca.");
+    return;
+  }
+  if (!(await writableTeamChecker(deps.db)(teamId))) {
+    const run = await startTaskRun(deps.db, task.id, null);
+    await finishTaskRun(deps.db, run.id, READ_ONLY_TASK_ERROR);
     return;
   }
   const [thread] = await deps.db

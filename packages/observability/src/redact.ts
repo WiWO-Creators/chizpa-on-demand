@@ -8,8 +8,17 @@ const EMAIL_KEY = /e[-_]?mail/i;
 const EMAIL_VALUE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 /** `Bearer xxx`, `token=xxx`, `password: xxx`, `sk_live_xxx` dentro de texto libre. */
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
-const KEY_VALUE = /\b(pass(?:word|wd)?|token|secret|api[-_]?key|authorization|access[-_]?key)(["']?\s*[:=]\s*["']?)[^\s"'&,;}]+/gi;
-const PROVIDER_KEY = /\b(?:sk|pk|rk|whsec)_(?:live|test)?_?[A-Za-z0-9]{10,}\b/g;
+const KEY_VALUE =
+  /(?<![A-Za-z0-9])((?:[A-Za-z0-9]+[_-])*(?:pass(?:word|wd)?|token|secret|api[-_]?key|authorization|access[-_]?key))(["']?\s*[:=]\s*["']?)[^\s"'&,;}]+/gi;
+/** Claves de proveedor con forma conocida: Stripe, Anthropic/OpenAI, AWS y GitHub. */
+const PROVIDER_KEYS = [
+  /\b(?:sk|pk|rk|whsec)_(?:live|test)?_?[A-Za-z0-9]{10,}\b/g,
+  /\bsk-[A-Za-z0-9-]{20,}/g,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
+];
+/** Credenciales embebidas en una URL: `://usuario:clave@host`. */
+const URL_CREDENTIALS = /(:\/\/)[^\s/@:]+:[^\s/@]+@/g;
 
 export interface RedactOptions {
   /** Enmascara claves `email` y valores con forma de correo. */
@@ -31,7 +40,11 @@ const DEFAULTS = { maxDepth: 6, maxString: 1_000, maxItems: 50 };
  * @returns Texto sin tokens, contraseñas ni claves de proveedor reconocibles.
  */
 export function scrubText(text: string, redactEmail: boolean): string {
-  let out = text.replace(BEARER, `Bearer ${REDACTED}`).replace(KEY_VALUE, `$1$2${REDACTED}`).replace(PROVIDER_KEY, REDACTED);
+  let out = text
+    .replace(URL_CREDENTIALS, `$1${REDACTED}@`)
+    .replace(BEARER, `Bearer ${REDACTED}`)
+    .replace(KEY_VALUE, `$1$2${REDACTED}`);
+  for (const pattern of PROVIDER_KEYS) out = out.replace(pattern, REDACTED);
   if (redactEmail) out = out.replace(EMAIL_VALUE, REDACTED);
   return out;
 }

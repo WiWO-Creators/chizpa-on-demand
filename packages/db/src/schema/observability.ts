@@ -2,7 +2,7 @@
 import { boolean, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps, tstz } from "./_shared";
 
-export const ERROR_APPS = ["app", "site", "agent", "worker"] as const;
+export const ERROR_APPS = ["app", "site", "agent", "worker", "browser"] as const;
 export type ErrorApp = (typeof ERROR_APPS)[number];
 
 export const ERROR_STATUSES = ["open", "resolved", "ignored"] as const;

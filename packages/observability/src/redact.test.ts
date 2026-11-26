@@ -55,4 +55,28 @@ describe("scrubText", () => {
     expect(text).not.toContain("sk_live_abcdefghijkl1234");
     expect(text).toContain(REDACTED);
   });
+
+  it("limpia claves con prefijo (access_token, client_secret, ...)", () => {
+    const text = scrubText("access_token=aaa111 refresh_token: bbb222 id_token=ccc333 client_secret=ddd444 x-api-key=eee555", true);
+    for (const secret of ["aaa111", "bbb222", "ccc333", "ddd444", "eee555"]) expect(text).not.toContain(secret);
+    expect(text).toContain("access_token=" + REDACTED);
+  });
+
+  it("limpia claves de Anthropic/OpenAI, AWS y GitHub", () => {
+    const text = scrubText(
+      "a sk-ant-api03-abcdefghijklmnopqrstuvwx b sk-proj-abcdefghijklmnopqrstuvwx c AKIAABCDEFGHIJKLMNOP d ghp_abcdefghijklmnopqrstuvwx e ghs_abcdefghijklmnopqrstuvwx",
+      true,
+    );
+    for (const secret of ["sk-ant-api03", "sk-proj", "AKIAABCDEFGHIJKLMNOP", "ghp_abc", "ghs_abc"]) expect(text).not.toContain(secret);
+  });
+
+  it("oculta credenciales dentro de URLs y conserva el host", () => {
+    const text = scrubText("conexión a postgres://usuario:clave123@db.example.com:5432/app falló", true);
+    expect(text).toBe(`conexión a postgres://${REDACTED}@db.example.com:5432/app falló`);
+  });
+
+  it("no sobre-redacta texto normal", () => {
+    const normal = "Pasajeros: passenger=3 en https://example.com/a:b/c, task-management-system y risk-assessment-for-production-environment, AKIA corto, sk-corto";
+    expect(scrubText(normal, true)).toBe(normal);
+  });
 });

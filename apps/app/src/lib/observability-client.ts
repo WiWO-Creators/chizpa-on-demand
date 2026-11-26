@@ -49,6 +49,7 @@ export function clientErrorFrom(input: ClientErrorInput): Error {
  */
 export function clientErrorContext(input: ClientErrorInput, userAgent: string | null): Record<string, unknown> {
   return {
+    app: "browser",
     origin: "browser",
     source: input.source,
     path: pathOnly(input.url),
@@ -90,16 +91,36 @@ export interface RateLimiter {
 /**
  * Limitador de ventana fija en memoria por clave (IP). Es por instancia: en
  * serverless acota el abuso por contenedor, no es un límite global exacto.
+ * Al llegar al tope de claves descarta primero las ventanas vencidas y luego las
+ * más antiguas, así rotar IPs no reinicia los contadores de las demás.
  * @param perWindow Peticiones máximas por clave y ventana.
  * @param windowMs Tamaño de la ventana.
+ * @param maxKeys Claves máximas en memoria.
  */
-export function createRateLimiter(perWindow: number, windowMs = WINDOW_MS): RateLimiter {
+export function createRateLimiter(perWindow: number, windowMs = WINDOW_MS, maxKeys = MAX_TRACKED_KEYS): RateLimiter {
+  // El orden de inserción es el orden de inicio de ventana: las más viejas (y
+  // las primeras en vencer) están al frente.
   const hits = new Map<string, { start: number; count: number }>();
+
+  /** Libera espacio: primero ventanas vencidas, luego la más antigua. Nunca vacía el mapa entero. */
+  function makeRoom(now: number): void {
+    for (const [key, entry] of hits) {
+      if (now - entry.start < windowMs) break;
+      hits.delete(key);
+    }
+    while (hits.size >= maxKeys) {
+      const oldest = hits.keys().next().value;
+      if (oldest === undefined) break;
+      hits.delete(oldest);
+    }
+  }
+
   return {
     allow(key, now = Date.now()) {
       const entry = hits.get(key);
       if (!entry || now - entry.start >= windowMs) {
-        if (hits.size >= MAX_TRACKED_KEYS) hits.clear();
+        hits.delete(key);
+        makeRoom(now);
         hits.set(key, { start: now, count: 1 });
         return true;
       }
@@ -109,11 +130,57 @@ export function createRateLimiter(perWindow: number, windowMs = WINDOW_MS): Rate
   };
 }
 
+export interface ClientIpOptions {
+  /** Cabecera de confianza que fija la plataforma (p. ej. `x-vercel-forwarded-for`). */
+  trustedHeader?: string;
+  /** Proxies de confianza delante de la app, para leer `x-forwarded-for` desde la derecha. */
+  trustedHops?: number;
+}
+
+/** Cabeceras que la plataforma sobrescribe y el cliente no puede fijar. */
+const PLATFORM_IP_HEADERS = ["x-vercel-forwarded-for", "x-real-ip"];
+
 /**
- * IP del cliente según el primer valor de `x-forwarded-for` (lo fija la plataforma).
- * @param forwardedFor Valor de la cabecera.
+ * IP del cliente sin confiar en lo que escribe el navegador. Orden: la cabecera
+ * de confianza configurada, las que fija la plataforma (`x-vercel-forwarded-for`,
+ * `x-real-ip`) y, si no hay ninguna, `x-forwarded-for` leído desde la derecha
+ * (el último salto lo añade el proxy propio; el primero lo controla el cliente).
+ * @param headers Cabeceras de la petición.
+ * @param options Cabecera de confianza y número de saltos de confianza (1 por defecto).
  * @returns IP o "unknown".
  */
-export function clientIp(forwardedFor: string | null): string {
-  return forwardedFor?.split(",")[0]?.trim().slice(0, 64) || "unknown";
+export function clientIp(headers: Pick<Headers, "get">, options: ClientIpOptions = {}): string {
+  const names = [options.trustedHeader?.toLowerCase(), ...PLATFORM_IP_HEADERS].filter((name): name is string => Boolean(name));
+  for (const name of names) {
+    const value = headers.get(name)?.split(",")[0]?.trim();
+    if (value) return value.slice(0, 64);
+  }
+  const hops = (headers.get("x-forwarded-for") ?? "").split(",").map((hop) => hop.trim()).filter(Boolean);
+  const index = hops.length - Math.max(1, options.trustedHops ?? 1);
+  return hops[Math.max(0, index)]?.slice(0, 64) || "unknown";
+}
+
+/**
+ * Lee el cuerpo como texto con un tope de bytes, aunque no declare `content-length`
+ * (chunked). Aborta la lectura en cuanto se supera el tope.
+ * @param req Petición.
+ * @param maxBytes Tamaño máximo permitido.
+ * @returns El texto, o null si supera el tope.
+ */
+export async function readBodyLimited(req: Pick<Request, "body">, maxBytes: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }

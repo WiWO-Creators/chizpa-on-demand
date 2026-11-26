@@ -9,7 +9,7 @@ Reemplaza a Sentry y PostHog con un paquete propio, `@chizpa/observability`, sob
 
 ## Qué cubre
 
-- **Errores**: captura en las cuatro apps (`app`, `site`, `agent`, `worker`), agrupados por huella.
+- **Errores**: captura en las cuatro apps (`app`, `site`, `agent`, `worker`) más los errores de navegador (`browser`), agrupados por huella.
 - **Eventos de producto**: pocos eventos clave para medir el recorrido de alta.
 - **Feature flags**: encendido por flag, porcentaje y lista de equipos.
 - **Panel de staff**: pestañas Errores y Producto en `/staff`.
@@ -30,7 +30,7 @@ No incluye performance/tracing, grabación de sesión ni experimentos A/B; los l
 
 - **Huella**: sha256 del nombre del error, el mensaje normalizado (números, UUID, hashes y rutas variables se reemplazan) y las 3 primeras líneas del stack sin línea:columna. El mismo fallo agrupa aunque cambie el build.
 - **Upsert**: si la huella existe suma `count` y actualiza `last_seen`; si no, crea el grupo.
-- **Redacción**: claves sensibles (`password`, `token`, `secret`, `authorization`, `cookie`, `apikey`, etc.) y valores con forma de correo se enmascaran antes de guardar (`OBSERVABILITY_REDACT_EMAIL=false` deja pasar los correos). El contexto se acota a `OBSERVABILITY_MAX_CONTEXT_BYTES`.
+- **Redacción**: claves sensibles (`password`, `token`, `secret`, `authorization`, `cookie`, `apikey`, etc.) (también con prefijo: `access_token`, `client_secret`...), valores con forma de correo, claves de proveedor (`sk_live_`, `sk-ant-`/`sk-proj-`, `AKIA...`, `ghp_...`) y credenciales en URLs (`://usuario:clave@host`) se enmascaran antes de guardar, en el contexto y también en el mensaje y el stack (`OBSERVABILITY_REDACT_EMAIL=false` deja pasar los correos). El contexto se acota a `OBSERVABILITY_MAX_CONTEXT_BYTES`.
 - **Límite de ritmo**: en memoria, por proceso y huella (`OBSERVABILITY_RATE_LIMIT_MS`, 10 s). Las ocurrencias omitidas se suman al siguiente guardado, así `count` no pierde eventos.
 - **Alerta**: solo para huellas **nuevas** o **reabiertas** (un grupo `resolved` que vuelve a ocurrir pasa a `open`). Un grupo `ignored` no avisa ni se reabre. Se envía un `POST` JSON (compatible con Slack/Discord: lleva `text`) a `OBSERVABILITY_ALERT_WEBHOOK_URL` con timeout `OBSERVABILITY_ALERT_TIMEOUT_MS`. Si falla, se registra y se sigue.
 
@@ -49,9 +49,10 @@ No incluye performance/tracing, grabación de sesión ni experimentos A/B; los l
 
 `POST /api/observability/client` (app). Lo usan los error boundaries (`error.tsx`, `global-error.tsx`, `not-found`) con `fetch(..., { keepalive: true })`. Es público (la ruta está en los prefijos públicos del proxy) para cubrir login y páginas de error, y está acotado:
 
-- Cuerpo JSON estricto, máx. 16 KB: `{ message, name?, stack?, componentStack?, digest?, url?, userAgent?, source? }`. `source` es `error-boundary` (por defecto), `global-error`, `window-error` o `unhandled-rejection`. Campos desconocidos se rechazan.
+- Los errores se guardan con `app = "browser"` (filtro propio en `/staff`) y **no disparan el webhook de alertas**, porque el endpoint es público: cualquiera podría generar alertas ilimitadas con mensajes distintos. `OBSERVABILITY_ALERT_BROWSER=true` los incluye.
+- Cuerpo JSON estricto, máx. 16 KB (también sin `content-length`: el stream se lee con tope y se aborta al superarlo): `{ message, name?, stack?, componentStack?, digest?, url?, userAgent?, source? }`. `source` es `error-boundary` (por defecto), `global-error`, `window-error` o `unhandled-rejection`. Campos desconocidos se rechazan.
 - Origen: `Origin` ausente o igual a `APP_URL` / al host de la petición; otro origen recibe 403.
-- Límite por IP (`OBSERVABILITY_CLIENT_RATE_PER_MINUTE`, 10 por minuto) y un tope global por instancia; excederlo da 429. Es en memoria y por instancia, no un límite global exacto.
+- Límite por IP (`OBSERVABILITY_CLIENT_RATE_PER_MINUTE`, 10 por minuto) y un tope global por instancia; excederlo da 429. Es en memoria y por instancia, no un límite global exacto. Al llenarse la tabla de IPs se descartan las ventanas vencidas y luego las más antiguas (rotar IPs no reinicia los contadores). La IP sale de `OBSERVABILITY_CLIENT_IP_HEADER` si se define, luego de `x-vercel-forwarded-for` / `x-real-ip` (que fija la plataforma) y, si faltan, de `x-forwarded-for` leído desde la derecha (`OBSERVABILITY_CLIENT_TRUSTED_HOPS`, 1): el primer valor lo controla el cliente y no se usa.
 - De `url` solo se guarda la **ruta** (la query puede traer tokens); el `user-agent` se toma de la cabecera y se acota a 200 caracteres.
 - Respuestas: 204 guardado, 400 cuerpo inválido, 403 origen ajeno, 413 demasiado grande, 429 demasiadas peticiones. El cliente debe ignorar cualquier respuesta.
 
@@ -110,6 +111,8 @@ El job `purge-observability` de la cola `maintenance` corre a las 03:40 y borra,
 | `OBSERVABILITY_DASHBOARD_URL` | todas | vacío (enlace del panel en las alertas) |
 | `OBSERVABILITY_RELEASE`, `VERCEL_GIT_COMMIT_SHA`, `GIT_SHA` | todas | sin release |
 | `OBSERVABILITY_CLIENT_RATE_PER_MINUTE` | app | 10 |
+| `OBSERVABILITY_CLIENT_IP_HEADER` / `OBSERVABILITY_CLIENT_TRUSTED_HOPS` | app | vacío / 1 |
+| `OBSERVABILITY_ALERT_BROWSER` | app | `false` (los errores de navegador no avisan) |
 | `OBSERVABILITY_RETENTION_DAYS` | worker | 90 |
 
 `site` no tiene base propia: sin `DATABASE_URL` los errores solo se escriben a la consola.

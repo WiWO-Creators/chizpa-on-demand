@@ -7,6 +7,7 @@ import {
   createRateLimiter,
   isAllowedOrigin,
   pathOnly,
+  readBodyLimited,
 } from "./observability-client";
 
 describe("clientErrorSchema", () => {
@@ -65,9 +66,66 @@ describe("createRateLimiter", () => {
   });
 });
 
+describe("createRateLimiter con tope de claves", () => {
+  it("desaloja las más antiguas sin reiniciar los contadores recientes", () => {
+    const limiter = createRateLimiter(1, 1_000, 3);
+    limiter.allow("a", 0);
+    limiter.allow("b", 1);
+    limiter.allow("c", 2);
+    expect(limiter.allow("c", 3)).toBe(false);
+    limiter.allow("d", 4);
+    expect(limiter.allow("c", 5)).toBe(false);
+    expect(limiter.allow("a", 6)).toBe(true);
+  });
+
+  it("descarta primero las ventanas vencidas", () => {
+    const limiter = createRateLimiter(1, 1_000, 2);
+    limiter.allow("a", 0);
+    limiter.allow("b", 900);
+    limiter.allow("c", 1_100);
+    expect(limiter.allow("b", 1_200)).toBe(false);
+  });
+});
+
 describe("clientIp", () => {
-  it("toma el primer valor de x-forwarded-for", () => {
-    expect(clientIp("1.2.3.4, 10.0.0.1")).toBe("1.2.3.4");
-    expect(clientIp(null)).toBe("unknown");
+  const headers = (init: Record<string, string>) => new Headers(init);
+
+  it("prefiere la cabecera que fija la plataforma sobre x-forwarded-for", () => {
+    expect(clientIp(headers({ "x-forwarded-for": "6.6.6.6, 1.2.3.4", "x-vercel-forwarded-for": "9.9.9.9" }))).toBe("9.9.9.9");
+    expect(clientIp(headers({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "8.8.8.8" }))).toBe("8.8.8.8");
+    expect(clientIp(headers({ "x-forwarded-for": "6.6.6.6", "cf-connecting-ip": "5.5.5.5" }), { trustedHeader: "CF-Connecting-IP" })).toBe("5.5.5.5");
+  });
+
+  it("sin cabeceras de plataforma lee x-forwarded-for desde la derecha", () => {
+    const forged = headers({ "x-forwarded-for": "6.6.6.6, 1.2.3.4" });
+    expect(clientIp(forged)).toBe("1.2.3.4");
+    expect(clientIp(headers({ "x-forwarded-for": "6.6.6.6, 1.2.3.4, 10.0.0.1" }), { trustedHops: 2 })).toBe("1.2.3.4");
+    expect(clientIp(headers({}))).toBe("unknown");
+  });
+});
+
+describe("readBodyLimited", () => {
+  const post = (body: BodyInit) => new Request("http://local/x", { method: "POST", body, duplex: "half" } as RequestInit);
+
+  it("lee el cuerpo dentro del tope", async () => {
+    expect(await readBodyLimited(post('{"a":1}'), 100)).toBe('{"a":1}');
+  });
+
+  it("devuelve null y cancela cuando un stream sin content-length supera el tope", async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new Uint8Array(40));
+      },
+    });
+    expect(await readBodyLimited(post(stream), 100)).toBeNull();
+    expect(pulled).toBeLessThan(10);
+  });
+});
+
+describe("clientErrorContext", () => {
+  it("marca el error como de la app browser", () => {
+    expect(clientErrorContext(clientErrorSchema.parse({ message: "m" }), null).app).toBe("browser");
   });
 });

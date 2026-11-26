@@ -37,6 +37,7 @@ import { registerBrandRoutes } from "./brand-routes";
 import type { AgentDeps } from "./deps";
 import { acquireThreadLock, type ThreadLock } from "./lock";
 import { serveThreadStream } from "./stream";
+import { guardReadOnlyRequest } from "./write-guard";
 
 const { threads, threadItems, creativeAssets } = schema;
 const TITLE_MAX_CHARS = 60;
@@ -176,6 +177,7 @@ export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: st
       if (request.method === "OPTIONS") return;
       request.claims = await verifyAgentToken(request.headers.authorization, secret);
       request.role = await assertBrandAccess(deps.db, request.claims);
+      await guardReadOnlyRequest(deps.db, request.claims, request.method, request.url);
     });
 
     registerBrandRoutes(v1, deps);

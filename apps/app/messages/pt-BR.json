@@ -1756,6 +1756,7 @@
     "NOT_FOUND": "Não encontramos o que você procurava.",
     "VALIDATION": "Confira os dados informados.",
     "QUOTA_EXCEEDED": "Você atingiu o limite do seu plano.",
+    "SUBSCRIPTION_READ_ONLY": "Seu plano está somente leitura. Reative-o para continuar criando.",
     "CREDITS_INSUFFICIENT": "Seus créditos não são suficientes.",
     "RATE_LIMITED": "Você está indo rápido demais. Espere um momento.",
     "CONFLICT": "Alguém mudou isto. Recarregue e tente de novo.",

@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 import type { ObservabilityApp, ObservabilityStatus, StaffErrorDetail, StaffErrorList } from "@/lib/staff-observability-types";
 
 const PAGE_SIZE = 25;
-const APPS: Array<ObservabilityApp | ""> = ["", "app", "site", "agent", "worker"];
+const APPS: Array<ObservabilityApp | ""> = ["", "app", "site", "agent", "worker", "browser"];
 const STATUSES: Array<ObservabilityStatus | ""> = ["", "open", "resolved", "ignored"];
 const STATUS_LABEL: Record<ObservabilityStatus | "", string> = { "": "Todos", open: "Abiertos", resolved: "Resueltos", ignored: "Ignorados" };
 const SELECT_CLASS = "h-11 rounded-xl border border-border bg-card px-3 text-base outline-none focus-visible:border-primary";

@@ -1,6 +1,6 @@
 /** Tipos JSON de las rutas `/api/staff/observability/*` (las fechas viajan como texto ISO). */
 
-export type ObservabilityApp = "app" | "site" | "agent" | "worker";
+export type ObservabilityApp = "app" | "site" | "agent" | "worker" | "browser";
 export type ObservabilityStatus = "open" | "resolved" | "ignored";
 
 export interface StaffErrorGroup {

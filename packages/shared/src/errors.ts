@@ -7,6 +7,8 @@ export const errorCodes = {
   CONFLICT: 409,
   CREDITS_INSUFFICIENT: 402,
   QUOTA_EXCEEDED: 403,
+  /** El plan del equipo está en solo lectura (cancelado, pausado o con pago vencido). */
+  SUBSCRIPTION_READ_ONLY: 402,
   RATE_LIMITED: 429,
   /** Falta conectar la cuenta donde se publicaría. */
   ACCOUNT_REQUIRED: 409,

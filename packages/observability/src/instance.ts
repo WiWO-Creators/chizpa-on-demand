@@ -147,7 +147,8 @@ export function createObservability(options: ObservabilityOptions): Observabilit
         logger.error({ app, fingerprint, name: normalized.name, message, dbError: String(dbError) }, "no se pudo guardar el error; queda solo en logs");
         return;
       }
-      if (result.isNew || result.reopened) {
+      const alertable = app !== "browser" || config.alertBrowserErrors;
+      if (alertable && (result.isNew || result.reopened)) {
         const kind: AlertKind = result.isNew ? "new" : "reopened";
         await sendAlert(
           { kind, app, fingerprint, name: normalized.name, message, release: config.release, environment: config.environment, count: result.count, url: config.dashboardUrl },

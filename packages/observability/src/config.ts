@@ -12,6 +12,12 @@ export interface ObservabilityConfig {
   /** Webhook al que se avisa de errores nuevos o reabiertos. Opcional. */
   alertWebhookUrl: string | undefined;
   alertTimeoutMs: number;
+  /**
+   * Si los errores de navegador (`app: "browser"`) también avisan por webhook.
+   * Apagado por defecto: el endpoint que los recibe es público y un atacante
+   * podría disparar alertas ilimitadas con mensajes distintos.
+   */
+  alertBrowserErrors: boolean;
   /** Tiempo máximo de espera de una escritura/lectura de observabilidad en la base. */
   dbTimeoutMs: number;
   /** Ventana mínima entre dos escrituras del mismo fingerprint en este proceso. */
@@ -56,6 +62,7 @@ export function configFromEnv(app: ErrorApp, env: Env = process.env): Observabil
     environment: env.OBSERVABILITY_ENVIRONMENT || env.VERCEL_ENV || env.NODE_ENV || "development",
     alertWebhookUrl: url ? url : undefined,
     alertTimeoutMs: positiveInt(env.OBSERVABILITY_ALERT_TIMEOUT_MS, 3_000),
+    alertBrowserErrors: env.OBSERVABILITY_ALERT_BROWSER === "true",
     dbTimeoutMs: positiveInt(env.OBSERVABILITY_DB_TIMEOUT_MS, 3_000),
     rateLimitMs: positiveInt(env.OBSERVABILITY_RATE_LIMIT_MS, 10_000),
     redactEmail: env.OBSERVABILITY_REDACT_EMAIL !== "false",

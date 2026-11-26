@@ -1747,6 +1747,7 @@
     "NOT_FOUND": "We couldn't find what you were looking for.",
     "VALIDATION": "Check the details you entered.",
     "QUOTA_EXCEEDED": "You reached your plan's limit.",
+    "SUBSCRIPTION_READ_ONLY": "Your plan is read-only. Reactivate it to keep creating.",
     "CREDITS_INSUFFICIENT": "You don't have enough credits.",
     "RATE_LIMITED": "You're going too fast. Wait a moment.",
     "CONFLICT": "Someone else changed this. Reload and try again.",

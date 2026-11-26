@@ -57,6 +57,20 @@ describe("captureError", () => {
     expect(body).toMatchObject({ kind: "new", app: "worker" });
   });
 
+  it("guarda los errores de navegador pero no avisa por webhook salvo que se active", async () => {
+    const quiet = memoryStore();
+    const quietFetch = okFetch();
+    await createObservability({ db, config, store: quiet.store, fetch: quietFetch }).captureError(failure("boom navegador"), { app: "browser" });
+    expect(quiet.writes[0]).toMatchObject({ app: "browser" });
+    expect(quietFetch).not.toHaveBeenCalled();
+
+    const loud = memoryStore();
+    const loudFetch = okFetch();
+    const loudConfig = { ...config, alertBrowserErrors: true };
+    await createObservability({ db, config: loudConfig, store: loud.store, fetch: loudFetch }).captureError(failure("boom navegador"), { app: "browser" });
+    expect(loudFetch).toHaveBeenCalledTimes(1);
+  });
+
   it("avisa cuando reaparece un grupo resuelto", async () => {
     const { store, groups } = memoryStore();
     const fetchMock = okFetch();
@@ -176,6 +190,7 @@ describe("alertas y config", () => {
     expect(configFromEnv("app", { VERCEL_GIT_COMMIT_SHA: "sha1" }).release).toBe("sha1");
     expect(configFromEnv("app", { GIT_SHA: "sha2" }).release).toBe("sha2");
     const c = configFromEnv("agent", { OBSERVABILITY_ALERT_TIMEOUT_MS: "nope", OBSERVABILITY_ALERT_WEBHOOK_URL: " " });
-    expect(c).toMatchObject({ alertTimeoutMs: 3_000, alertWebhookUrl: undefined, enabled: true, redactEmail: true });
+    expect(c).toMatchObject({ alertTimeoutMs: 3_000, alertWebhookUrl: undefined, enabled: true, redactEmail: true, alertBrowserErrors: false });
+    expect(configFromEnv("app", { OBSERVABILITY_ALERT_BROWSER: "true" }).alertBrowserErrors).toBe(true);
   });
 });

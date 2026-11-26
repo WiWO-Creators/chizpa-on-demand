@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { AppError, toErrorResponse } from "@chizpa/shared";
 import type { Session } from "./auth";
+import { requireWritableForTarget } from "./billing/write-guard";
+import { mutationNeedsWritableTeam, writeTargetOf } from "./billing/write-policy";
 import { blockedWhileImpersonating } from "./impersonation-policy";
 import { requireApiSession } from "./session";
 
@@ -15,8 +17,9 @@ export interface HandlerArgs<P> {
 }
 
 /**
- * Envuelve un route handler autenticado: exige sesión, serializa el resultado
- * como JSON y convierte errores en `{ error: { code, message } }`.
+ * Envuelve un route handler autenticado: exige sesión, bloquea las mutaciones
+ * de un equipo en solo lectura (SUBSCRIPTION_READ_ONLY, ver `billing/write-policy`),
+ * serializa el resultado como JSON y convierte errores en `{ error: { code, message } }`.
  * @param fn Lógica del endpoint; puede devolver un Response propio.
  * @returns Handler compatible con Next.
  */
@@ -27,7 +30,11 @@ export function authed<P = Record<string, never>>(fn: (args: HandlerArgs<P>) => 
       if (session.session.impersonatedBy && blockedWhileImpersonating(req.method, req.nextUrl.pathname)) {
         throw new AppError("FORBIDDEN", "No disponible mientras ves la cuenta de otra persona.");
       }
-      const result = await fn({ req, params: await context.params, session });
+      const params = await context.params;
+      if (mutationNeedsWritableTeam(req.method, req.nextUrl.pathname)) {
+        await requireWritableForTarget(session, writeTargetOf(params as Record<string, unknown>));
+      }
+      const result = await fn({ req, params, session });
       if (result instanceof Response) return result;
       return NextResponse.json(result ?? { ok: true });
     } catch (error) {
