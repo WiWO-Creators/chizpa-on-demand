@@ -20,7 +20,7 @@ fecha: 2026-11-18
 | `chizpa.com` | Vercel, `apps/site` |
 | `app.chizpa.com` | Vercel, `apps/app` |
 | `agent.chizpa.com` | VPS, `apps/agent` (Nginx → :4100) |
-| `worker.chizpa.com` | VPS, API interna del worker y Bull Board (Nginx → :4200) |
+| `worker.chizpa.com` | VPS, hoy solo `GET /healthz` del worker (Nginx → :4200); la API interna y Bull Board son objetivo pendiente |
 | `media.chizpa.com` | VPS, proxy de imágenes (Nginx → :4300) o dominio público de R2 |
 
 ## Vercel
@@ -34,17 +34,21 @@ fecha: 2026-11-18
 
 - **Sistema**: Ubuntu LTS con un usuario de servicio `chizpa` sin shell de login.
 - **Software nativo**: Node 24 (fnm o NodeSource), Redis 7 (`appendonly yes`, `maxmemory-policy noeviction`, requerido por BullMQ), ffmpeg, Chromium para Playwright, Nginx y Certbot. ffmpeg debe traer `libx264` (el worker genera y analiza video); `FFMPEG_PATH` y `FFPROBE_PATH` permiten rutas no estándar.
-- **Procesos** con PM2 (`ecosystem.config.cjs`):
+- **Procesos** con PM2 (`ecosystem.config.cjs`, pasos en `deploy/README.md`). Topología objetivo:
   - `agent`: modo cluster, 2 instancias.
   - `worker-gen`: colas de generación.
   - `worker-io`: publish, ads, scrape y research.
   - `worker-sys`: scheduler, maintenance y media.
   - `worker-api`: API interna y Bull Board.
-- **Nginx**: TLS con Certbot y `proxy_buffering off` + `proxy_read_timeout 600s` en `agent.chizpa.com`; límite de body por ruta.
+
+  **Implementado hoy**: dos procesos, `agent` (una instancia en fork; el cluster no está verificado porque el estado de turnos y el scheduler son por proceso) y `worker` (un proceso con todas las colas y solo `GET /healthz` en `WORKER_HEALTH_PORT`). La separación en `worker-gen/io/sys` y `worker-api` con Bull Board está pendiente.
+- **Nginx** (`deploy/nginx/`): TLS con Certbot (webroot) y `proxy_buffering off` + `proxy_read_timeout 600s` en `agent.chizpa.com`; límite de body por ruta (1 MB en el agente, 64 KB en el worker). `media.chizpa.com` no está implementado: los assets salen de R2.
 - **Firewall**: ufw con 22 (solo llave), 80 y 443. Redis solo en `127.0.0.1`.
 - **Contenedores**: no se usan por ahora (decisión del equipo). Los procesos no guardan estado y toman toda la configuración de variables de entorno, así que se pueden empaquetar más adelante sin cambiar el código.
 
 ## CI/CD (GitHub Actions)
+
+Implementado hoy: `.github/workflows/ci.yml` corre `npm ci` y `npm run check` en cada PR y en push a `develop` y `main`, sin secretos. Lo demás (e2e contra preview, migraciones por rama de Neon y deploys por SSH) es el objetivo y está pendiente.
 
 1. **PR**: `npm ci`, `npm run check` (typecheck, lint, unit, build), e2e de Playwright contra el preview de Vercel con el proveedor de IA `fake`, y migraciones contra la rama de Neon del PR.
 2. **Merge a `develop`**: deploy del VPS de staging por SSH (`git pull`, `npm ci`, `turbo build --filter=agent --filter=worker`, `pm2 reload`).

@@ -185,5 +185,5 @@ Chromium instalado en el VPS) solo como fallback.
 
 ## Observabilidad de colas
 
-- Bull Board en `worker.chizpa.com/admin/queues`, detrás de autenticación básica y una lista de IPs permitidas.
-- Métricas por cola: espera p95, duración p95, tasa de fallo. Alertas en Sentry si la tasa de fallo supera el 10 % en 15 min.
+- **Hoy**: no hay Bull Board ni API de administración del worker. `worker.chizpa.com` solo expone `GET /healthz` (Nginx, `deploy/nginx/worker.chizpa.com.conf`; el proceso escucha en `WORKER_HEALTH_PORT`, 127.0.0.1 por defecto). Los fallos de cada worker BullMQ (cola, job, intentos) se registran como errores del grupo `worker` en la observabilidad propia (doc 17) y avisan por el webhook de alertas cuando la huella es nueva; el estado de las colas se inspecta con `redis-cli` (ver `runbooks/colas-atascadas-redis-lleno.md`).
+- **Pendiente**: Bull Board detrás de autenticación y lista de IPs, y métricas por cola (espera p95, duración p95, tasa de fallo) con alerta si la tasa de fallo supera el 10 % en 15 min. No existen en el código.

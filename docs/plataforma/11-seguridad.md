@@ -10,7 +10,7 @@ fecha: 2026-11-18
 - Better Auth con sesiones en base de datos y cookie `httpOnly`, `Secure`, `SameSite=Lax`.
 - Métodos: Google OAuth, magic link y email + contraseña (argon2id). 2FA TOTP opcional para owners.
 - Email + contraseña exige email verificado (`REQUIRE_EMAIL_VERIFICATION`, activo por defecto; solo las pruebas e2e lo apagan): el registro envía un enlace de confirmación y no abre sesión hasta usarlo.
-- **Token del agente**: JWT HS256 de 5 min con `sub`, `teamId`, `brandId`, `aud = agent` y `imp` cuando la sesión es una impersonación (el agente rechaza con 403 las acciones destructivas, de aprobación y de lanzamiento de Ads). Se renueva antes de vencer. `apps/agent` además verifica en la base que la membresía siga vigente al iniciar cada turno.
+- **Token del agente**: JWT HS256 de 5 min con `sub`, `teamId`, `brandId`, `aud = chizpa-agent` y `imp` cuando la sesión es una impersonación (el agente rechaza con 403 las acciones destructivas, de aprobación y de lanzamiento de Ads). Se renueva antes de vencer. `apps/agent` además verifica en la base que la membresía siga vigente al iniciar cada turno.
 - **Impersonación** de staff: sesión nueva de 30 min marcada `impersonatedBy`, aviso permanente en la UI [holo] y registro en `impersonation_log` con motivo obligatorio, creado antes de la sesión (el hook de sesión rechaza cualquier impersonación sin registro, incluso por la API de Better Auth). No se puede impersonar a otro staff. Durante la impersonación quedan bloqueados (403) los cobros, todo `DELETE` y los cambios de cuenta de Better Auth (borrar usuario, contraseña, email, equipo o miembros); la política vive en `lib/impersonation-policy.ts`.
 
 ## Autorización
@@ -43,6 +43,17 @@ fecha: 2026-11-18
 - **Salientes (SEO webhook)**: firma HMAC-SHA256 por conexión con timestamp, y reintentos con backoff.
 - **Vercel ↔ VPS**: HMAC con timestamp y ventana de 5 min; se rechazan los nonces repetidos (Redis).
 
+## Cabeceras HTTP
+
+`apps/app` y `apps/site` envían las mismas cabeceras de seguridad, construidas en `packages/shared/src/security-headers.ts` (con test) y aplicadas desde `next.config.ts` a todas las rutas:
+
+- `Content-Security-Policy` en **modo compatible**: `default-src 'self'`; `script-src` y `style-src` con `'unsafe-inline'` porque Next inyecta scripts y estilos en línea y aún no hay nonces; `'unsafe-eval'` solo en desarrollo; `js.stripe.com` para Stripe; `img-src` y `media-src` con `https:` (y `data:`/`blob:` para imágenes); `connect-src` con Stripe y los orígenes del agente y del almacenamiento (`AGENT_URL`, `S3_ENDPOINT`, `S3_PUBLIC_URL`); `object-src 'none'`, `base-uri 'self'` y `upgrade-insecure-requests` en producción.
+- `frame-ancestors`: `'none'` en la app y `'self'` en el sitio; se acompaña de `X-Frame-Options` (`DENY` y `SAMEORIGIN`). El sitio permite incrustar `youtube-nocookie.com`.
+- `Strict-Transport-Security` de 2 años con `includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `Permissions-Policy` con cámara, micrófono, geolocalización, pagos del navegador y USB desactivados.
+- `CSP_REPORT_ONLY=true` envía la política como `Content-Security-Policy-Report-Only`: sirve para probar un endurecimiento en preview sin romper la página.
+
+Pendiente: pasar a CSP con nonces (quitar `'unsafe-inline'` de `script-src`) cuando se revise la página de Stripe y los scripts en línea de Next; hoy el modo compatible evita romper el flujo de pagos.
+
 ## Abuso y costos
 
 - Rate limits por usuario y por equipo en el agente (mensajes/min), en generación (vía cuota de paralelo) y en endpoints públicos (signup, magic link).
@@ -52,7 +63,7 @@ fecha: 2026-11-18
 ## Datos y privacidad
 
 - Borrado de cuenta y equipo: soft delete inmediato y purga a los 30 días (base + R2), con export previo a pedido.
-- PostHog sin grabar inputs sensibles (máscaras en password, tokens y application passwords); Sentry con scrubbing de cabeceras de autenticación.
+- Sin Sentry ni PostHog: la telemetría es propia (`@chizpa/observability`, doc 17), guardada en nuestro Postgres. Redacta secretos, tokens y cabeceras de autenticación antes de guardar y no graba sesiones ni inputs del navegador.
 - Logs con pino sin PII: IDs, sí; emails y tokens, nunca.
 
 ## Revisiones

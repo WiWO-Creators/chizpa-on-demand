@@ -125,9 +125,9 @@ No verificado: el backup con escrituras concurrentes en curso (el diseño con sn
 
 ## Discrepancias entre el doc 12 y el código
 
-- Health check: el doc dice `/healthz` en agente y worker; el código tiene `GET /health` solo en el agente (no comprueba base ni Redis). El worker no tiene HTTP.
-- No existen Bull Board ni `worker-api`; no hay `ecosystem.config.cjs` de PM2 ni workflows de CI/CD en el repo.
-- Clave de cifrado: el doc nombra `INTEGRATIONS_ENC_KEY`; el código usa `CREDENTIALS_ENCRYPTION_KEY` (v1) y `CREDENTIALS_ENCRYPTION_KEY_V<n>` / `_CURRENT`. Existe `reencryptSecret`, pero falta el script que migre las filas guardadas (brecha abierta).
+- Estado al medir esta fase; corregido después en la rama `feat/plataforma-infra`: ahora hay `/healthz` en agente y worker (base, Redis y ffmpeg), `ecosystem.config.cjs`, `deploy/nginx/`, `deploy/README.md` y `.github/workflows/ci.yml` (solo `npm run check`). Sigue sin existir Bull Board ni `worker-api`.
+- Health check (al medir): el código tenía `GET /health` solo en el agente (no comprueba base ni Redis) y el worker no tenía HTTP.
+- Clave de cifrado: el doc nombraba `INTEGRATIONS_ENC_KEY` (ya corregido en los docs); el código usa `CREDENTIALS_ENCRYPTION_KEY` (v1) y `CREDENTIALS_ENCRYPTION_KEY_V<n>` / `_CURRENT`. Existe `reencryptSecret` y el script `scripts/rotate-credentials/reencrypt.ts` (ver `runbooks/rotacion-de-secretos.md`).
 - Límite por equipo `plans.max_parallel_jobs` (doc 07): no existe.
-- Sentry y PostHog: no hay dependencias ni llamadas en `apps/` ni `packages/`.
+- Sentry y PostHog: no hay dependencias ni llamadas en `apps/` ni `packages/`; los reemplaza `@chizpa/observability` (doc 17), y los docs 03, 04, 08 y 11 ya lo reflejan.
 - Cambios recientes ajenos a esta fase que afectan lo medido: el agente ahora aplica límites de mensajes por usuario y equipo (rutas de turno responden 429); las pruebas de carga los desactivan salvo en su escenario propio.

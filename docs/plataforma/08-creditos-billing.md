@@ -33,7 +33,7 @@ Tabla `credit_costs` sembrada desde `../tryholo-re/spec/credit-costs.json`
 
 - Imagen, email, blog y chat: 1 por operación. Edición de texto sobre imagen: 0.
 - Video por segundo: clone y UGC 1,5/s; b-roll 1/s; video con guion 2,75/s; lipsync 0,41/s; traducción 1,67/s. Imagen a video: 1.
-- Multiplicador por experimento (`generation_credits_multiplier`, flag de PostHog) aplicado al calcular la reserva [holo: duplicaba].
+- Multiplicador por experimento aplicado al calcular la reserva [holo: duplicaba, con el flag `generation_credits_multiplier` de PostHog]. El cálculo ya lo acepta (`operationCost(..., multiplier = 1)` en `packages/credits/src/amounts.ts`), pero no hay fuente de experimento: la observabilidad propia (doc 17) no incluye experimentos A/B, así que el multiplicador vale siempre 1.
 
 Los montos son `numeric(10,2)` y el ledger guarda centésimas de crédito como
 enteros (`amount_hundredths`) para no arrastrar errores de punto flotante.

@@ -70,7 +70,7 @@ Cobertura = (cubiertas + 0,5 × parciales) / obligaciones.
 - **Chat (D).** Compuerta de aprobación antes de gastar créditos: `agent/approvals.ts` y `packages/shared/src/agent.ts:151`. Adjuntos y texto citado: `shared/src/agent.ts:9,21`. Ítem `task`: `shared/src/agent.ts:176,195`. Resume, stop y bloqueo por hilo: `routes.ts:312,319`, `lock.ts`. Widgets `asset.preview`, `topup`, `connect`, `assets.request`, `approval`: `components/workspace/chat/widgets.tsx:331-339`.
 - **Create content (E).** 36 métodos con pasos declarativos en `apps/app/src/lib/create-content.ts`; pasos en `components/workspace/create-content/*`. Cubre las 22 herramientas capturadas en `shots/tools/` y las 7 que Holo solo declara en el bundle.
 - **Datos (F).** `packages/db/src/schema/*` (60 tablas); ledger con reserva y captura en `packages/credits/src/ledger.ts:268`; 30 operaciones de costo sembradas en `packages/db/src/seed-data.ts:112`.
-- **Créditos y billing (G).** Planes, cadencias y top-ups sembrados: `packages/db/src/seed-data.ts:50,129`. Checkout, top-up y Customer Portal: `api/teams/[teamId]/billing/[action]/route.ts:23-31`. Bonus diario y expiración: `packages/credits/src/ledger.ts:93,112`. Multiplicador por experimento: `packages/credits/src/amounts.ts:29`.
+- **Créditos y billing (G).** Planes, cadencias y top-ups sembrados: `packages/db/src/seed-data.ts:50,129`. Checkout, top-up y Customer Portal: `api/teams/[teamId]/billing/[action]/route.ts:23-31`. Expiración de grants: `packages/credits/src/ledger.ts:351` (`expire`, tarea `expire-grants` del worker). El bonus diario **no está implementado** (pendiente; ver faltantes). Multiplicador por experimento: `packages/credits/src/amounts.ts:29`.
 - **Integraciones (H).** `SOCIAL_PLATFORMS` incluye instagram, facebook, tiktok, linkedin, x, youtube, threads y pinterest (`packages/shared/src/social.ts:4`); WordPress (OAuth y self-hosted), Shopify, Webhook y Custom en `packages/integrations/src/{blog,site-oauth}.ts`; Meta Ads en `packages/integrations/src/ads.ts`.
 - **Flujos (I).** Cada flujo de §13–§14 tiene componente y, en su mayoría, e2e: calendario y revisión de post (`socials/`, `e2e/socials.spec.ts`), wizard de Ads de 5 pasos con descarte y aviso EU/EEA (`ads/campaign-wizard.tsx:35`, `ads/wizard-steps.tsx:372`, `packages/shared/src/ads.ts:25,46`), tareas y plantillas (`packages/shared/src/scheduled-tasks.ts:4,6,39`), Library con papelera, bulk y descargas (`e2e/library*.spec.ts`), onboarding y score (`lib/onboarding.ts`, `packages/shared/src/brand-dna.ts`).
 
@@ -82,7 +82,7 @@ dependiente de un flag que Holo mantiene oculto.
 
 | # | Obligación (spec) | Estado | Prioridad | Evidencia en el clon |
 |---|---|---|---|---|
-| 1 | Telemetría y errores: Sentry, PostHog, flags y experimentos (`/v2/experiments/*`, §2) | Faltante | P1 | Sin dependencias de Sentry ni PostHog en `apps/*/package.json`; solo el multiplicador de costos (`packages/credits/src/amounts.ts:29`) sin fuente de experimento |
+| 1 | Telemetría y errores: Sentry, PostHog, flags y experimentos (`/v2/experiments/*`, §2) | Parcial | P2 | Se reemplazó por `@chizpa/observability` (errores, eventos de producto y `feature_flags` propios, doc 17); sin Sentry ni PostHog. Quedan sin hacer los experimentos A/B: el multiplicador de costos (`packages/credits/src/amounts.ts:29`) no tiene fuente de experimento |
 | 2 | Páginas de error y 404 globales; `/account-error` (§5) | Faltante | P1 | Solo existe `app/share/[token]/not-found.tsx`; no hay `app/not-found.tsx` ni `app/error.tsx` |
 | 3 | `/no-subscription` y `/billing/check-subscription` (§5, §10) | Faltante | P1 | Ninguna ruta; el equipo sin plan solo llega a `/billing/upgrade` por enlaces (`settings/credits-section.tsx:116`) |
 | 4 | Tools de Ads del agente: ad sets y ads, DSA, `tracking_tags_*`, `conversions_*`, `create_standalone_ad` (§14) | Faltante | P2 | Solo `list_ad_campaigns`, `get_ads_stats`, `update_ad_campaign_status`, `create_ad_draft` (`agent/ads-tools.ts:69-124`) |
@@ -100,6 +100,7 @@ dependiente de un flag que Holo mantiene oculto.
 | 16 | Idiomas de la UI: Holo ofrece 7, el clon 3 (§13) | Parcial | P3 | `apps/app/src/i18n/config.ts:1` (`es`, `en`, `pt-BR`); faltan `de`, `fr`, `it` y `pt-PT` |
 | 17 | Bloqueo móvil por flag `mobile_gate` (doc 10) | Parcial | P3 | Aviso no bloqueante (`workspace/shell.tsx:153`); el flag no se implementó |
 | 18 | Límites del agente: imagen hasta 4 referencias, video 3–10 s con 6 imágenes y 3 clips, carrusel 2–10 | Parcial | P3 | Validaciones por herramienta en `agent/tools.ts` sin verificación línea a línea en esta pasada |
+| 19 | Bonus diario de créditos (§10) | Faltante | P3 | `GrantInput.ref` ya prevé la forma `daily:AAAA-MM-DD` (`packages/credits/src/ledger.ts:112`), pero ninguna tarea del worker ni ruta lo otorga (`MAINTENANCE_SCHEDULE` solo tiene `release-stale`, `expire-grants`, `plan-credits` y las purgas) |
 
 ## Excepciones deliberadas
 

@@ -7,8 +7,9 @@ fecha: 2026-11-18
 
 Clientes en `packages/integrations`. Las credenciales nunca se guardan en claro:
 `integration_accounts.credentials_ref` apunta a un registro cifrado con
-AES-256-GCM (`INTEGRATIONS_ENC_KEY`), y solo el worker y los route handlers que
-lo necesitan lo descifran.
+AES-256-GCM (`CREDENTIALS_ENCRYPTION_KEY` y sus versiones
+`CREDENTIALS_ENCRYPTION_KEY_V<n>` / `_CURRENT`, ver doc 11), y solo el worker y
+los route handlers que lo necesitan lo descifran.
 
 **Patrón de conexión [holo]**: "Connect" en la UI abre un hilo del agente
 ("Connect my X account"), el agente revisa el estado (`task`: "Checked account")

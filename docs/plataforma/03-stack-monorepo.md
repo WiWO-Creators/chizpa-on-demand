@@ -31,7 +31,7 @@ fecha: 2026-11-18
 | Media | ffmpeg (binario del sistema), sharp | |
 | Pagos | Stripe (SDK oficial) | |
 | Email transaccional | Resend + React Email | |
-| Observabilidad | Sentry, PostHog, pino | |
+| Observabilidad | `@chizpa/observability` (propia, sobre Postgres), pino | Sin Sentry ni PostHog; ver doc 17. |
 | Tests | Vitest, Playwright, MSW | |
 | Lint y formato | ESLint 9 (config de Next), Prettier + plugin de Tailwind | |
 
