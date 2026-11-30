@@ -35,6 +35,7 @@ import { registerCompetitorRoutes } from "./competitor-routes";
 import { registerSeoRoutes } from "./seo-routes";
 import { registerBrandRoutes } from "./brand-routes";
 import type { AgentDeps } from "./deps";
+import { registerHealthRoute } from "./health";
 import { acquireThreadLock, type ThreadLock } from "./lock";
 import { serveThreadStream } from "./stream";
 import { guardReadOnlyRequest } from "./write-guard";
@@ -169,6 +170,7 @@ function answerText(answers: { values: string[]; skipped: boolean }): string {
  */
 export function registerRoutes(app: FastifyInstance, deps: AgentDeps, secret: string): void {
   app.get("/health", async () => ({ ok: true, streams: deps.hub.size, runs: deps.runs.size }));
+  registerHealthRoute(app, deps);
 
   app.register(async (v1) => {
     v1.decorateRequest("claims", null as unknown as AgentTokenClaims);

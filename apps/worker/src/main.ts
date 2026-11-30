@@ -33,6 +33,7 @@ import { type Job, UnrecoverableError, Worker } from "bullmq";
 import pino from "pino";
 import type { WorkerDeps } from "./deps";
 import { loadEnv } from "./env";
+import { createHealthServer, listenHealthServer, workerHealthChecks } from "./health-server";
 import { ADS_SYNC_SCHEDULE, processAds } from "./processors/ads";
 import { COMPETITORS_SYNC_SCHEDULE } from "./processors/competitors";
 import { finishCarouselSlide } from "./processors/carousel";
@@ -185,10 +186,13 @@ async function main(): Promise<void> {
     { pattern: COMPETITORS_SYNC_SCHEDULE },
     { name: "competitors-sync", data: { kind: "competitors-sync" } },
   );
+  const healthServer = createHealthServer(workerHealthChecks(deps));
+  await listenHealthServer(healthServer, env.WORKER_HEALTH_PORT, env.WORKER_HEALTH_HOST);
   log.info({ ai: deps.ai.fake ? "fake" : "real", social: deps.social.name, ads: deps.ads.name, adLibrary: deps.adLibrary.name }, "worker listo");
 
   const shutdown = async (signal: string) => {
     log.info({ signal }, "apagando worker");
+    healthServer.close();
     await Promise.all(workers.map((worker) => worker.close()));
     await Promise.all(Object.values(queues).map((queue) => queue.close()));
     await deps.fetcher.close();

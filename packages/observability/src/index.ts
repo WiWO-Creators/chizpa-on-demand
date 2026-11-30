@@ -4,6 +4,7 @@ export * from "./events";
 export * from "./fingerprint";
 export * from "./flags";
 export * from "./global";
+export * from "./health";
 export * from "./instance";
 export * from "./jobs";
 export * from "./next";

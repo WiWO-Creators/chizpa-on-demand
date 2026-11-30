@@ -12,6 +12,9 @@ const schema = z.object({
   CREDENTIALS_ENCRYPTION_KEY: z.string().min(1).optional(),
   BLOG_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  /** Puerto y interfaz del `GET /healthz` del worker (Nginx lo publica en `worker.chizpa.com`). */
+  WORKER_HEALTH_PORT: z.coerce.number().int().min(0).max(65535).default(4200),
+  WORKER_HEALTH_HOST: z.string().min(1).default("127.0.0.1"),
   /** Observabilidad propia: ver `docs/plataforma/17-observabilidad.md`. */
   OBSERVABILITY_ENABLED: z.enum(["true", "false"]).default("true"),
   OBSERVABILITY_ALERT_WEBHOOK_URL: z.union([z.url(), z.literal("")]).optional(),
