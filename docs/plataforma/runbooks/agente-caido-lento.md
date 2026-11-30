@@ -5,10 +5,11 @@ fecha: 2026-11-23
 
 # Agente caído o lento
 
-El agente (`apps/agent`) es un proceso Fastify con SSE. Cada turno: valida JWT (HS256, audiencia `chizpa-agent`, 30 min), comprueba membresía en la base, aplica límites de mensajes, toma el candado Redis `thread:{id}:lock`, reserva créditos y transmite el turno.
+El agente (`apps/agent`) es un proceso Fastify con SSE. Cada turno: valida JWT (HS256, audiencia `chizpa-agent`, 5 min), comprueba membresía en la base, aplica límites de mensajes, toma el candado Redis `thread:{id}:lock`, reserva créditos y transmite el turno.
 
 ## Detectar
 
+- `GET /healthz` comprueba base, Redis y ffmpeg con timeout corto: 200 si todo responde, 503 con el nombre de los checks en `fail` (sin detalles de error). Es el que usa el monitor externo.
 - `GET /health` responde `{ ok: true, streams, runs }`. `streams` y `runs` son los turnos y suscripciones abiertos en ese proceso. No comprueba base ni Redis: un `ok` no garantiza que los turnos funcionen.
 - Prueba funcional real: abrir un hilo desde la app o un `POST /v1/brands/{id}/threads` con un token válido y ver `done`.
 - Errores típicos que ve el usuario (evento SSE `error`):

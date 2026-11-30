@@ -15,7 +15,7 @@ Elegir solo lo necesario; cada medida tiene costo para los usuarios.
 |---|---|---|
 | Un usuario abusa o está comprometido | Marcar `user.banned = true` (columna `banned`, con `ban_reason`/`ban_expires`) o desde el área de staff de la app (`/staff`) | Sin acceso a la app |
 | Sesiones robadas | Borrar sus filas de la tabla `session`; para todos, rotar `BETTER_AUTH_SECRET` | Fuerza nuevo inicio de sesión |
-| Tokens del agente sospechosos | Rotar `AGENT_JWT_SECRET` en app y agente a la vez | Los tokens (30 min) dejan de valer |
+| Tokens del agente sospechosos | Rotar `AGENT_JWT_SECRET` en app y agente a la vez | Los tokens (5 min) dejan de valer |
 | Abuso de turnos o gasto | Bajar `AGENT_MESSAGES_PER_MINUTE_USER` / `_TEAM` y reiniciar el agente; el límite devuelve 429 sin cobrar | Frena el consumo |
 | Gasto de IA descontrolado | Revocar la clave del proveedor (`XAI_API_KEY`, `OPENAI_API_KEY`, `FAL_KEY`) | Los turnos y jobs fallan y liberan créditos (ver `proveedor-ia-caido.md`) |
 | Integraciones comprometidas | Revocar los tokens en el proveedor (Zernio, Meta, WordPress/Shopify) y rotar la clave de cifrado | Ver `rotacion-de-secretos.md` |
@@ -52,7 +52,7 @@ El soporte puede entrar como un usuario (impersonación del staff): el token lle
 
 ## Lo que el código ya limita
 
-- JWT del agente: HS256, audiencia fija, 30 min; la membresía y la marca se comprueban en la base en cada petición.
+- JWT del agente: HS256, audiencia fija, 5 min; la membresía y la marca se comprueban en la base en cada petición.
 - Mensajes: 20/min por usuario y 60/min por equipo; reconexiones al stream con un máximo triple.
 - Créditos: reserva, captura y liberación idempotentes bajo concurrencia (probado en `scripts/load/credits.ts`): no se puede gastar más del saldo.
 - Roles: solo `owner` y `admin` administran integraciones, anuncios y facturación en el agente.

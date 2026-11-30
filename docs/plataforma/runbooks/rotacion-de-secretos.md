@@ -10,7 +10,7 @@ fecha: 2026-11-23
 | Secreto | Quién lo usa | Efecto de rotarlo |
 |---|---|---|
 | `CREDENTIALS_ENCRYPTION_KEY` (v1) y `CREDENTIALS_ENCRYPTION_KEY_V<n>` | app y worker | Descifrar tokens de integraciones. **Rotación por versión** (ver abajo). |
-| `AGENT_JWT_SECRET` | app (firma) y agente (verifica) | Los tokens vivos (30 min) dejan de valer; la app emite nuevos al siguiente uso. |
+| `AGENT_JWT_SECRET` | app (firma) y agente (verifica) | Los tokens vivos (5 min) dejan de valer; la app emite nuevos al siguiente uso. |
 | `BETTER_AUTH_SECRET` | app | Invalida las sesiones. Todos deben iniciar sesión de nuevo. |
 | `DATABASE_URL` | los tres | Rotar la contraseña del rol en Neon y actualizar a la vez. |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | app, agente, worker, scripts de backup | Crear llave nueva en R2, desplegar, revocar la vieja. |
