@@ -179,6 +179,92 @@ export async function runFalVideo(config: VideoConfig, model: string, body: Reco
   return downloadVideo(result.video.url, signal);
 }
 
+const GOOGLE_API_URL = "https://generativelanguage.googleapis.com/v1beta";
+/** Duración Veo (4, 6 u 8 s) más cercana a las que ofrece Chizpa. */
+const VEO_DURATIONS: Record<VideoDuration, number> = { 5: 6, 10: 8 };
+
+/**
+ * Cuerpo de la petición a Veo (Gemini API). Veo solo admite 16:9 y 9:16: el 1:1 se genera en 16:9.
+ * @param input Datos del video.
+ */
+export function veoVideoBody(input: VideoInput): Record<string, unknown> {
+  const instance: Record<string, unknown> = { prompt: input.prompt };
+  if (input.image) instance.image = { inlineData: { mimeType: "image/png", data: Buffer.from(input.image).toString("base64") } };
+  if (input.image && input.lastImage) instance.lastFrame = { inlineData: { mimeType: "image/png", data: Buffer.from(input.lastImage).toString("base64") } };
+  const lastFrame = Boolean(input.image && input.lastImage);
+  return {
+    instances: [instance],
+    parameters: { aspectRatio: input.aspectRatio === "9:16" ? "9:16" : "16:9", durationSeconds: lastFrame ? 8 : VEO_DURATIONS[input.durationSeconds] },
+  };
+}
+
+/**
+ * Llama a la Gemini API con la clave de Google y devuelve el JSON.
+ * @param key Clave de Google.
+ * @param url URL absoluta.
+ * @param init Opciones de fetch.
+ * @throws Error si la respuesta no es 2xx.
+ */
+async function googleJson<T>(key: string, url: string, init: RequestInit): Promise<T> {
+  const response = await fetch(url, { ...init, headers: { "x-goog-api-key": key, "Content-Type": "application/json" } });
+  if (!response.ok) throw new Error(`Google respondió ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  return (await response.json()) as T;
+}
+
+interface VeoOperation {
+  name: string;
+  done?: boolean;
+  error?: { message?: string };
+  response?: { generateVideoResponse?: { generatedSamples?: { video?: { uri?: string } }[]; raiMediaFilteredReasons?: string[] } };
+}
+
+/**
+ * Genera un video con Veo (operación asíncrona de la Gemini API) y devuelve el MP4.
+ * @param config Configuración de video.
+ * @param input Datos del video.
+ * @param signal Cancelación.
+ * @throws Error si falta la clave, el proveedor falla, filtra el contenido o se supera `timeoutMs`.
+ */
+export async function runVeoVideo(config: VideoConfig, input: VideoInput, signal?: AbortSignal): Promise<Uint8Array> {
+  const key = config.googleKey;
+  if (!key) throw new Error("Falta la clave de Google (GOOGLE_GENERATIVE_AI_API_KEY o GEMINI_API_KEY)");
+  const started = await googleJson<VeoOperation>(key, `${GOOGLE_API_URL}/models/${config.googleModel}:predictLongRunning`, {
+    method: "POST",
+    body: JSON.stringify(veoVideoBody(input)),
+    signal,
+  });
+  const deadline = Date.now() + config.timeoutMs;
+  let operation = started;
+  while (!operation.done) {
+    if (Date.now() >= deadline) throw new Error("El proveedor de video superó el tiempo máximo");
+    signal?.throwIfAborted();
+    await new Promise((resolve) => setTimeout(resolve, config.pollMs));
+    operation = await googleJson<VeoOperation>(key, `${GOOGLE_API_URL}/${started.name}`, { method: "GET", signal });
+  }
+  if (operation.error) throw new Error(`Veo falló: ${operation.error.message ?? "error desconocido"}`);
+  const generated = operation.response?.generateVideoResponse;
+  const uri = generated?.generatedSamples?.[0]?.video?.uri;
+  if (!uri) throw new Error(`Veo no devolvió un video${generated?.raiMediaFilteredReasons?.length ? `: ${generated.raiMediaFilteredReasons[0]}` : ""}`);
+  return downloadGoogleVideo(key, uri, signal);
+}
+
+/**
+ * Descarga el MP4 de Veo con la clave y tope de tamaño.
+ * @param key Clave de Google.
+ * @param uri URI HTTPS devuelta por la operación.
+ * @param signal Cancelación.
+ * @throws Error si la URI no es HTTPS de Google, falla o excede el tope.
+ */
+async function downloadGoogleVideo(key: string, uri: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const url = new URL(uri);
+  if (url.protocol !== "https:" || !url.hostname.endsWith(".googleapis.com")) throw new Error("URL de video no segura");
+  const response = await fetch(url, { headers: { "x-goog-api-key": key }, signal });
+  if (!response.ok) throw new Error(`Descarga de video falló: ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength > MAX_VIDEO_BYTES) throw new Error("Video demasiado grande");
+  return bytes;
+}
+
 /**
  * Completa un MP4 con sus metadatos y portada.
  * @param config Rutas de ffmpeg.
@@ -199,7 +285,10 @@ export async function describeVideo(config: VideoConfig, bytes: Uint8Array, sign
  */
 export async function generateVideo(config: AiConfig, input: VideoInput, signal?: AbortSignal): Promise<GeneratedVideo> {
   if (config.fake) return fakeVideo(config.video, input, signal);
-  const bytes = await runFalVideo(config.video, videoModel(config.video, input), falVideoBody(input), signal);
+  const useVeo = !config.video.falKey && Boolean(config.video.googleKey);
+  const bytes = useVeo
+    ? await runVeoVideo(config.video, input, signal)
+    : await runFalVideo(config.video, videoModel(config.video, input), falVideoBody(input), signal);
   return describeVideo(config.video, bytes, signal);
 }
 

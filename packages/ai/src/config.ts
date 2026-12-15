@@ -5,7 +5,8 @@
  * `xai:grok-4.7`); los proveedores válidos están en `providers.ts`. `AGENT_MODELS`
  * (lista separada por comas, en orden de preferencia) tiene prioridad sobre
  * `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`.
- * El video va por fal: `FAL_KEY` y los ids de modelo `VIDEO_MODEL`,
+ * El video va por fal: `FAL_KEY` (sin ella, texto/imagen a video usa Veo con
+ * `GOOGLE_GENERATIVE_AI_API_KEY` o `GEMINI_API_KEY` y `VIDEO_GOOGLE_MODEL`) y los ids de modelo `VIDEO_MODEL`,
  * `VIDEO_IMAGE_MODEL` y `VIDEO_TRANSLATE_MODEL`; `VIDEO_POLL_MS` y
  * `VIDEO_TIMEOUT_MS` acotan la espera; `FFMPEG_PATH`/`FFPROBE_PATH` ubican ffmpeg.
  */
@@ -19,6 +20,10 @@ export interface ModelRoute {
 /** Video en fal (cola asíncrona): un modelo por modo de entrada. */
 export interface VideoConfig {
   falKey: string | null;
+  /** Clave de Google (Veo vía Gemini API); se usa en texto/imagen a video si no hay `falKey`. */
+  googleKey: string | null;
+  /** Modelo Veo, p. ej. `veo-3.1-lite-generate-preview`. */
+  googleModel: string;
   textModel: string;
   imageModel: string;
   /** Imagen inicial y final (transición entre dos escenas). */
@@ -139,6 +144,8 @@ export function aiConfig(env: Record<string, string | undefined> = process.env):
     image: imageRoute(env.IMAGE_MODEL ?? DEFAULTS.image),
     video: {
       falKey: env.FAL_KEY || null,
+      googleKey: env.GOOGLE_GENERATIVE_AI_API_KEY || env.GEMINI_API_KEY || null,
+      googleModel: env.VIDEO_GOOGLE_MODEL ?? "veo-3.1-lite-generate-preview",
       textModel: env.VIDEO_MODEL ?? DEFAULTS.videoText,
       imageModel: env.VIDEO_IMAGE_MODEL ?? DEFAULTS.videoImage,
       framesModel: env.VIDEO_FRAMES_MODEL ?? DEFAULTS.videoFrames,

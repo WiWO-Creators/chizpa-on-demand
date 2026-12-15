@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { aiConfig } from "./config";
-import { describeVideo, falVideoBody, fakeVideo, runFalVideo } from "./video";
+import { describeVideo, falVideoBody, fakeVideo, runFalVideo, runVeoVideo, veoVideoBody } from "./video";
 
 const config = aiConfig({ AI_PROVIDER: "fake", VIDEO_POLL_MS: "1", VIDEO_TIMEOUT_MS: "1000", FAL_KEY: "test-key" });
 
@@ -66,5 +66,41 @@ describe("fal", () => {
       return Response.json({ status_url: "https://queue.fal.run/s", response_url: "https://queue.fal.run/r" });
     }));
     await expect(runFalVideo(config.video, "modelo", {})).rejects.toThrow("no segura");
+  });
+});
+
+describe("veo", () => {
+  const veo = aiConfig({ AI_PROVIDER: "fake", VIDEO_POLL_MS: "1", VIDEO_TIMEOUT_MS: "1000", GEMINI_API_KEY: "g-key" });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("ajusta formato y duración a lo que admite Veo", () => {
+    const text = veoVideoBody({ prompt: "x", aspectRatio: "1:1", durationSeconds: 5 });
+    expect(text).toEqual({ instances: [{ prompt: "x" }], parameters: { aspectRatio: "16:9", durationSeconds: 6 } });
+    const frames = veoVideoBody({ prompt: "x", aspectRatio: "9:16", durationSeconds: 5, image: new Uint8Array([1]), lastImage: new Uint8Array([2]) });
+    expect(frames.parameters).toEqual({ aspectRatio: "9:16", durationSeconds: 8 });
+    expect((frames.instances as { lastFrame: unknown }[])[0]?.lastFrame).toEqual({ inlineData: { mimeType: "image/png", data: "Ag==" } });
+  });
+
+  it("lanza la operación, espera y descarga con la clave", async () => {
+    let polls = 0;
+    const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      expect(init?.headers).toMatchObject({ "x-goog-api-key": "g-key" });
+      const href = String(url);
+      if (href.endsWith(":predictLongRunning")) return Response.json({ name: "operations/abc" });
+      if (href.endsWith("/operations/abc")) {
+        return Response.json(++polls < 2 ? { name: "operations/abc" } : { name: "operations/abc", done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri: "https://generativelanguage.googleapis.com/v1beta/files/v:download?alt=media" } }] } } });
+      }
+      return new Response(new Uint8Array([9, 9]));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    expect([...(await runVeoVideo(veo.video, { prompt: "x", aspectRatio: "9:16", durationSeconds: 5 }))]).toEqual([9, 9]);
+  });
+
+  it("falla sin clave, con error de la operación o con URI ajena", async () => {
+    await expect(runVeoVideo({ ...veo.video, googleKey: null }, { prompt: "x", aspectRatio: "16:9", durationSeconds: 5 })).rejects.toThrow("clave de Google");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ name: "o", done: true, error: { message: "cuota" } })));
+    await expect(runVeoVideo(veo.video, { prompt: "x", aspectRatio: "16:9", durationSeconds: 5 })).rejects.toThrow("cuota");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ name: "o", done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri: "https://evil.example/v.mp4" } }] } } })));
+    await expect(runVeoVideo(veo.video, { prompt: "x", aspectRatio: "16:9", durationSeconds: 5 })).rejects.toThrow("no segura");
   });
 });
