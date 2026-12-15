@@ -18,6 +18,13 @@ const schema = z.object({
   EMAIL_FROM: z.string().default("Chizpa <hola@chizpa.com>"),
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
+  /** Top-up con monto libre; vacío = valores de `billingPolicy.customTopup`. */
+  BILLING_TOPUP_MIN_USD: optional,
+  BILLING_TOPUP_MAX_USD: optional,
+  BILLING_TOPUP_STEP_USD: optional,
+  BILLING_TOPUP_CREDITS_PER_USD: optional,
+  /** Días máximos de una pausa de suscripción; vacío = 90. */
+  BILLING_MAX_PAUSE_DAYS: optional,
   AGENT_URL: z.string().url().default("http://localhost:4000"),
   AGENT_JWT_SECRET: optional,
   S3_ENDPOINT: optional,

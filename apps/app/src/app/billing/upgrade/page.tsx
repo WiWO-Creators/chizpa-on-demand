@@ -39,6 +39,8 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
         canManage={canManage}
         currentPlan={overview.subscription?.plan.code ?? null}
         currentCadence={overview.subscription?.cadence ?? null}
+        subscribed={overview.subscription !== null && overview.subscription.status !== "canceled"}
+        stripeConfigured={overview.stripeConfigured}
       />
     </div>
   );

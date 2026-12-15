@@ -13,6 +13,13 @@ describe("customTopupCredits", () => {
     expect(() => customTopupCredits(12)).toThrow(RangeError);
     expect(() => customTopupCredits(12.5)).toThrow(RangeError);
   });
+
+  it("usa las reglas entregadas en vez de las por defecto", () => {
+    const rules = { minUsd: 20, maxUsd: 500, stepUsd: 10, creditsPerUsd: 5 };
+    expect(customTopupCredits(500, rules)).toBe(2500);
+    expect(() => customTopupCredits(10, rules)).toThrow(RangeError);
+    expect(() => customTopupCredits(25, rules)).toThrow(RangeError);
+  });
 });
 
 describe("addMonths", () => {

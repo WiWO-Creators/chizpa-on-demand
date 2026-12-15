@@ -16,7 +16,7 @@ import {
 import {
   AppError,
   destinationKindOf,
-  SOCIAL_PLATFORMS,
+  isSocialPlatform,
   type SocialDestination,
   type SocialPlatform,
 } from "@chizpa/shared";
@@ -90,7 +90,7 @@ export function toAccountView(row: IntegrationAccountRow): SocialAccountView {
   const destination = accountDestination(row);
   return {
     id: row.id,
-    platform: row.provider as SocialPlatform,
+    platform: row.provider,
     displayName: row.displayName,
     username,
     avatarUrl: row.avatarUrl,
@@ -211,7 +211,7 @@ export async function toPostView({
   const files = storage();
   return {
     id: post.id,
-    platform: post.platform as SocialPlatform,
+    platform: post.platform,
     postType: post.postType,
     caption: post.caption,
     status: post.status,
@@ -256,8 +256,6 @@ interface ConnectState {
   exp: number;
 }
 
-const CONNECTABLE: readonly string[] = [...SOCIAL_PLATFORMS, META_ADS_PLATFORM];
-
 const CONNECT_STATE_PURPOSE = "social-connect";
 
 /**
@@ -278,7 +276,7 @@ export function verifyConnectState(value: string | null): ConnectState {
     CONNECT_STATE_PURPOSE,
     value,
   ) as unknown as ConnectState;
-  if (!CONNECTABLE.includes(state.platform))
+  if (state.platform !== META_ADS_PLATFORM && !isSocialPlatform(state.platform))
     throw new AppError("FORBIDDEN", "La conexión venció.");
   return state;
 }

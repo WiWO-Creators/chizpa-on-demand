@@ -32,7 +32,7 @@ export function authed<P = Record<string, never>>(fn: (args: HandlerArgs<P>) => 
       }
       const params = await context.params;
       if (mutationNeedsWritableTeam(req.method, req.nextUrl.pathname)) {
-        await requireWritableForTarget(session, writeTargetOf(params as Record<string, unknown>));
+        await requireWritableForTarget(session, writeTargetOf((params ?? {}) as Record<string, unknown>));
       }
       const result = await fn({ req, params, session });
       if (result instanceof Response) return result;

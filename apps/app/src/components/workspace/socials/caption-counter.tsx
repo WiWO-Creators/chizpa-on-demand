@@ -1,7 +1,8 @@
 "use client";
 import {
   captionLength,
-  SOCIAL_PLATFORM_LIMITS,
+  platformLabel,
+  platformLimits,
   type SocialPlatform,
 } from "@chizpa/shared";
 import { useTranslations } from "next-intl";
@@ -18,8 +19,7 @@ export const captionFits = (
 ) =>
   platforms.every(
     (platform) =>
-      captionLength(caption, platform) <=
-      SOCIAL_PLATFORM_LIMITS[platform].captionLimit,
+      captionLength(caption, platform) <= platformLimits(platform).captionLimit,
   );
 
 /**
@@ -41,7 +41,7 @@ export function CaptionCounter({
     .map((platform) => ({
       platform,
       count: captionLength(caption, platform),
-      max: SOCIAL_PLATFORM_LIMITS[platform].captionLimit,
+      max: platformLimits(platform).captionLimit,
     }))
     .sort((a, b) => b.count / b.max - a.count / a.max)[0];
   if (!tight) return null;
@@ -59,7 +59,7 @@ export function CaptionCounter({
         ? t("captionTooLong", {
             count: tight.count,
             max: tight.max,
-            name: t(`platforms.${tight.platform}`),
+            name: platformLabel(tight.platform),
           })
         : t("charactersCount", { count: tight.count, max: tight.max })}
     </span>

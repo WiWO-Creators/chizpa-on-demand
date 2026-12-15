@@ -3,7 +3,7 @@
  * pruebas, un proveedor falso que nunca contacta redes reales.
  */
 import { randomUUID } from "node:crypto";
-import type { SocialDestination, SocialDestinationKind, SocialPlatform } from "@chizpa/shared";
+import { fromProviderPlatform, type SocialDestination, type SocialDestinationKind, type SocialPlatform, toProviderPlatform } from "@chizpa/shared";
 import { verifyHmac } from "./crypto";
 
 /** Nombre de Zernio para la conexión de Meta Ads. */
@@ -169,7 +169,8 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
     },
     async connectUrl({ profileId, platform, redirectUrl }) {
       const query = new URLSearchParams({ profileId, redirect_url: redirectUrl });
-      const { authUrl } = await call<{ authUrl: string }>("GET", `/v1/connect/${platform}?${query}`);
+      const providerPlatform = platform === META_ADS_PLATFORM ? platform : toProviderPlatform(platform);
+      const { authUrl } = await call<{ authUrl: string }>("GET", `/v1/connect/${encodeURIComponent(providerPlatform)}?${query}`);
       return authUrl;
     },
     listDestinations(accountId, kind) {
@@ -197,7 +198,7 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
       if (!account) return null;
       return {
         id: account._id,
-        platform: account.platform,
+        platform: fromProviderPlatform(account.platform),
         username: account.username ?? "",
         displayName: account.displayName ?? null,
         avatarUrl: account.profilePicture ?? null,
@@ -215,8 +216,8 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
     async publish(request) {
       const { post } = await call<{ post: ZernioPost }>("POST", "/v1/posts", {
         content: request.caption,
-        mediaItems: request.media,
-        platforms: [{ platform: request.platform, accountId: request.accountId }],
+        ...(request.media.length > 0 ? { mediaItems: request.media } : {}),
+        platforms: [{ platform: toProviderPlatform(request.platform), accountId: request.accountId }],
         publishNow: true,
         metadata: request.metadata,
       });
@@ -224,7 +225,7 @@ export function createZernioProvider(options: ZernioOptions): SocialProvider {
     },
     async postAnalytics({ profileId, platform, fromDate, toDate, limit }) {
       const query = new URLSearchParams({ profileId, limit: String(limit), sortBy: "date", order: "desc" });
-      if (platform) query.set("platform", platform);
+      if (platform) query.set("platform", toProviderPlatform(platform));
       if (fromDate) query.set("fromDate", fromDate);
       if (toDate) query.set("toDate", toDate);
       const { posts } = await call<{ posts?: ZernioAnalyticsPost[] }>("GET", `/v1/analytics?${query}`);
@@ -285,7 +286,7 @@ function toPostAnalytics(post: ZernioAnalyticsPost): PostAnalytics {
   const metrics = Object.fromEntries(
     Object.entries(post.analytics ?? {}).filter((entry): entry is [string, number] => typeof entry[1] === "number" && Number.isFinite(entry[1])),
   );
-  return { externalPostId: post._id, platform: post.platform, publishedAt: post.publishedAt ?? null, url: post.platformPostUrl ?? null, metrics };
+  return { externalPostId: post._id, platform: fromProviderPlatform(post.platform), publishedAt: post.publishedAt ?? null, url: post.platformPostUrl ?? null, metrics };
 }
 
 /**
@@ -322,7 +323,7 @@ export function createFakeSocialProvider(): SocialProvider {
       return url.toString();
     },
     async getAccount(_profileId, accountId) {
-      const platform = /^fake-([a-z]+)-[0-9a-f]{8}$/.exec(accountId)?.[1];
+      const platform = /^fake-([a-z0-9]+)-[0-9a-f]{8}$/.exec(accountId)?.[1];
       if (!platform) return null;
       return { id: accountId, platform, username: `demo_${platform}`, displayName: `Demo ${platform}`, avatarUrl: null, active: true };
     },

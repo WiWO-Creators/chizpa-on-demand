@@ -1839,7 +1839,53 @@
     "loadMore": "Load more",
     "invoicesTitle": "Invoices",
     "invoiceNumber": "Invoice {number}",
-    "download": "Download"
+    "download": "Download",
+    "payOnline": "Pay online",
+    "invoiceStatus": {
+      "open": "Awaiting payment",
+      "paid": "Paid",
+      "void": "Voided",
+      "uncollectible": "Uncollectible"
+    },
+    "retryPayment": "Retry payment",
+    "retryDone": "Payment completed.",
+    "cardDeclined": "Your bank declined the charge. Check your payment method from \"Manage billing\" and try again.",
+    "stripeUnavailable": "Online billing is unavailable right now. You can view your plan but not change it.",
+    "pastDueNotice": "We could not charge your last invoice. Retry the payment from Invoices or update your payment method.",
+    "pausedNotice": "Your plan has been paused since {date}. You are not charged while it is paused.",
+    "changePlan": "Change plan",
+    "switchTo": "Switch to this plan",
+    "changeTitle": "Switch to {plan}",
+    "changeUpgradeBody": "The new plan starts now and you are charged the difference for the time left: about {amount}, before taxes. You get the extra credits right away.",
+    "changeDowngradeBody": "You keep your current plan until {date}. From that day you move to the new plan, with no charge now.",
+    "confirmChange": "Confirm change",
+    "upgradeDone": "Plan upgraded.",
+    "downgradeScheduled": "Plan change scheduled.",
+    "pendingChange": "Change scheduled: you move to {plan} ({cadence}) on {date}.",
+    "discardPending": "Discard change",
+    "pendingDiscarded": "Change discarded.",
+    "cancelPlan": "Cancel plan",
+    "cancelDone": "Your plan will end at the close of the period.",
+    "reactivate": "Reactivate plan",
+    "reactivateDone": "Plan reactivated.",
+    "pausePlan": "Pause plan",
+    "pauseDone": "Plan paused.",
+    "resume": "Resume plan",
+    "resumeDone": "Plan resumed.",
+    "keepPlan": "Keep it",
+    "close": "Close",
+    "confirm": {
+      "cancel": {
+        "title": "Cancel your plan?",
+        "body": "You keep using Chizpa until {date}. After that it will not renew, and you can reactivate it before that date.",
+        "action": "Cancel plan"
+      },
+      "pause": {
+        "title": "Pause your plan?",
+        "body": "You are not charged while it is paused. The pause ends on its own at the maximum allowed length; you can resume earlier.",
+        "action": "Pause plan"
+      }
+    }
   },
   "emails": {
     "defaultTeamName": "{name}'s team",

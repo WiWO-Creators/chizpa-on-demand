@@ -31,6 +31,7 @@ import {
   MAX_ATTACHMENTS,
   type Pillar,
   REVISION_PROMPT_MAX_CHARS,
+  socialPlatformSchema,
   type ThreadItem,
   UGC_ACTOR_IDS,
   UGC_ASPECT_RATIOS,
@@ -48,6 +49,7 @@ import { helpTools } from "./help-tools";
 import { integrationTools } from "./integration-tools";
 import { memoryTools } from "./memory-tools";
 import type { BrandContext } from "./prompt";
+import { seoTools } from "./seo-tools";
 import { urlTools } from "./url-tools";
 
 const { creativeAssets, carouselSlides, brandDna } = schema;
@@ -58,7 +60,8 @@ const MIN_CAROUSEL_SLIDES = 2;
 const MAX_CAROUSEL_SLIDES = 10;
 const SEARCH_LIMIT = 12;
 const PROMPT_PREVIEW_CHARS = 200;
-export const CONNECT_PLATFORMS = ["instagram", "facebook", "tiktok", "linkedin", "x", "youtube", "pinterest", "threads", "meta_ads", "wordpress", "shopify"] as const;
+/** Conexiones que no son redes sociales; cualquier red social conocida por el registro también se acepta. */
+export const CONNECT_NON_SOCIAL = ["meta_ads", "wordpress", "shopify"] as const;
 
 export interface TurnContext {
   deps: AgentDeps;
@@ -95,6 +98,8 @@ interface GenerationSpec {
   lastImageAssetId?: string | null;
   /** Subtítulos sobre un video existente (`generation_method = captions`). */
   captions?: { sourceAssetId: string; language: string };
+  /** Recorte de un video existente (`generation_method = trim`). */
+  trim?: { sourceAssetId: string; startSeconds: number; endSeconds: number };
   /** Traducción de un asset existente (`generation_method = translate`). */
   translation?: { sourceAssetId: string; language: string };
   /** Revisión por prompt de un email existente (`generation_method = revision`). */
@@ -165,6 +170,8 @@ async function enqueue(ctx: TurnContext, asset: AssetRow, reservationId: string,
       await ctx.deps.queues.video.add("generate", { ...base, kind: "translate", ...spec.translation }, options);
     } else if (spec.assetType === "video" && spec.captions) {
       await ctx.deps.queues.video.add("generate", { ...base, kind: "captions", ...spec.captions }, options);
+    } else if (spec.assetType === "video" && spec.trim) {
+      await ctx.deps.queues.video.add("generate", { ...base, kind: "trim", ...spec.trim }, options);
     } else if (spec.assetType === "video" && spec.ugc) {
       const ugc = { kind: "ugc" as const, ...spec.ugc, aspectRatio: spec.aspectRatio ?? "9:16", durationSeconds: spec.durationSeconds ?? 8 };
       await ctx.deps.queues.video.add("generate", { ...base, ...ugc }, options);
@@ -188,6 +195,7 @@ function generationParams(spec: GenerationSpec, references: string[]): Record<st
   if (spec.translation) return { ...spec.translation };
   if (spec.revision) return { ...spec.revision };
   if (spec.captions) return { ...spec.captions };
+  if (spec.trim) return { ...spec.trim };
   if (spec.ugc) return { ...spec.ugc, durationSeconds: spec.durationSeconds };
   if (spec.assetType === "video") return { durationSeconds: spec.durationSeconds, imageAssetId: spec.imageAssetId ?? null, lastImageAssetId: spec.lastImageAssetId ?? null };
   return { referenceAssetIds: references };
@@ -198,6 +206,7 @@ function generationMethod(spec: GenerationSpec): string | undefined {
   if (spec.translation) return "translate";
   if (spec.revision) return "revision";
   if (spec.captions) return "captions";
+  if (spec.trim) return "trim";
   if (spec.lastImageAssetId) return "first_last_frame";
   return spec.ugc ? "ugc" : undefined;
 }
@@ -358,6 +367,41 @@ async function startCaptions(ctx: TurnContext, gate: SpendRequest, assetId: stri
   if (!source) return { status: "error", code: "INVALID_VIDEO", message: "El video no existe en la Library de la marca o no está listo." };
   const title = source.title ? `${source.title} (subtítulos)`.slice(0, 120) : undefined;
   const spec: GenerationSpec = { assetType: "video", operation: "video_add_subtitles", prompt: source.prompt ?? "Subtítulos automáticos", aspectRatio: source.aspectRatio ?? undefined, title, captions: { sourceAssetId: source.id, language } };
+  return startGeneration(ctx, gate, [spec]);
+}
+
+/** Duración mínima del tramo que conserva un recorte. */
+const MIN_TRIM_SECONDS = 1;
+/** Tope de los segundos aceptados en un recorte (validación del esquema). */
+const MAX_TRIM_SECONDS = 3_600;
+
+/**
+ * Recorta un video listo de la marca (tramo entre dos segundos) y crea uno
+ * nuevo; el original se conserva.
+ * @param ctx Contexto del turno.
+ * @param gate Llamada original, para la puerta de aprobación.
+ * @param input Video de origen y tramo a conservar.
+ * @returns Resumen para el modelo o error si el origen o el tramo no son válidos.
+ */
+async function startTrim(ctx: TurnContext, gate: SpendRequest, input: { assetId: string; startSeconds: number; endSeconds: number }) {
+  const { assetId, startSeconds, endSeconds } = input;
+  const [source] = await ctx.deps.db
+    .select()
+    .from(creativeAssets)
+    .where(and(eq(creativeAssets.id, assetId), eq(creativeAssets.brandId, ctx.brand.id), eq(creativeAssets.assetType, "video"), eq(creativeAssets.status, "ready"), isNull(creativeAssets.deletedAt)));
+  if (!source) return { status: "error", code: "INVALID_VIDEO", message: "El video no existe en la Library de la marca o no está listo." };
+  if (endSeconds - startSeconds < MIN_TRIM_SECONDS) return { status: "error", code: "INVALID_RANGE", message: `El tramo a conservar debe durar al menos ${MIN_TRIM_SECONDS} s.` };
+  if (source.durationMs && startSeconds >= source.durationMs / 1000) return { status: "error", code: "INVALID_RANGE", message: "El inicio queda fuera de la duración del video." };
+  const end = source.durationMs ? Math.min(endSeconds, source.durationMs / 1000) : endSeconds;
+  const title = source.title ? `${source.title} (recorte)`.slice(0, 120) : undefined;
+  const spec: GenerationSpec = {
+    assetType: "video",
+    operation: "chat_edit",
+    prompt: source.prompt ?? "Recorte de video",
+    aspectRatio: source.aspectRatio ?? undefined,
+    title,
+    trim: { sourceAssetId: source.id, startSeconds, endSeconds: end },
+  };
   return startGeneration(ctx, gate, [spec]);
 }
 
@@ -621,6 +665,12 @@ export function createTools(ctx: TurnContext): ToolSet {
       inputSchema: z.object({ assetId: z.uuid(), language: z.enum(TRANSLATION_LANGUAGE_CODES).default("es"), ...approvalField }),
       execute: async (input) => startCaptions(ctx, spendRequest("add_captions", input, "Agregar subtítulos a un video"), input.assetId, input.language),
     }),
+    edit_video: tool({
+      description:
+        "Recorta un video listo de la Library conservando solo el tramo entre `startSeconds` y `endSeconds`, y crea un video nuevo; el original se conserva. Cuesta una edición de chat. Por ahora solo recorta: no une, acelera ni agrega efectos.",
+      inputSchema: z.object({ assetId: z.uuid(), startSeconds: z.number().min(0).max(MAX_TRIM_SECONDS), endSeconds: z.number().positive().max(MAX_TRIM_SECONDS), ...approvalField }),
+      execute: async (input) => startTrim(ctx, spendRequest("edit_video", input, "Recortar un video"), input),
+    }),
     translate_asset: tool({
       description:
         "Traduce un asset listo de la marca a otro idioma y crea uno nuevo: imagen (regenera el texto visible), email, blog o video (doblaje con voz y lipsync, cobra por segundo del original).",
@@ -629,7 +679,7 @@ export function createTools(ctx: TurnContext): ToolSet {
     }),
     create_social_post: tool({
       description:
-        "Crea un post en el calendario social para que el usuario lo revise y apruebe. No publica nada. Usa assets listos de la marca y una fecha futura con zona horaria (ISO 8601 con offset).",
+        "Crea un post en el calendario social para que el usuario lo revise y apruebe. No publica nada. Usa assets listos de la marca (opcionales en Bluesky, X, LinkedIn, Facebook y Threads, donde basta el texto) y una fecha futura con zona horaria (ISO 8601 con offset).",
       inputSchema: createSocialPostSchema,
       execute: async (input) => {
         if (!isSchedulable(input.scheduledAt)) return { status: "invalid_date", message: "La fecha debe ser futura." };
@@ -688,6 +738,7 @@ export function createTools(ctx: TurnContext): ToolSet {
         }));
       },
     }),
+    ...seoTools(ctx),
     ...scheduledTaskTools(ctx),
     ...adsTools(ctx),
     ...urlTools(ctx),
@@ -696,7 +747,7 @@ export function createTools(ctx: TurnContext): ToolSet {
     ...helpTools(),
     connect_account: tool({
       description: "Muestra al usuario el botón para conectar una cuenta (red social, Meta Ads, WordPress o Shopify).",
-      inputSchema: z.object({ platform: z.enum(CONNECT_PLATFORMS) }),
+      inputSchema: z.object({ platform: z.union([socialPlatformSchema, z.enum(CONNECT_NON_SOCIAL)]) }),
       execute: async ({ platform }) => {
         const item = await appendItem(db, ctx.threadId, "widget", { widget: { kind: "connect", platform } });
         ctx.added(item);

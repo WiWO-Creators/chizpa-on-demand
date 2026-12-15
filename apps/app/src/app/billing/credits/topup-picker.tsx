@@ -26,7 +26,7 @@ export function TopupPicker({ teamId, topups, custom }: TopupPickerProps) {
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const [busy, setBusy] = useState<string | null>(null);
-  const [amountUsd, setAmountUsd] = useState(custom.minUsd * 2);
+  const [amountUsd, setAmountUsd] = useState(Math.min(custom.minUsd * 2, custom.maxUsd));
   const money = (amount: number, currency = "usd") =>
     format.number(amount, { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: 0 });
 

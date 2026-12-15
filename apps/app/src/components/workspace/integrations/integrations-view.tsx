@@ -1,7 +1,9 @@
 "use client";
 import {
   destinationKindOf,
-  SOCIAL_PLATFORMS,
+  isSocialPlatform,
+  platformLabel,
+  platformsToShow,
   type SocialPlatform,
 } from "@chizpa/shared";
 import { ArrowLeftRight, Check, Loader2, Plus, RefreshCw } from "lucide-react";
@@ -45,7 +47,7 @@ function SocialRow({
   onChooseDestination: () => void;
 }) {
   const t = useTranslations("integrations");
-  const name = t(`platforms.${platform}`);
+  const name = platformLabel(platform);
   const [confirming, setConfirming] = useState(false);
   const icon = <PlatformIcon platform={platform} size={22} />;
   if (!account) {
@@ -186,21 +188,14 @@ function useConnectResult(
     const select = searchParams.get("select");
     if (select) onSelect(select);
     if (searchParams.get("selectBlog")) onSelectBlog(true);
-    if (
-      connected &&
-      (SOCIAL_PLATFORMS as readonly string[]).includes(connected)
-    ) {
-      toast.success(
-        t("connectedToast", {
-          name: t(`platforms.${connected as SocialPlatform}`),
-        }),
-      );
-    } else if (connected && SITE_PLATFORMS.includes(connected)) {
+    if (connected && SITE_PLATFORMS.includes(connected)) {
       toast.success(
         t("connectedToast", {
           name: t(`website.${connected as "wordpress" | "shopify"}.name`),
         }),
       );
+    } else if (isSocialPlatform(connected)) {
+      toast.success(t("connectedToast", { name: platformLabel(connected) }));
     } else if (error) {
       toast.error(t(error === "denied" ? "deniedToast" : "failedToast"));
     }
@@ -264,7 +259,7 @@ export function IntegrationsView() {
       ) : null}
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Group title={t("groups.social")}>
-          {SOCIAL_PLATFORMS.map((platform) => (
+          {platformsToShow(byPlatform.keys()).map((platform) => (
             <SocialRow
               key={platform}
               platform={platform}
@@ -282,7 +277,7 @@ export function IntegrationsView() {
                     onSuccess: () =>
                       toast.success(
                         t("disconnectedToast", {
-                          name: t(`platforms.${platform}`),
+                          name: platformLabel(platform),
                         }),
                       ),
                     onError,

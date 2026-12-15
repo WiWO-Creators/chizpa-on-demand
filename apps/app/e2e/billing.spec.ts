@@ -16,7 +16,7 @@ test("créditos: saldo de prueba, paquetes y monto libre", async ({ page }) => {
 test("planes: cadencias, motivo y precios sin Stripe deshabilitados", async ({ page }) => {
   await userWithBrand(page);
   await page.goto("/billing/upgrade?reason=brands");
-  await expect(page.getByRole("status")).toHaveText("Alcanzaste el límite de marcas de tu plan.");
+  await expect(page.getByRole("status").first()).toHaveText("Alcanzaste el límite de marcas de tu plan.");
   await expect(page.getByRole("heading", { name: "Starter" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Mensual" })).toHaveAttribute("aria-checked", "true");
   const yearly = page.getByRole("radio", { name: "Anual" });

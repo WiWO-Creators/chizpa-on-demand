@@ -119,6 +119,43 @@ describe("proveedor social", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ publishNow: true, platforms: [{ platform: "instagram", accountId: "acc1" }] });
   });
 
+  it("Zernio traduce X a twitter al conectar y publicar, y vuelve a x al leer la cuenta", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      Response.json(
+        url.includes("/v1/connect/")
+          ? { authUrl: "https://z.test/auth" }
+          : url.includes("/v1/accounts")
+            ? { accounts: [{ _id: "acc1", platform: "twitter", username: "marca" }] }
+            : { post: { _id: "post1", status: "published" } },
+      ),
+    );
+    const provider = createZernioProvider({ apiKey: "k", baseUrl: "https://z.test/api", timeoutMs: 1_000, fetch: fetchMock as unknown as typeof fetch });
+    await provider.connectUrl({ profileId: "p1", platform: "x", redirectUrl: "https://app.test/cb" });
+    expect(await provider.getAccount("p1", "acc1")).toMatchObject({ platform: "x", username: "marca" });
+    await provider.publish({ accountId: "acc1", platform: "x", caption: "Hola", media: [], metadata: {} });
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]![0]).toContain("/v1/connect/twitter?");
+    expect(JSON.parse(calls[2]![1].body as string)).toMatchObject({ platforms: [{ platform: "twitter", accountId: "acc1" }] });
+  });
+
+  it("Zernio conecta y publica en Bluesky, una red fuera de las ocho originales", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      Response.json(url.includes("/v1/connect/") ? { authUrl: "https://z.test/auth" } : { post: { _id: "post1", status: "published" } }),
+    );
+    const provider = createZernioProvider({ apiKey: "k", baseUrl: "https://z.test/api", timeoutMs: 1_000, fetch: fetchMock as unknown as typeof fetch });
+    await provider.connectUrl({ profileId: "p1", platform: "bluesky", redirectUrl: "https://app.test/cb" });
+    await provider.publish({ accountId: "acc1", platform: "bluesky", caption: "Hola", media: [], metadata: {} });
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]![0]).toContain("/v1/connect/bluesky?");
+    expect(JSON.parse(calls[1]![1].body as string)).toMatchObject({ platforms: [{ platform: "bluesky", accountId: "acc1" }] });
+  });
+
+  it("el falso soporta cualquier red, incluidas las nuevas", async () => {
+    const provider = createFakeSocialProvider();
+    const url = new URL(await provider.connectUrl({ profileId: "p1", platform: "googlebusiness", redirectUrl: "https://app.test/cb" }));
+    expect(await provider.getAccount("p1", url.searchParams.get("accountId")!)).toMatchObject({ platform: "googlebusiness" });
+  });
+
   it("Zernio lee analytics del perfil y descarta métricas no numéricas", async () => {
     const fetchMock = vi.fn(async () =>
       Response.json({

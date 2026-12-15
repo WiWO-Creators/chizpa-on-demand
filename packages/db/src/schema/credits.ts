@@ -67,6 +67,13 @@ export const subscriptions = pgTable(
     extraRecurringCredits: integer("extra_recurring_credits").notNull().default(0),
     pendingPlanId: uuid("pending_plan_id").references(() => plans.id),
     pendingCadence: text("pending_cadence").$type<Cadence>(),
+    /** Subscription Schedule de Stripe que aplicará el cambio agendado; solo ese schedule puede limpiarlo. */
+    pendingScheduleId: text("pending_schedule_id"),
+    /**
+     * Inicio del último periodo cuya factura se pagó. Una pausa anula la factura de
+     * renovación: al reanudar el periodo en curso no está pagado y no da créditos.
+     */
+    paidPeriodStart: tstz("paid_period_start"),
     ...timestamps(),
   },
   (t) => [uniqueIndex("subscriptions_team_unique").on(t.teamId)],

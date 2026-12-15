@@ -1,8 +1,20 @@
 import { z } from "zod";
 
-/** Redes donde se publica vía Zernio. */
-export const SOCIAL_PLATFORMS = ["instagram", "facebook", "tiktok", "linkedin", "x", "youtube", "threads", "pinterest"] as const;
-export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+/**
+ * Id de una red en Chizpa. Es abierto a propósito: cualquier red que Zernio
+ * soporte puede conectarse y publicar; las que no figuran en
+ * `SOCIAL_PLATFORM_REGISTRY` usan límites seguros por defecto.
+ */
+export type SocialPlatform = string;
+
+export const SOCIAL_POST_TYPES = ["feed", "reel", "story", "carousel"] as const;
+export type SocialPostType = (typeof SOCIAL_POST_TYPES)[number];
+
+/** Tipo de media de un post: una imagen, un video o varias piezas (carrusel). */
+export type PublishMediaKind = "image" | "video" | "carousel";
+
+/** Cómo cuenta cada red el largo del caption. */
+export type CaptionMeasure = "characters" | "graphemes" | "x_weighted" | "utf8_bytes";
 
 /**
  * Redes que, tras el OAuth, publican en un destino elegido: la página de
@@ -13,7 +25,7 @@ export const SOCIAL_DESTINATION_KINDS = {
   facebook: "facebook-page",
   linkedin: "linkedin-organization",
   pinterest: "pinterest-board",
-} as const satisfies Partial<Record<SocialPlatform, string>>;
+} as const;
 export type SocialDestinationKind = (typeof SOCIAL_DESTINATION_KINDS)[keyof typeof SOCIAL_DESTINATION_KINDS];
 
 /**
@@ -22,6 +34,198 @@ export type SocialDestinationKind = (typeof SOCIAL_DESTINATION_KINDS)[keyof type
  */
 export function destinationKindOf(platform: string): SocialDestinationKind | null {
   return (SOCIAL_DESTINATION_KINDS as Record<string, SocialDestinationKind>)[platform] ?? null;
+}
+
+/** Ficha de una red: nombre, límites y formatos que acepta. */
+export interface SocialPlatformSpec {
+  /** Id en Chizpa (se guarda en la base). */
+  id: string;
+  /** Valor `platform` de Zernio cuando difiere del id propio. */
+  providerId?: string;
+  label: string;
+  /** Largo máximo del caption, medido con `measure`. */
+  captionLimit: number;
+  /** Piezas de media por post. */
+  maxMedia: number;
+  /** La red acepta posts solo de texto, sin media. */
+  textOnly?: boolean;
+  measure: CaptionMeasure;
+  /** Formatos de post aceptados según la media (vacío: no la admite). */
+  postTypes: Record<PublishMediaKind, readonly SocialPostType[]>;
+}
+
+/**
+ * Redes conocidas, con la conexión OAuth hospedada de Zernio. Para sumar una
+ * red basta una entrada nueva (límites en la doc de Zernio, `/platforms/<red>`).
+ * Quedan fuera las que no conectan por OAuth (Telegram, Discord, Slack) o
+ * no publican hoy (Reddit, Snapchat).
+ */
+export const SOCIAL_PLATFORM_REGISTRY: readonly SocialPlatformSpec[] = [
+  {
+    id: "instagram",
+    label: "Instagram",
+    captionLimit: 2_200,
+    maxMedia: 10,
+    measure: "characters",
+    postTypes: { image: ["feed", "story"], video: ["reel", "story"], carousel: ["carousel"] },
+  },
+  {
+    id: "facebook",
+    label: "Facebook",
+    captionLimit: 63_206,
+    maxMedia: 10,
+    textOnly: true,
+    measure: "characters",
+    postTypes: { image: ["feed", "story"], video: ["feed", "reel", "story"], carousel: ["carousel"] },
+  },
+  {
+    id: "tiktok",
+    label: "TikTok",
+    captionLimit: 2_200,
+    maxMedia: 35,
+    measure: "characters",
+    postTypes: { image: [], video: ["feed"], carousel: ["carousel"] },
+  },
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    captionLimit: 3_000,
+    maxMedia: 20,
+    textOnly: true,
+    measure: "characters",
+    postTypes: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  },
+  {
+    id: "x",
+    providerId: "twitter",
+    label: "X",
+    captionLimit: 280,
+    maxMedia: 4,
+    textOnly: true,
+    measure: "x_weighted",
+    postTypes: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  },
+  {
+    id: "youtube",
+    label: "YouTube",
+    captionLimit: 5_000,
+    maxMedia: 1,
+    measure: "utf8_bytes",
+    postTypes: { image: [], video: ["feed", "reel"], carousel: [] },
+  },
+  {
+    id: "threads",
+    label: "Threads",
+    captionLimit: 500,
+    maxMedia: 20,
+    textOnly: true,
+    measure: "characters",
+    postTypes: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  },
+  {
+    id: "pinterest",
+    label: "Pinterest",
+    captionLimit: 500,
+    maxMedia: 5,
+    measure: "characters",
+    postTypes: { image: ["feed"], video: ["feed"], carousel: [] },
+  },
+  {
+    id: "bluesky",
+    label: "Bluesky",
+    captionLimit: 300,
+    maxMedia: 4,
+    textOnly: true,
+    measure: "graphemes",
+    postTypes: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
+  },
+  {
+    id: "googlebusiness",
+    label: "Google Business",
+    captionLimit: 1_500,
+    maxMedia: 1,
+    measure: "characters",
+    postTypes: { image: ["feed"], video: [], carousel: [] },
+  },
+];
+
+/** Ids de las redes conocidas, en el orden en que se muestran. */
+export const SOCIAL_PLATFORMS: readonly SocialPlatform[] = SOCIAL_PLATFORM_REGISTRY.map((spec) => spec.id);
+
+/**
+ * Redes a mostrar: las conocidas y, al final, las conectadas que no figuran en el registro.
+ * @param connected Redes con cuenta conectada.
+ */
+export function platformsToShow(connected: Iterable<SocialPlatform>): SocialPlatform[] {
+  const extra = [...new Set(connected)].filter((platform) => !SOCIAL_PLATFORMS.includes(platform));
+  return [...SOCIAL_PLATFORMS, ...extra];
+}
+
+/** Máximo de redes distintas en un mismo publicado. */
+export const MAX_PLATFORMS_PER_PUBLISH = 24;
+
+/** Límites de una red desconocida: conservadores para no fallar en el proveedor. */
+const DEFAULT_PLATFORM_LIMITS = {
+  captionLimit: 280,
+  maxMedia: 1,
+  measure: "characters",
+  postTypes: { image: ["feed"], video: ["feed"], carousel: [] },
+} as const satisfies Omit<SocialPlatformSpec, "id" | "label">;
+
+const REGISTRY_BY_ID = new Map(SOCIAL_PLATFORM_REGISTRY.map((spec) => [spec.id, spec]));
+const REGISTRY_BY_PROVIDER_ID = new Map(SOCIAL_PLATFORM_REGISTRY.map((spec) => [spec.providerId ?? spec.id, spec]));
+
+/** Proveedores de `integration_accounts` que no son redes sociales. */
+export const NON_SOCIAL_PROVIDERS = ["meta_ads", "wordpress", "shopify", "webhook", "custom"] as const;
+
+/** Forma válida de un id de red: minúsculas y dígitos, sin separadores. */
+const PLATFORM_ID_PATTERN = /^[a-z][a-z0-9]{1,31}$/;
+
+/**
+ * Indica si un valor puede ser el id de una red social: una conocida o
+ * cualquier id con forma válida (las de Ads y los proveedores no sociales
+ * quedan fuera).
+ * @param value Valor a revisar.
+ */
+export function isSocialPlatform(value: unknown): value is SocialPlatform {
+  if (typeof value !== "string") return false;
+  if (REGISTRY_BY_ID.has(value)) return true;
+  return PLATFORM_ID_PATTERN.test(value) && !value.endsWith("ads") && !(NON_SOCIAL_PROVIDERS as readonly string[]).includes(value);
+}
+
+/** Id de red válido (conocida o no) para entradas de API. */
+export const socialPlatformSchema = z.string().refine(isSocialPlatform, { message: "Red no soportada." });
+
+/**
+ * Ficha de una red; para una desconocida, nombre capitalizado y límites seguros.
+ * @param platform Id de la red.
+ */
+export function platformSpec(platform: SocialPlatform): SocialPlatformSpec {
+  return REGISTRY_BY_ID.get(platform) ?? { ...DEFAULT_PLATFORM_LIMITS, id: platform, label: platform.charAt(0).toUpperCase() + platform.slice(1) };
+}
+
+/**
+ * Nombre para mostrar de una red.
+ * @param platform Id de la red.
+ */
+export function platformLabel(platform: SocialPlatform): string {
+  return platformSpec(platform).label;
+}
+
+/**
+ * Valor `platform` que entiende Zernio para un id propio.
+ * @param platform Id en Chizpa.
+ */
+export function toProviderPlatform(platform: SocialPlatform): string {
+  return REGISTRY_BY_ID.get(platform)?.providerId ?? platform;
+}
+
+/**
+ * Id propio de una red a partir del valor `platform` de Zernio.
+ * @param providerPlatform Valor de Zernio.
+ */
+export function fromProviderPlatform(providerPlatform: string): SocialPlatform {
+  return REGISTRY_BY_PROVIDER_ID.get(providerPlatform)?.id ?? providerPlatform;
 }
 
 /** Destino de publicación de una cuenta (`detail`: usuario, categoría o descripción). */
@@ -34,34 +238,27 @@ export interface SocialDestination {
 /** Elección de destino; `null` vuelve al perfil personal (solo LinkedIn). */
 export const selectDestinationSchema = z.object({ destinationId: z.string().trim().min(1).max(200).nullable() });
 
-export const SOCIAL_POST_TYPES = ["feed", "reel", "story", "carousel"] as const;
-export type SocialPostType = (typeof SOCIAL_POST_TYPES)[number];
-
 export const SOCIAL_POST_STATUSES = ["draft", "needs_review", "scheduled", "publishing", "published", "failed", "partial"] as const;
 export type SocialPostStatusValue = (typeof SOCIAL_POST_STATUSES)[number];
 
 /** Estados en los que el post todavía se puede editar. */
 export const EDITABLE_POST_STATUSES: readonly SocialPostStatusValue[] = ["draft", "needs_review", "failed"];
 
-/** Tope absoluto del caption (el de Facebook); cada red tiene el suyo en `SOCIAL_PLATFORM_LIMITS`. */
+/** Tope absoluto del caption (el de Facebook); cada red tiene el suyo en su ficha del registro. */
 export const CAPTION_MAX_CHARS = 63_206;
 /** Imágenes o videos por post. */
 export const MAX_POST_ASSETS = 10;
 
-/** Cómo cuenta cada red el largo del caption. */
-export type CaptionMeasure = "characters" | "x_weighted" | "utf8_bytes";
+/**
+ * Límites de una red: largo del caption, piezas por post y forma de contar.
+ * @param platform Id de la red (las desconocidas usan límites seguros).
+ */
+export function platformLimits(platform: SocialPlatform): Pick<SocialPlatformSpec, "captionLimit" | "maxMedia" | "measure"> {
+  const { captionLimit, maxMedia, measure } = platformSpec(platform);
+  return { captionLimit, maxMedia, measure };
+}
 
-/** Límites de cada red: largo del caption, piezas por post y forma de contar. */
-export const SOCIAL_PLATFORM_LIMITS: Record<SocialPlatform, { captionLimit: number; maxMedia: number; measure: CaptionMeasure }> = {
-  instagram: { captionLimit: 2_200, maxMedia: 10, measure: "characters" },
-  facebook: { captionLimit: 63_206, maxMedia: 10, measure: "characters" },
-  tiktok: { captionLimit: 2_200, maxMedia: 35, measure: "characters" },
-  linkedin: { captionLimit: 3_000, maxMedia: 20, measure: "characters" },
-  x: { captionLimit: 280, maxMedia: 4, measure: "x_weighted" },
-  youtube: { captionLimit: 5_000, maxMedia: 1, measure: "utf8_bytes" },
-  threads: { captionLimit: 500, maxMedia: 20, measure: "characters" },
-  pinterest: { captionLimit: 500, maxMedia: 5, measure: "characters" },
-};
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /** En X cada enlace cuenta como 23 caracteres, sin importar su largo. */
 const X_URL_WEIGHT = 23;
@@ -87,9 +284,10 @@ function xCharWeight(codePoint: number): number {
  * @param platform Red.
  */
 export function captionLength(text: string, platform: SocialPlatform): number {
-  const { measure } = SOCIAL_PLATFORM_LIMITS[platform];
+  const { measure } = platformSpec(platform);
   if (measure === "utf8_bytes") return new TextEncoder().encode(text).length;
   if (measure === "characters") return [...text].length;
+  if (measure === "graphemes") return [...graphemes.segment(text)].length;
   let urls = 0;
   const rest = text.replace(X_URL, () => {
     urls += 1;
@@ -111,7 +309,7 @@ export function platformLimitIssue(
   mediaCount: number,
 ): { platform: SocialPlatform; reason: "caption" | "media" } | null {
   for (const platform of platforms) {
-    const limits = SOCIAL_PLATFORM_LIMITS[platform];
+    const limits = platformSpec(platform);
     if (captionLength(caption, platform) > limits.captionLimit) return { platform, reason: "caption" };
     if (mediaCount > limits.maxMedia) return { platform, reason: "media" };
   }
@@ -121,8 +319,8 @@ export function platformLimitIssue(
 /** Mensaje de un límite incumplido, para errores de validación. */
 const limitMessage = (issue: NonNullable<ReturnType<typeof platformLimitIssue>>) =>
   issue.reason === "caption"
-    ? `El caption supera el límite de ${issue.platform} (${SOCIAL_PLATFORM_LIMITS[issue.platform].captionLimit}).`
-    : `${issue.platform} admite hasta ${SOCIAL_PLATFORM_LIMITS[issue.platform].maxMedia} piezas por post.`;
+    ? `El caption supera el límite de ${platformLabel(issue.platform)} (${platformSpec(issue.platform).captionLimit}).`
+    : `${platformLabel(issue.platform)} admite hasta ${platformSpec(issue.platform).maxMedia} piezas por post.`;
 /** Anticipación mínima para programar un post. */
 export const MIN_SCHEDULE_LEAD_MS = 60_000;
 /** Rango máximo que devuelve el calendario (6 semanas + margen). */
@@ -138,12 +336,20 @@ export const calendarRangeSchema = z
 
 /** Post creado por el agente o por el usuario. */
 export const createSocialPostSchema = z.object({
-  platform: z.enum(SOCIAL_PLATFORMS),
+  platform: socialPlatformSchema,
   postType: z.enum(SOCIAL_POST_TYPES).default("feed"),
   caption: z.string().trim().max(CAPTION_MAX_CHARS).default(""),
   scheduledAt: z.iso.datetime({ offset: true }),
-  assetIds: z.array(z.uuid()).min(1).max(MAX_POST_ASSETS),
+  assetIds: z.array(z.uuid()).max(MAX_POST_ASSETS).default([]),
 }).superRefine((value, ctx) => {
+  if (value.assetIds.length === 0 && !platformSpec(value.platform).textOnly) {
+    ctx.addIssue({ code: "custom", message: `${platformLabel(value.platform)} necesita al menos una imagen o video.`, path: ["assetIds"] });
+    return;
+  }
+  if (value.assetIds.length === 0 && value.caption.length === 0) {
+    ctx.addIssue({ code: "custom", message: "Un post sin media necesita texto.", path: ["caption"] });
+    return;
+  }
   const issue = platformLimitIssue([value.platform], value.caption, value.assetIds.length);
   if (issue) ctx.addIssue({ code: "custom", message: limitMessage(issue), path: [issue.reason === "caption" ? "caption" : "assetIds"] });
 });
@@ -172,26 +378,11 @@ export function isSchedulable(iso: string | Date, now: Date = new Date()): boole
   return Number.isFinite(at) && at - now.getTime() >= MIN_SCHEDULE_LEAD_MS;
 }
 
-/** Tipo de media de un post: una imagen, un video o varias piezas (carrusel). */
-export type PublishMediaKind = "image" | "video" | "carousel";
-
 /** Tipos de asset que se pueden publicar en redes. */
 export const PUBLISHABLE_ASSET_TYPES = ["image", "video", "carousel"] as const;
 
 /** Tipos de asset que pueden ser una slide de un carrusel armado desde la Library. */
 export const CAROUSEL_SLIDE_TYPES = ["image", "video"] as const;
-
-/** Formatos que acepta cada red según la media. */
-const POST_TYPES_BY_PLATFORM: Record<SocialPlatform, Record<PublishMediaKind, readonly SocialPostType[]>> = {
-  instagram: { image: ["feed", "story"], video: ["reel", "story"], carousel: ["carousel"] },
-  facebook: { image: ["feed", "story"], video: ["feed", "reel", "story"], carousel: ["carousel"] },
-  tiktok: { image: [], video: ["feed"], carousel: ["carousel"] },
-  linkedin: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
-  x: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
-  youtube: { image: [], video: ["feed", "reel"], carousel: [] },
-  threads: { image: ["feed"], video: ["feed"], carousel: ["carousel"] },
-  pinterest: { image: ["feed"], video: ["feed"], carousel: [] },
-};
 
 /**
  * Formatos de post que una red acepta para cierta media.
@@ -200,7 +391,7 @@ const POST_TYPES_BY_PLATFORM: Record<SocialPlatform, Record<PublishMediaKind, re
  * @returns Formatos posibles, vacío si la red no la admite.
  */
 export function postTypesFor(platform: SocialPlatform, kind: PublishMediaKind): readonly SocialPostType[] {
-  return POST_TYPES_BY_PLATFORM[platform][kind];
+  return platformSpec(platform).postTypes[kind];
 }
 
 /**
@@ -230,9 +421,9 @@ export function mediaKindOf(types: readonly string[]): PublishMediaKind | null {
 /** Publicar desde la Library: un post en revisión por red con los mismos assets. */
 export const publishFromLibrarySchema = z.object({
   platforms: z
-    .array(z.enum(SOCIAL_PLATFORMS))
+    .array(socialPlatformSchema)
     .min(1)
-    .max(SOCIAL_PLATFORMS.length)
+    .max(MAX_PLATFORMS_PER_PUBLISH)
     .refine((list) => new Set(list).size === list.length, { message: "Redes repetidas" }),
   postType: z.enum(SOCIAL_POST_TYPES),
   assetIds: z

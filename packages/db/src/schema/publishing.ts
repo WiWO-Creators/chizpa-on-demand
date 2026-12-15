@@ -7,20 +7,17 @@ import { brands } from "./brands";
 import { blogAssets, creativeAssets } from "./assets";
 import { threads } from "./agent";
 
+/**
+ * Proveedor de una cuenta. Las redes sociales son un conjunto abierto (cualquier
+ * red que soporte Zernio); la columna es texto, sin migración al sumar una.
+ */
 export type IntegrationProvider =
-  | "instagram"
-  | "facebook"
-  | "tiktok"
-  | "linkedin"
-  | "x"
-  | "youtube"
-  | "threads"
-  | "pinterest"
   | "meta_ads"
   | "wordpress"
   | "shopify"
   | "webhook"
-  | "custom";
+  | "custom"
+  | (string & Record<never, never>);
 
 export const integrationAccounts = pgTable(
   "integration_accounts",

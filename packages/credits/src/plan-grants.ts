@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Database } from "@chizpa/db";
 import { schema } from "@chizpa/db";
 import { HUNDREDTHS } from "./amounts";
@@ -12,8 +12,26 @@ type Subscription = typeof subscriptions.$inferSelect;
 const GRANTING_STATUSES = ["active", "trialing", "past_due"] as const;
 
 /**
+ * Condición SQL de las suscripciones que pueden recibir créditos: no están
+ * pausadas y el periodo en curso está pagado (o es de prueba). Una pausa anula
+ * la factura de renovación, así que al reanudar el periodo queda sin pagar.
+ */
+export const grantableSubscriptionSql = sql`${subscriptions.pausedAt} is null and (${subscriptions.status} = 'trialing' or ${subscriptions.paidPeriodStart} is not distinct from ${subscriptions.currentPeriodStart})`;
+
+/**
+ * Si la suscripción puede recibir créditos hoy: sin pausa y con el periodo en
+ * curso pagado (las pruebas no se cobran). Espejo en JS de `grantableSubscriptionSql`.
+ * @param subscription Fila de la suscripción.
+ */
+export function canReceiveCredits(subscription: Pick<Subscription, "status" | "pausedAt" | "paidPeriodStart" | "currentPeriodStart">): boolean {
+  if (subscription.pausedAt) return false;
+  return subscription.status === "trialing" || subscription.paidPeriodStart?.getTime() === subscription.currentPeriodStart?.getTime();
+}
+
+/**
  * Otorga el tramo mensual del plan vigente en `now` (créditos del plan más los
- * recurrentes extra). Idempotente por suscripción, periodo y mes.
+ * recurrentes extra). Idempotente por suscripción, periodo y mes. No otorga si
+ * la suscripción está pausada o el periodo en curso no está pagado.
  * @param db Cliente.
  * @param subscription Fila sincronizada desde Stripe.
  * @param now Instante evaluado.
@@ -23,6 +41,7 @@ export async function grantPlanAllotment(db: Database, subscription: Subscriptio
   const { currentPeriodStart, currentPeriodEnd } = subscription;
   if (!currentPeriodStart || !currentPeriodEnd) return false;
   if (!(GRANTING_STATUSES as readonly string[]).includes(subscription.status)) return false;
+  if (!canReceiveCredits(subscription)) return false;
   const [plan] = await db.select().from(plans).where(eq(plans.id, subscription.planId));
   if (!plan) return false;
   const allotment = planAllotmentAt(currentPeriodStart, currentPeriodEnd, now, plan.rollover);

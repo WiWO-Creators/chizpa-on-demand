@@ -3,8 +3,12 @@ import { Check } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useErrorMessage } from "@/components/workspace/settings/use-error-message";
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import type { PlanChangePreview } from "@/components/workspace/settings/billing-types";
+import { useBillingAction, useBillingError } from "@/components/workspace/settings/use-billing-action";
+import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { redirectToStripe } from "@/lib/stripe-redirect";
 
@@ -36,28 +40,59 @@ interface PlanPickerProps {
   canManage: boolean;
   currentPlan: string | null;
   currentCadence: string | null;
+  /** Con suscripción vigente el cambio se hace sobre ella (prorrateo) en vez de un Checkout nuevo. */
+  subscribed: boolean;
+  stripeConfigured: boolean;
 }
 
-/** Tarjetas de planes con selector de cadencia que abren Stripe Checkout. */
-export function PlanPicker({ teamId, plans, cadenceMonths, canManage, currentPlan, currentCadence }: PlanPickerProps) {
+interface PendingChange {
+  plan: Plan;
+  preview: PlanChangePreview;
+}
+
+/** Tarjetas de planes con selector de cadencia: Checkout sin suscripción, cambio con vista previa si ya existe. */
+export function PlanPicker({ teamId, plans, cadenceMonths, canManage, currentPlan, currentCadence, subscribed, stripeConfigured }: PlanPickerProps) {
   const t = useTranslations("billing");
-  const errorMessage = useErrorMessage();
+  const format = useFormatter();
+  const router = useRouter();
+  const billingError = useBillingError();
+  const { run, busy: changing } = useBillingAction(teamId);
   const [cadence, setCadence] = useState<Cadence>(CADENCES.find((item) => item === currentCadence) ?? "month");
   const [busy, setBusy] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingChange | null>(null);
   const offered = CADENCES.filter((item) => plans.some((plan) => plan.prices.some((price) => price.cadence === item)));
 
-  async function subscribe(plan: string) {
-    setBusy(plan);
+  async function choose(plan: Plan) {
+    setBusy(plan.code);
     try {
-      await redirectToStripe(`/api/teams/${teamId}/billing/checkout`, { plan, cadence });
+      if (!subscribed) {
+        await redirectToStripe(`/api/teams/${teamId}/billing/checkout`, { plan: plan.code, cadence });
+        return;
+      }
+      const preview = await apiFetch<PlanChangePreview>(`/api/teams/${teamId}/billing/preview-plan-change`, {
+        method: "POST",
+        json: { plan: plan.code, cadence },
+      });
+      setPending({ plan, preview });
+      setBusy(null);
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(billingError(error));
       setBusy(null);
     }
   }
 
+  async function confirmChange() {
+    if (!pending) return;
+    const result = await run<{ kind: "upgrade" | "downgrade" }>("change-plan", { plan: pending.plan.code, cadence });
+    if (!result) return;
+    toast.success(t(result.kind === "upgrade" ? "upgradeDone" : "downgradeScheduled"));
+    setPending(null);
+    router.push(`/billing/credits?team=${teamId}`);
+  }
+
   return (
     <div className="grid gap-6">
+      {!stripeConfigured && <p role="status" className="text-muted-foreground">{t("stripeUnavailable")}</p>}
       <div role="radiogroup" aria-label={t("upgradeTitle")} className="inline-flex w-fit gap-1 rounded-pill bg-muted p-1">
         {offered.map((item) => (
           <button
@@ -83,11 +118,35 @@ export function PlanPicker({ teamId, plans, cadenceMonths, canManage, currentPla
             cadence={cadence}
             months={cadenceMonths[cadence]}
             current={plan.code === currentPlan && cadence === currentCadence}
-            disabled={!canManage || busy !== null}
-            onSubscribe={() => subscribe(plan.code)}
+            subscribed={subscribed}
+            disabled={!canManage || !stripeConfigured || busy !== null}
+            onSubscribe={() => choose(plan)}
           />
         ))}
       </ul>
+      <Dialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
+        {pending && (
+          <DialogContent title={t("changeTitle", { plan: pending.plan.name })} closeLabel={t("close")} className="w-[min(92vw,28rem)]">
+            <p className="mt-3 text-sm text-muted-foreground">
+              {pending.preview.kind === "upgrade"
+                ? t("changeUpgradeBody", {
+                    amount: format.number(pending.preview.dueNowMinor / 100, { style: "currency", currency: pending.preview.currency.toUpperCase() }),
+                  })
+                : t("changeDowngradeBody", {
+                    date: pending.preview.effectiveAt ? format.dateTime(new Date(pending.preview.effectiveAt), { dateStyle: "medium" }) : "",
+                  })}
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <DialogClose asChild>
+                <Button variant="ghost" size="sm">{t("keepPlan")}</Button>
+              </DialogClose>
+              <Button size="sm" disabled={changing} onClick={confirmChange}>
+                {t("confirmChange")}
+              </Button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
@@ -99,11 +158,13 @@ interface PlanCardProps {
   months: number;
   current: boolean;
   disabled: boolean;
+  /** Con suscripción vigente el botón cambia de plan en vez de suscribir. */
+  subscribed: boolean;
   onSubscribe: () => void;
 }
 
 /** Tarjeta de un plan para la cadencia elegida. */
-function PlanCard({ plan, cadence, months, current, disabled, onSubscribe }: PlanCardProps) {
+function PlanCard({ plan, cadence, months, current, disabled, subscribed, onSubscribe }: PlanCardProps) {
   const t = useTranslations("billing");
   const format = useFormatter();
   const price = plan.prices.find((item) => item.cadence === cadence);
@@ -140,7 +201,7 @@ function PlanCard({ plan, cadence, months, current, disabled, onSubscribe }: Pla
         ))}
       </ul>
       <Button className="mt-auto" variant={current ? "outline" : "primary"} disabled={current || disabled || !price?.available} onClick={onSubscribe}>
-        {current ? t("currentPlan") : price?.available ? t("subscribe") : t("unavailable")}
+        {current ? t("currentPlan") : price?.available ? t(subscribed ? "switchTo" : "subscribe") : t("unavailable")}
       </Button>
     </li>
   );

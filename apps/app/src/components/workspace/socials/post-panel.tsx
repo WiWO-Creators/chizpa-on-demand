@@ -2,6 +2,7 @@
 import {
   CAPTION_MAX_CHARS,
   EDITABLE_POST_STATUSES,
+  platformLabel,
   type SocialPostStatusValue,
 } from "@chizpa/shared";
 import { AlertTriangle, ExternalLink, Loader2, Pencil } from "lucide-react";
@@ -160,7 +161,7 @@ function PostDetails({
       <div className="flex items-center justify-between py-3">
         <dt>{t("panel.platform")}</dt>
         <dd className="text-muted-foreground">
-          {t(`platforms.${post.platform}`)}
+          {platformLabel(post.platform)}
         </dd>
       </div>
       <div className="flex items-center justify-between py-3">

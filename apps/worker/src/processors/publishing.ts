@@ -4,6 +4,7 @@
  */
 import { SocialProviderError, type PublishRequest } from "@chizpa/integrations";
 import type { PublishingJob } from "@chizpa/jobs";
+import { platformSpec } from "@chizpa/shared";
 import {
   accountDestination,
   claimDueArticles,
@@ -16,7 +17,6 @@ import {
   recordPublishResult,
   type SocialPostRow,
 } from "@chizpa/publishing";
-import type { SocialPlatform } from "@chizpa/shared";
 import type { WorkerDeps } from "../deps";
 import { publishArticle } from "./seo";
 
@@ -47,10 +47,10 @@ async function buildRequest(deps: WorkerDeps, post: SocialPostRow): Promise<Publ
   if (!account?.externalAccountId || account.status !== "connected") return { error: "La cuenta se desconectó. Reconéctala y vuelve a programar el post." };
   if (DESTINATION_REQUIRED[post.platform] && !accountDestination(account)) return { error: DESTINATION_REQUIRED[post.platform]! };
   const files = media.filter((entry) => entry.fileKey);
-  if (files.length === 0) return { error: "El post no tiene imágenes ni videos disponibles." };
+  if (files.length === 0 && !platformSpec(post.platform).textOnly) return { error: "El post no tiene imágenes ni videos disponibles." };
   return {
     accountId: account.externalAccountId,
-    platform: post.platform as SocialPlatform,
+    platform: post.platform,
     caption: post.caption,
     media: await Promise.all(
       files.map(async (entry) => ({ type: entry.assetType === "video" ? ("video" as const) : ("image" as const), url: await deps.storage.url(entry.fileKey!) })),

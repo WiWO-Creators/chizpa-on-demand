@@ -1,6 +1,7 @@
-/** Generación, AI UGC, subtítulos y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
+/** Generación, AI UGC, subtítulos, recorte y doblaje de video: proveedor → R2 (MP4 + portada) → asset `ready`. */
 import {
   captionVideo,
+  describeVideo,
   type GeneratedVideo,
   generateUgcVideo,
   generateVideo,
@@ -12,12 +13,13 @@ import {
   type VideoDuration,
 } from "@chizpa/ai";
 import { schema } from "@chizpa/db";
-import type { VideoCaptionsJob, VideoGenerateJob, VideoJob, VideoTranslateJob, VideoUgcJob } from "@chizpa/jobs";
+import type { VideoCaptionsJob, VideoGenerateJob, VideoJob, VideoTranslateJob, VideoTrimJob, VideoUgcJob } from "@chizpa/jobs";
 import { UGC_ASPECT_RATIOS, UGC_DURATIONS, type UgcAspectRatio, ugcActor } from "@chizpa/shared";
 import { assetKey } from "@chizpa/storage";
 import { and, eq } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
 import { runGeneration } from "./generation";
+import { trimVideoBytes } from "./video-edit";
 
 const { creativeAssets } = schema;
 
@@ -122,6 +124,20 @@ async function captionBrandVideo(deps: WorkerDeps, job: VideoCaptionsJob, signal
 }
 
 /**
+ * Recorta un video listo de la misma marca con ffmpeg y crea el asset nuevo.
+ * @param deps Dependencias.
+ * @param job Job de recorte.
+ * @param signal Cancelación.
+ * @throws Error si el video de origen no está disponible o el tramo es inválido.
+ */
+async function trimBrandVideo(deps: WorkerDeps, job: VideoTrimJob, signal?: AbortSignal) {
+  const source = await loadBrandVideo(deps, job.brandId, job.sourceAssetId);
+  const config = deps.ai.video;
+  const trimmed = await trimVideoBytes(config.ffmpegPath, await source.loadSource(), job.startSeconds, job.endSeconds, signal);
+  return storeVideo(deps, job, await describeVideo(config, trimmed, signal), source.aspectRatio);
+}
+
+/**
  * Ubica un video de origen de la misma marca para el proveedor.
  * @param deps Dependencias.
  * @param brandId Marca del job.
@@ -156,6 +172,10 @@ export async function processVideo(deps: WorkerDeps, job: VideoJob, signal?: Abo
   }
   if (job.kind === "captions") {
     await runGeneration(deps, job, () => captionBrandVideo(deps, job, signal));
+    return;
+  }
+  if (job.kind === "trim") {
+    await runGeneration(deps, job, () => trimBrandVideo(deps, job, signal));
     return;
   }
   const { aspectRatio, durationSeconds } = videoFormat(job);

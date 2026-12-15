@@ -1,21 +1,18 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { billingPolicy, customTopupCredits } from "@chizpa/credits";
+import { customTopupCredits } from "@chizpa/credits";
 import { schema } from "@chizpa/db";
 import { AppError } from "@chizpa/shared";
 import { db } from "../db";
 import { env } from "../env";
+import { planTargetSchema } from "./schemas";
+import { billingSettings } from "./settings";
 import { STRIPE_APP, stripe } from "./stripe";
 
 const { organization, planPrices, plans, subscriptions, topupProducts } = schema;
 
-export const cadences = ["month", "quarter", "semester", "year"] as const;
-
-export const subscriptionCheckoutSchema = z.object({
-  plan: z.string().min(1).max(32),
-  cadence: z.enum(cadences),
-});
+export const subscriptionCheckoutSchema = planTargetSchema;
 
 export const topupCheckoutSchema = z.union([
   z.object({ productId: z.uuid() }),
@@ -93,10 +90,11 @@ export async function createSubscriptionCheckout(
  */
 async function resolveTopup(input: z.infer<typeof topupCheckoutSchema>) {
   if ("amountUsd" in input) {
+    const { topup } = billingSettings();
     try {
-      return { credits: customTopupCredits(input.amountUsd), amountMinor: input.amountUsd * 100, stripePriceId: null };
+      return { credits: customTopupCredits(input.amountUsd, topup), amountMinor: input.amountUsd * 100, stripePriceId: null };
     } catch {
-      throw new AppError("VALIDATION", "Monto fuera de rango.", billingPolicy.customTopup);
+      throw new AppError("VALIDATION", "Monto fuera de rango.", topup);
     }
   }
   const [product] = await db

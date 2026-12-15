@@ -1848,7 +1848,53 @@
     "loadMore": "Carregar mais",
     "invoicesTitle": "Faturas",
     "invoiceNumber": "Fatura {number}",
-    "download": "Baixar"
+    "download": "Baixar",
+    "payOnline": "Pagar online",
+    "invoiceStatus": {
+      "open": "Aguardando pagamento",
+      "paid": "Paga",
+      "void": "Anulada",
+      "uncollectible": "Incobrável"
+    },
+    "retryPayment": "Tentar o pagamento de novo",
+    "retryDone": "Pagamento realizado.",
+    "cardDeclined": "Seu banco recusou a cobrança. Confira sua forma de pagamento em \"Gerenciar cobrança\" e tente de novo.",
+    "stripeUnavailable": "A cobrança online está indisponível no momento. Você pode ver seu plano, mas não alterá-lo.",
+    "pastDueNotice": "Não conseguimos cobrar sua última fatura. Tente o pagamento de novo em Faturas ou atualize sua forma de pagamento.",
+    "pausedNotice": "Seu plano está pausado desde {date}. Não há cobrança enquanto durar a pausa.",
+    "changePlan": "Mudar de plano",
+    "switchTo": "Mudar para este plano",
+    "changeTitle": "Mudar para {plan}",
+    "changeUpgradeBody": "O novo plano começa agora e você paga a diferença proporcional ao tempo restante: cerca de {amount}, sem impostos. Os créditos adicionais chegam na hora.",
+    "changeDowngradeBody": "Você mantém o plano atual até {date}. A partir desse dia passa para o novo plano, sem cobrança agora.",
+    "confirmChange": "Confirmar mudança",
+    "upgradeDone": "Plano atualizado.",
+    "downgradeScheduled": "Mudança de plano agendada.",
+    "pendingChange": "Mudança agendada: você passa para {plan} ({cadence}) em {date}.",
+    "discardPending": "Descartar mudança",
+    "pendingDiscarded": "Mudança descartada.",
+    "cancelPlan": "Cancelar plano",
+    "cancelDone": "Seu plano termina no fim do período.",
+    "reactivate": "Reativar plano",
+    "reactivateDone": "Plano reativado.",
+    "pausePlan": "Pausar plano",
+    "pauseDone": "Plano pausado.",
+    "resume": "Retomar plano",
+    "resumeDone": "Plano retomado.",
+    "keepPlan": "Manter",
+    "close": "Fechar",
+    "confirm": {
+      "cancel": {
+        "title": "Cancelar seu plano?",
+        "body": "Você continua usando a Chizpa até {date}. Depois ele não será renovado, e você pode reativá-lo antes dessa data.",
+        "action": "Cancelar plano"
+      },
+      "pause": {
+        "title": "Pausar seu plano?",
+        "body": "Não há cobrança enquanto estiver pausado. A pausa termina sozinha no limite máximo permitido; você pode retomar antes.",
+        "action": "Pausar plano"
+      }
+    }
   },
   "emails": {
     "defaultTeamName": "Equipe de {name}",

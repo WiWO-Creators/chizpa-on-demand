@@ -15,7 +15,7 @@ import {
   removeSocialAccount,
   updatePost,
 } from "@chizpa/publishing";
-import { CAPTION_MAX_CHARS, EDITABLE_POST_STATUSES, SOCIAL_PLATFORMS, type SocialPlatform } from "@chizpa/shared";
+import { CAPTION_MAX_CHARS, EDITABLE_POST_STATUSES, isSocialPlatform, SOCIAL_PLATFORMS, socialPlatformSchema } from "@chizpa/shared";
 import { tool, type ToolSet } from "ai";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -25,13 +25,13 @@ import { domainResult, type TurnContext } from "./tools";
 const { brands } = schema;
 
 const SEO_PROVIDERS = ["wordpress", "shopify", "custom", "webhook"] as const;
-export const DISCONNECT_PLATFORMS = [...SOCIAL_PLATFORMS, "meta_ads", ...SEO_PROVIDERS] as const;
-type DisconnectPlatform = (typeof DISCONNECT_PLATFORMS)[number];
+const SOCIAL_PLATFORM_HINT = `Red social: ${SOCIAL_PLATFORMS.join(", ")} u otra que soporte Zernio.`;
+const DISCONNECT_PLATFORM = z.union([socialPlatformSchema.describe(SOCIAL_PLATFORM_HINT), z.enum(["meta_ads", ...SEO_PROVIDERS])]);
+type DisconnectPlatform = z.infer<typeof DISCONNECT_PLATFORM>;
 
 const ANALYTICS_DEFAULT_LIMIT = 20;
 const ANALYTICS_MAX_LIMIT = 40;
 
-const isSocial = (platform: DisconnectPlatform): platform is SocialPlatform => (SOCIAL_PLATFORMS as readonly string[]).includes(platform);
 const isSeo = (platform: DisconnectPlatform): platform is (typeof SEO_PROVIDERS)[number] => (SEO_PROVIDERS as readonly string[]).includes(platform);
 
 /**
@@ -92,7 +92,7 @@ async function hasConnection(ctx: TurnContext, platform: DisconnectPlatform): Pr
   const snapshot = await integrationsSnapshot(ctx);
   if (isSeo(platform)) return snapshot.blog?.provider === platform;
   if (platform === "meta_ads") return Boolean(snapshot.metaAds);
-  return isSocial(platform) && snapshot.social.some((account) => account.platform === platform);
+  return isSocialPlatform(platform) && snapshot.social.some((account) => account.platform === platform);
 }
 
 /**
@@ -131,7 +131,7 @@ export function integrationTools(ctx: TurnContext): ToolSet {
     get_social_analytics: tool({
       description: "Métricas de los posts publicados en redes (impresiones, alcance, likes, comentarios, etc.), del más reciente al más antiguo. Fechas YYYY-MM-DD, rango máximo 366 días.",
       inputSchema: z.object({
-        platform: z.enum(SOCIAL_PLATFORMS).optional(),
+        platform: socialPlatformSchema.describe(SOCIAL_PLATFORM_HINT).optional(),
         fromDate: z.iso.date().optional(),
         toDate: z.iso.date().optional(),
         limit: z.number().int().min(1).max(ANALYTICS_MAX_LIMIT).default(ANALYTICS_DEFAULT_LIMIT),
@@ -150,7 +150,7 @@ export function integrationTools(ctx: TurnContext): ToolSet {
     disconnect_account: tool({
       description:
         "Desconecta una red social, Meta Ads o el blog. Úsala solo si el usuario lo pide; primero muestra una confirmación y, cuando el usuario la acepte, vuelve a llamarla con el approvalId.",
-      inputSchema: z.object({ platform: z.enum(DISCONNECT_PLATFORMS), ...approvalField }),
+      inputSchema: z.object({ platform: DISCONNECT_PLATFORM, ...approvalField }),
       execute: async (input) => {
         const { call, approvalId } = toolCall("disconnect_account", input);
         if (!(await hasConnection(ctx, input.platform))) return { status: "not_connected" };

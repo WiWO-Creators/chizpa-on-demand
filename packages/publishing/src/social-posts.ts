@@ -15,10 +15,10 @@ import {
   EDITABLE_POST_STATUSES,
   isSchedulable,
   mediaKindOf,
+  platformLabel,
+  platformLimits,
   postTypesFor,
   type PublishFromLibraryInput,
-  SOCIAL_PLATFORM_LIMITS,
-  type SocialPlatform,
   type UpdateSocialPostInput,
 } from "@chizpa/shared";
 import { and, asc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
@@ -59,7 +59,7 @@ export async function connectedAccount(db: Database, brandId: string, platform: 
   const [account] = await db
     .select()
     .from(integrationAccounts)
-    .where(and(eq(integrationAccounts.brandId, brandId), eq(integrationAccounts.provider, platform as SocialPlatform), eq(integrationAccounts.status, "connected")))
+    .where(and(eq(integrationAccounts.brandId, brandId), eq(integrationAccounts.provider, platform),eq(integrationAccounts.status, "connected")))
     .orderBy(asc(integrationAccounts.createdAt))
     .limit(1);
   return account ?? null;
@@ -74,18 +74,20 @@ export async function connectedAccount(db: Database, brandId: string, platform: 
  * @throws AppError VALIDATION si algún asset no es de la marca o no se puede publicar.
  */
 export async function createSocialPost(db: Database, brandId: string, input: CreateSocialPostInput, sourceThreadId: string | null = null): Promise<SocialPostRow> {
-  const assets = await db
-    .select({ id: creativeAssets.id })
-    .from(creativeAssets)
-    .where(
-      and(
-        eq(creativeAssets.brandId, brandId),
-        inArray(creativeAssets.id, input.assetIds),
-        inArray(creativeAssets.assetType, [...PUBLISHABLE_TYPES]),
-        eq(creativeAssets.status, "ready"),
-        isNull(creativeAssets.deletedAt),
-      ),
-    );
+  const assets = input.assetIds.length === 0
+    ? []
+    : await db
+        .select({ id: creativeAssets.id })
+        .from(creativeAssets)
+        .where(
+          and(
+            eq(creativeAssets.brandId, brandId),
+            inArray(creativeAssets.id, input.assetIds),
+            inArray(creativeAssets.assetType, [...PUBLISHABLE_TYPES]),
+            eq(creativeAssets.status, "ready"),
+            isNull(creativeAssets.deletedAt),
+          ),
+        );
   if (assets.length !== new Set(input.assetIds).size) throw new AppError("VALIDATION", "Algún asset no existe, no está listo o no se puede publicar.");
   const account = await connectedAccount(db, brandId, input.platform);
   return db.transaction(async (tx) => {
@@ -101,7 +103,7 @@ export async function createSocialPost(db: Database, brandId: string, input: Cre
         sourceThreadId,
       })
       .returning();
-    await tx.insert(socialPostAssets).values(input.assetIds.map((assetId, position) => ({ postId: post!.id, assetId, position })));
+    if (input.assetIds.length > 0) await tx.insert(socialPostAssets).values(input.assetIds.map((assetId, position) => ({ postId: post!.id, assetId, position })));
     return post!;
   });
 }
@@ -218,10 +220,10 @@ export async function getPost(db: Database, brandId: string, postId: string): Pr
 export async function updatePost(db: Database, brandId: string, postId: string, input: UpdateSocialPostInput): Promise<PostWithRelations> {
   const current = await getPost(db, brandId, postId);
   if (input.scheduledAt && !isSchedulable(input.scheduledAt)) throw new AppError("SCHEDULE_IN_PAST", "Elige una fecha futura.");
-  const platform = current.post.platform as SocialPlatform;
-  const { captionLimit } = SOCIAL_PLATFORM_LIMITS[platform];
+  const platform = current.post.platform;
+  const { captionLimit } = platformLimits(platform);
   if (input.caption !== undefined && captionLength(input.caption, platform) > captionLimit) {
-    throw new AppError("VALIDATION", `El caption supera el límite de ${platform} (${captionLimit}).`, {
+    throw new AppError("VALIDATION", `El caption supera el límite de ${platformLabel(platform)} (${captionLimit}).`, {
       reason: "captionLimit",
     });
   }

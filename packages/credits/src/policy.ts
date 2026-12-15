@@ -20,14 +20,23 @@ export const billingPolicy = {
 
 export type Cadence = keyof typeof billingPolicy.cadenceMonths;
 
+/** Reglas del top-up con monto libre; la app puede sobrescribirlas por entorno. */
+export interface CustomTopupRules {
+  minUsd: number;
+  maxUsd: number;
+  stepUsd: number;
+  creditsPerUsd: number;
+}
+
 /**
  * Créditos de un top-up con monto libre.
  * @param usd Monto en dólares.
+ * @param rules Rango, paso y créditos por dólar; por defecto los de `billingPolicy`.
  * @returns Créditos a otorgar.
  * @throws RangeError si el monto no respeta rango o paso.
  */
-export function customTopupCredits(usd: number): number {
-  const { minUsd, maxUsd, stepUsd, creditsPerUsd } = billingPolicy.customTopup;
+export function customTopupCredits(usd: number, rules: CustomTopupRules = billingPolicy.customTopup): number {
+  const { minUsd, maxUsd, stepUsd, creditsPerUsd } = rules;
   if (!Number.isInteger(usd) || usd < minUsd || usd > maxUsd || usd % stepUsd !== 0) {
     throw new RangeError(`Monto de top-up inválido: ${usd}`);
   }

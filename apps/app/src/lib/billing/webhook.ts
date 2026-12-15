@@ -61,10 +61,18 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
     case "customer.subscription.resumed":
       await syncSubscription(deps.db, event.data.object);
       return;
+    case "subscription_schedule.released":
+    case "subscription_schedule.canceled":
+    case "subscription_schedule.completed":
+      return clearPendingChange(deps.db, event.data.object);
     case "invoice.paid":
       return onInvoicePaid(deps, event.data.object);
     case "invoice.payment_failed":
       return onInvoiceFailed(deps, event.data.object);
+    case "invoice.finalized":
+    case "invoice.voided":
+    case "invoice.marked_uncollectible":
+      return onInvoiceChanged(deps.db, event.data.object);
     case "charge.refunded":
       return onChargeRefunded(deps.db, event.data.object);
     default:
@@ -105,7 +113,8 @@ function mapStatus(subscription: Stripe.Subscription): SubscriptionStatus {
 const toDate = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000) : null);
 
 /**
- * Sincroniza la suscripción de Stripe con la tabla `subscriptions`.
+ * Sincroniza la suscripción de Stripe con la tabla `subscriptions`. Es
+ * idempotente: repetirla con el mismo estado de Stripe deja la misma fila.
  * @param db Cliente.
  * @param subscription Suscripción de Stripe.
  * @returns La fila resultante, o null si no pertenece a la plataforma.
@@ -117,8 +126,11 @@ export async function syncSubscription(db: Database, subscription: Stripe.Subscr
   const priceIds = items.map((item) => item.price.id);
   const [price] = priceIds.length ? await db.select().from(planPrices).where(inArray(planPrices.stripePriceId, priceIds)) : [];
   if (!price) return null;
+  const [existing] = await db.select().from(subscriptions).where(eq(subscriptions.teamId, teamId));
   const planItem = items.find((item) => item.price.id === price.stripePriceId);
   const extra = items.find((item) => item.price.metadata.kind === "extra_credits");
+  const periodEnd = toDate(planItem?.current_period_end);
+  const appliedPending = existing?.pendingPlanId === price.planId && existing.pendingCadence === price.cadence;
   const values = {
     teamId,
     planId: price.planId,
@@ -126,10 +138,11 @@ export async function syncSubscription(db: Database, subscription: Stripe.Subscr
     status: mapStatus(subscription),
     stripeSubscriptionId: subscription.id,
     currentPeriodStart: toDate(planItem?.current_period_start),
-    currentPeriodEnd: toDate(planItem?.current_period_end),
-    cancelAt: toDate(subscription.cancel_at),
-    pausedAt: subscription.pause_collection ? new Date() : null,
+    currentPeriodEnd: periodEnd,
+    cancelAt: toDate(subscription.cancel_at) ?? (subscription.cancel_at_period_end ? periodEnd : null),
+    pausedAt: subscription.pause_collection ? (existing?.pausedAt ?? new Date()) : null,
     extraRecurringCredits: extra?.quantity ?? 0,
+    ...(appliedPending ? { pendingPlanId: null, pendingCadence: null, pendingScheduleId: null } : {}),
     updatedAt: new Date(),
   };
   const [row] = await db
@@ -176,26 +189,79 @@ function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
 }
 
 /**
- * Guarda la factura para el historial del equipo.
+ * Avance de estado de una factura. Stripe no garantiza el orden de entrega:
+ * un `invoice.finalized` tardío no puede revertir una factura ya pagada.
+ */
+const INVOICE_STATUS_RANK: Record<string, number> = { open: 1, uncollectible: 2, void: 3, paid: 3 };
+
+/**
+ * Orden de un estado de factura (desconocidos, 0).
+ * @param status Estado de Stripe.
+ */
+export function invoiceStatusRank(status: string): number {
+  return INVOICE_STATUS_RANK[status] ?? 0;
+}
+
+/** SQL que ordena el estado guardado igual que `invoiceStatusRank`. */
+const storedStatusRank = sql.raw(
+  `case "invoices"."status" ${Object.entries(INVOICE_STATUS_RANK)
+    .map(([status, rank]) => `when '${status}' then ${rank}`)
+    .join(" ")} else 0 end`,
+);
+
+/**
+ * Guarda la factura para el historial del equipo. Ignora borradores y nunca
+ * retrocede el estado de una factura.
  * @param db Cliente.
  * @param teamId Equipo.
  * @param invoice Factura de Stripe.
  */
 async function upsertInvoice(db: Database, teamId: string, invoice: Stripe.Invoice): Promise<void> {
-  if (!invoice.id) return;
+  if (!invoice.id || invoice.status === "draft") return;
+  const status = invoice.status ?? "paid";
   const values = {
     teamId,
     stripeInvoiceId: invoice.id,
     number: invoice.number,
-    amountMinor: invoice.amount_paid,
+    amountMinor: status === "paid" ? invoice.amount_paid : invoice.amount_due,
     currency: invoice.currency,
-    status: invoice.status ?? "paid",
+    status,
     pdfUrl: invoice.invoice_pdf ?? null,
     hostedUrl: invoice.hosted_invoice_url ?? null,
     issuedAt: new Date(invoice.created * 1000),
     updatedAt: new Date(),
   };
-  await db.insert(invoices).values(values).onConflictDoUpdate({ target: invoices.stripeInvoiceId, set: values });
+  await db
+    .insert(invoices)
+    .values(values)
+    .onConflictDoUpdate({ target: invoices.stripeInvoiceId, set: values, setWhere: sql`${storedStatusRank} <= ${invoiceStatusRank(status)}` });
+}
+
+/**
+ * Factura finalizada, anulada o incobrable: actualiza el historial.
+ * @param db Cliente.
+ * @param invoice Factura.
+ */
+async function onInvoiceChanged(db: Database, invoice: Stripe.Invoice): Promise<void> {
+  const teamId = await teamForCustomer(db, invoice.customer);
+  if (teamId) await upsertInvoice(db, teamId, invoice);
+}
+
+/**
+ * Un cambio de plan agendado terminó (se aplicó, se canceló o se liberó). Solo
+ * limpia el cambio guardado si lo creó este schedule: el aviso tardío de un
+ * schedule viejo no puede borrar el downgrade nuevo.
+ * @param db Cliente.
+ * @param schedule Schedule de Stripe.
+ */
+async function clearPendingChange(db: Database, schedule: Stripe.SubscriptionSchedule): Promise<void> {
+  const ref = schedule.subscription ?? schedule.released_subscription;
+  const subscriptionId = typeof ref === "string" ? ref : ref?.id;
+  if (!subscriptionId) return;
+  await db
+    .update(subscriptions)
+    .set({ pendingPlanId: null, pendingCadence: null, pendingScheduleId: null, updatedAt: new Date() })
+    .where(and(eq(subscriptions.stripeSubscriptionId, subscriptionId), eq(subscriptions.pendingScheduleId, schedule.id)));
 }
 
 /**
@@ -209,19 +275,26 @@ async function onInvoicePaid(deps: BillingDeps, invoice: Stripe.Invoice): Promis
   await upsertInvoice(deps.db, teamId, invoice);
   const subscriptionId = invoiceSubscriptionId(invoice);
   if (!subscriptionId) return;
-  const row = await syncSubscription(deps.db, await deps.stripe.subscriptions.retrieve(subscriptionId));
-  if (row && PERIOD_REASONS.has(invoice.billing_reason ?? "")) {
-    await grantPlanAllotment(deps.db, row, row.currentPeriodStart ?? new Date());
+  const synced = await syncSubscription(deps.db, await deps.stripe.subscriptions.retrieve(subscriptionId));
+  if (synced && PERIOD_REASONS.has(invoice.billing_reason ?? "")) {
+    const [row] = await deps.db
+      .update(subscriptions)
+      .set({ paidPeriodStart: synced.currentPeriodStart, updatedAt: new Date() })
+      .where(eq(subscriptions.id, synced.id))
+      .returning();
+    if (row) await grantPlanAllotment(deps.db, row, row.currentPeriodStart ?? new Date());
   }
   if (invoice.amount_paid > 0) await rewardReferral(deps.db, teamId);
 }
 
 /**
- * Pago fallido: refleja `past_due` (el acceso se recorta tras la gracia).
+ * Pago fallido: deja la factura abierta en el historial (se puede reintentar) y
+ * refleja `past_due` (el acceso se recorta tras la gracia).
  * @param deps Dependencias.
  * @param invoice Factura.
  */
 async function onInvoiceFailed(deps: BillingDeps, invoice: Stripe.Invoice): Promise<void> {
+  await onInvoiceChanged(deps.db, invoice);
   const subscriptionId = invoiceSubscriptionId(invoice);
   if (!subscriptionId) return;
   await syncSubscription(deps.db, await deps.stripe.subscriptions.retrieve(subscriptionId));

@@ -1,4 +1,4 @@
-import { SOCIAL_PLATFORMS } from "@chizpa/shared";
+import { socialPlatformSchema } from "@chizpa/shared";
 import { z } from "zod";
 import { MANAGER_ROLES, requireBrandAccess } from "@/lib/access";
 import { authed, parseBody } from "@/lib/api";
@@ -11,7 +11,7 @@ import {
 
 type Params = { brandId: string };
 
-const connectSchema = z.object({ platform: z.enum(SOCIAL_PLATFORMS) });
+const connectSchema = z.object({ platform: socialPlatformSchema });
 
 /** Inicia el OAuth de una red: devuelve la URL a la que ir. */
 export const POST = authed<Params>(async ({ req, params, session }) => {

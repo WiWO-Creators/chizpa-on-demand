@@ -1,8 +1,8 @@
 /** Cuentas sociales conectadas de una marca (espejo local de Zernio). */
 import { type Database, schema } from "@chizpa/db";
 import type { SocialAccount } from "@chizpa/integrations";
-import { AppError, SOCIAL_PLATFORMS, type SocialDestination, type SocialPlatform } from "@chizpa/shared";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { AppError, isSocialPlatform, NON_SOCIAL_PROVIDERS, type SocialDestination } from "@chizpa/shared";
+import { and, asc, eq, ne, notInArray, sql } from "drizzle-orm";
 import { type BrandNotice, notifyBrands } from "./notifications";
 import type { IntegrationAccountRow } from "./social-posts";
 
@@ -17,7 +17,7 @@ export async function listSocialAccounts(db: Database, brandId: string): Promise
   return db
     .select()
     .from(integrationAccounts)
-    .where(and(eq(integrationAccounts.brandId, brandId), inArray(integrationAccounts.provider, [...SOCIAL_PLATFORMS])))
+    .where(and(eq(integrationAccounts.brandId, brandId), notInArray(integrationAccounts.provider, [...NON_SOCIAL_PROVIDERS])))
     .orderBy(asc(integrationAccounts.createdAt));
 }
 
@@ -29,7 +29,7 @@ export async function listSocialAccounts(db: Database, brandId: string): Promise
  * @throws AppError VALIDATION si la red no es una de las soportadas.
  */
 export async function upsertSocialAccount(db: Database, brandId: string, account: SocialAccount): Promise<IntegrationAccountRow> {
-  if (!(SOCIAL_PLATFORMS as readonly string[]).includes(account.platform)) throw new AppError("VALIDATION", "Red no soportada.");
+  if (!isSocialPlatform(account.platform)) throw new AppError("VALIDATION", "Red no soportada.");
   const values = {
     displayName: account.displayName ?? account.username,
     avatarUrl: account.avatarUrl,
@@ -39,7 +39,7 @@ export async function upsertSocialAccount(db: Database, brandId: string, account
   };
   const [row] = await db
     .insert(integrationAccounts)
-    .values({ brandId, provider: account.platform as SocialPlatform, externalAccountId: account.id, ...values })
+    .values({ brandId, provider: account.platform, externalAccountId: account.id, ...values })
     // Al reconectar se conserva el destino elegido (página, organización o tablero).
     .onConflictDoUpdate({
       target: [integrationAccounts.brandId, integrationAccounts.provider, integrationAccounts.externalAccountId],

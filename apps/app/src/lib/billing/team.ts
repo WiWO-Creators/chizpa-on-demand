@@ -2,6 +2,7 @@ import "server-only";
 import { type TeamRole, requireTeamRole } from "../access";
 import type { Session } from "../auth";
 import { activeTeamId } from "../session";
+import { canBilling } from "./permissions";
 
 /**
  * Equipo sobre el que operan las páginas de cobro: el de `?team=` si el
@@ -14,5 +15,5 @@ import { activeTeamId } from "../session";
 export async function billingTeam(session: Session, teamParam: string | string[] | undefined) {
   const teamId = typeof teamParam === "string" && teamParam ? teamParam : await activeTeamId(session);
   const role: TeamRole = await requireTeamRole(session.user.id, teamId);
-  return { teamId, role, canManage: role === "owner" };
+  return { teamId, role, canManage: canBilling(role, "checkout") };
 }

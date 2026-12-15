@@ -3,9 +3,10 @@ import {
   AD_MAX_CREATIVES,
   commonPostTypes,
   type PublishMediaKind,
+  platformLabel,
+  platformLimits,
+  platformsToShow,
   postTypesFor,
-  SOCIAL_PLATFORM_LIMITS,
-  SOCIAL_PLATFORMS,
   type SocialPlatform,
   type SocialPostType,
 } from "@chizpa/shared";
@@ -282,14 +283,12 @@ function ChannelsStep({
           {t("channels.platforms")}
         </legend>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {SOCIAL_PLATFORMS.map((platform) => (
+          {platformsToShow(connected).map((platform) => (
             <PlatformOption
               key={platform}
               platform={platform}
               supported={postTypesFor(platform, kind).length > 0}
-              tooManyMedia={
-                mediaCount > SOCIAL_PLATFORM_LIMITS[platform].maxMedia
-              }
+              tooManyMedia={mediaCount > platformLimits(platform).maxMedia}
               connected={connected.includes(platform)}
               checked={platforms.includes(platform)}
               onToggle={() => toggle(platform)}
@@ -372,14 +371,13 @@ function PlatformOption({
   onToggle: () => void;
 }) {
   const t = useTranslations("library.publish.channels");
-  const tSocials = useTranslations("socials");
-  const name = tSocials(`platforms.${platform}`);
+  const name = platformLabel(platform);
   const hint = !supported
     ? t("noFormat", { name })
     : tooManyMedia
       ? t("tooManyMedia", {
           name,
-          max: SOCIAL_PLATFORM_LIMITS[platform].maxMedia,
+          max: platformLimits(platform).maxMedia,
         })
       : t(connected ? "connected" : "notConnected");
   return (

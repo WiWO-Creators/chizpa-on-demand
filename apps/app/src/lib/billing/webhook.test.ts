@@ -110,11 +110,26 @@ describe.skipIf(!url)("webhook de Stripe", () => {
 
     const [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
     expect(row).toMatchObject({ status: "active", planId, cadence: "month", stripeSubscriptionId: subscriptionId });
+    expect(row?.paidPeriodStart).toBeInstanceOf(Date);
+    expect(row?.paidPeriodStart?.getTime()).toBe(row?.currentPeriodStart?.getTime());
     // 110 del top-up + 100 del plan Starter + 75 del referido.
     expect((await balanceOf(db, teamId)).availableHundredths).toBe(28_500);
     expect((await balanceOf(db, referrerId)).availableHundredths).toBe(7_500);
     const saved = await db.select().from(schema.invoices).where(eq(schema.invoices.teamId, teamId));
     expect(saved).toHaveLength(1);
+  });
+
+  it("la liberación de un schedule viejo no limpia el downgrade agendado por el nuevo", async () => {
+    await db
+      .update(schema.subscriptions)
+      .set({ pendingPlanId: planId, pendingCadence: "month", pendingScheduleId: "sub_sched_new" })
+      .where(eq(schema.subscriptions.teamId, teamId));
+    await handleStripeEvent(deps, event("subscription_schedule.released", { id: "sub_sched_old", released_subscription: subscriptionId }));
+    let [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
+    expect(row).toMatchObject({ pendingPlanId: planId, pendingScheduleId: "sub_sched_new" });
+    await handleStripeEvent(deps, event("subscription_schedule.released", { id: "sub_sched_new", released_subscription: subscriptionId }));
+    [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
+    expect(row).toMatchObject({ pendingPlanId: null, pendingCadence: null, pendingScheduleId: null });
   });
 
   it("cancelación al fin de periodo y baja", async () => {

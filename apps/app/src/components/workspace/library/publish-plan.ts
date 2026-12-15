@@ -4,9 +4,9 @@ import {
   MAX_POST_ASSETS,
   mediaKindOf,
   type PublishMediaKind,
+  platformLimits,
+  platformsToShow,
   postTypesFor,
-  SOCIAL_PLATFORM_LIMITS,
-  SOCIAL_PLATFORMS,
   type SocialPlatform,
 } from "@chizpa/shared";
 
@@ -88,7 +88,7 @@ export const platformAccepts = (
   mediaCount: number,
 ) =>
   postTypesFor(platform, kind).length > 0 &&
-  mediaCount <= SOCIAL_PLATFORM_LIMITS[platform].maxMedia;
+  mediaCount <= platformLimits(platform).maxMedia;
 
 /**
  * Redes preseleccionadas: las conectadas que aceptan la media o, si no hay,
@@ -102,7 +102,7 @@ export function defaultPlatforms(
   connected: readonly SocialPlatform[],
   mediaCount = 1,
 ): SocialPlatform[] {
-  const usable = SOCIAL_PLATFORMS.filter(
+  const usable = platformsToShow(connected).filter(
     (platform) =>
       connected.includes(platform) &&
       platformAccepts(platform, kind, mediaCount),

@@ -89,6 +89,20 @@ export interface VideoCaptionsJob {
   language: string;
 }
 
+/** Recorte de un video de la marca entre dos segundos (ffmpeg local); tarifa fija por edición. */
+export interface VideoTrimJob {
+  kind: "trim";
+  assetId: string;
+  reservationId: string;
+  teamId: string;
+  brandId: string;
+  threadId: string | null;
+  itemId: string | null;
+  sourceAssetId: string;
+  startSeconds: number;
+  endSeconds: number;
+}
+
 /** Doblaje de un video de la marca a otro idioma; la reserva va por segundos del original. */
 export interface VideoTranslateJob {
   kind: "translate";
@@ -118,9 +132,9 @@ export interface VideoUgcJob {
   productAssetId: string | null;
 }
 
-export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob | VideoCaptionsJob;
+export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob | VideoCaptionsJob | VideoTrimJob;
 
-export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "purge-trash" | "purge-observability" };
+export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "daily-bonus" | "purge-trash" | "purge-observability" };
 
 /** ZIP de assets de la Library; el id del job es el del export. */
 export interface ExportJob {

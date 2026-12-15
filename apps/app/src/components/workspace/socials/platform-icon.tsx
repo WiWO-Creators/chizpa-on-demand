@@ -3,16 +3,19 @@ import {
   AtSign,
   Facebook,
   Instagram,
+  Cloud,
   Linkedin,
+  MapPin,
   Music2,
   Pin,
+  Share2,
   Twitter,
   Youtube,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-/** Ícono y color de marca de cada red. */
+/** Ícono y color de marca de las redes conocidas. */
 const PLATFORM_STYLE: Record<
   SocialPlatform,
   { icon: LucideIcon; className: string }
@@ -28,7 +31,12 @@ const PLATFORM_STYLE: Record<
   youtube: { icon: Youtube, className: "bg-[#ff0000] text-white" },
   threads: { icon: AtSign, className: "bg-ink text-white" },
   pinterest: { icon: Pin, className: "bg-[#e60023] text-white" },
+  bluesky: { icon: Cloud, className: "bg-[#0085ff] text-white" },
+  googlebusiness: { icon: MapPin, className: "bg-[#4285f4] text-white" },
 };
+
+/** Ícono genérico de las redes sin entrada propia. */
+const FALLBACK_STYLE = { icon: Share2, className: "bg-ink text-white" };
 
 /**
  * Insignia redonda de una red social.
@@ -43,7 +51,8 @@ export function PlatformIcon({
   size?: number;
   className?: string;
 }) {
-  const { icon: Icon, className: tone } = PLATFORM_STYLE[platform];
+  const { icon: Icon, className: tone } =
+    PLATFORM_STYLE[platform] ?? FALLBACK_STYLE;
   return (
     <span
       aria-hidden

@@ -12,7 +12,7 @@ test("encuesta de primeros pasos: aparece tras conversar, guarda nota y comentar
 
   await page.getByPlaceholder("Escríbele a Chizpita…").fill("Hola, ¿qué puedes hacer?");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Hola, ¿qué puedes hacer?")).toBeVisible();
+  await expect(page.getByText("Hola, ¿qué puedes hacer?", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Escríbele a Chizpita…")).toBeEnabled({ timeout: 30_000 });
 
   await page.getByRole("button", { name: "Chats" }).click();
