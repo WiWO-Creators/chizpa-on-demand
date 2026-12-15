@@ -55,6 +55,7 @@ interface Harness {
   stripe: {
     retrieve: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
+    resume: ReturnType<typeof vi.fn>;
     scheduleCreate: ReturnType<typeof vi.fn>;
     scheduleUpdate: ReturnType<typeof vi.fn>;
     scheduleRelease: ReturnType<typeof vi.fn>;
@@ -69,6 +70,8 @@ interface Harness {
     pendingScheduleIds: (string | undefined)[];
     grants: { plan: UpgradeCreditPlan; ref: string }[];
     synced: Stripe.Subscription[];
+    /** Veces que se pidió el lock del equipo. */
+    locks: number;
   };
 }
 
@@ -91,10 +94,12 @@ function harness(live: Stripe.Subscription = liveSubscription(), sync?: { curren
     pendingScheduleIds: [],
     grants: [],
     synced: [],
+    locks: 0,
   };
   const stripe: Harness["stripe"] = {
     retrieve: vi.fn(async () => live),
     update: vi.fn(async (_id: string, params: Record<string, unknown>) => ({ ...live, ...params }) as unknown as Stripe.Subscription),
+    resume: vi.fn(async () => ({ ...live, status: "active" }) as unknown as Stripe.Subscription),
     scheduleCreate: vi.fn(async () => ({ id: "sub_sched_1", phases: [{ start_date: unix(PERIOD_START), end_date: unix(PERIOD_END) }] })),
     scheduleUpdate: vi.fn(async () => ({})),
     scheduleRelease: vi.fn(async () => ({})),
@@ -110,6 +115,7 @@ function harness(live: Stripe.Subscription = liveSubscription(), sync?: { curren
       store.pendingScheduleIds.push(scheduleId);
     },
     withTeamLock: (_teamId, operation) => {
+      store.locks += 1;
       const run = lock.then(operation);
       lock = run.then(
         () => undefined,
@@ -126,7 +132,7 @@ function harness(live: Stripe.Subscription = liveSubscription(), sync?: { curren
   };
   const deps: ActionDeps = {
     stripe: {
-      subscriptions: { retrieve: stripe.retrieve, update: stripe.update },
+      subscriptions: { retrieve: stripe.retrieve, update: stripe.update, resume: stripe.resume },
       subscriptionSchedules: { create: stripe.scheduleCreate, update: stripe.scheduleUpdate, release: stripe.scheduleRelease },
       invoices: { createPreview: stripe.preview, pay: stripe.pay },
     } as unknown as ActionDeps["stripe"],
@@ -218,6 +224,23 @@ describe("changePlan", () => {
     await changePlan(h.deps, TEAM, { plan: "pro", cadence: "month" });
     expect(h.stripe.scheduleRelease).toHaveBeenCalledWith("sub_sched_old");
     expect(h.store.pending[0]).toBeNull();
+  });
+
+  it("libera el schedule antes de actualizar y, si la actualización falla, ya no queda cambio agendado", async () => {
+    h.stripe.retrieve.mockResolvedValueOnce(liveSubscription({ schedule: "sub_sched_old" }));
+    h.stripe.update.mockRejectedValueOnce(cardError());
+    expect(await codeOf(changePlan(h.deps, TEAM, { plan: "pro", cadence: "month" }))).toBe("CONFLICT");
+    expect(h.stripe.scheduleRelease).toHaveBeenCalledWith("sub_sched_old");
+    expect(h.stripe.scheduleRelease.mock.invocationCallOrder[0]).toBeLessThan(h.stripe.update.mock.invocationCallOrder[0]!);
+    expect(h.store.pending).toEqual([null]);
+    expect(h.store.grants).toHaveLength(0);
+  });
+
+  it("upgrade desde una prueba otorga la diferencia de créditos del plan nuevo", async () => {
+    h.store.current = { ...h.store.current!, status: "trialing" };
+    h.stripe.retrieve.mockResolvedValueOnce(liveSubscription({ status: "trialing" }));
+    await changePlan(h.deps, TEAM, { plan: "pro", cadence: "month" });
+    expect(h.store.grants.map((grant) => grant.plan)).toEqual([{ kind: "difference", credits: 300 }]);
   });
 
   it("rechaza el mismo plan, planes sin precio y estados no válidos", async () => {
@@ -374,6 +397,31 @@ describe("pause y resume", () => {
     expect(h.store.grants).toEqual([{ plan: { kind: "allotment" }, ref: `stripe:resume:sub_1:${unix(NOW)}` }]);
   });
 
+  it("estado paused de Stripe: reanuda con resume (no con update) y cobra el periodo vencido", async () => {
+    const h = harness(liveSubscription({ ...pausedLive(new Date("2027-01-01T00:00:00Z")), pause_collection: null, status: "paused" }), { currentPeriodStart: NOW });
+    await resume(h.deps, TEAM);
+    expect(h.stripe.update).not.toHaveBeenCalled();
+    expect(h.stripe.resume).toHaveBeenCalledWith("sub_1", {
+      billing_cycle_anchor: { type: "now" },
+      proration_behavior: "none",
+      payment_behavior: "resume_on_payment_success",
+    });
+    expect(h.store.grants).toEqual([{ plan: { kind: "allotment" }, ref: `stripe:resume:sub_1:${unix(NOW)}` }]);
+  });
+
+  it("estado paused con el periodo ya pagado: resume mantiene el ciclo y no otorga créditos", async () => {
+    const h = harness(liveSubscription({ ...pausedLive(PERIOD_START), pause_collection: null, status: "paused" }));
+    await resume(h.deps, TEAM);
+    expect(h.stripe.resume).toHaveBeenCalledWith("sub_1", expect.objectContaining({ billing_cycle_anchor: { type: "unchanged" } }));
+    expect(h.store.grants).toEqual([]);
+  });
+
+  it("pause_collection se sigue reanudando con update", async () => {
+    const h = harness(pausedLive(PERIOD_START));
+    await resume(h.deps, TEAM);
+    expect(h.stripe.resume).not.toHaveBeenCalled();
+  });
+
   it("si el banco rechaza el cobro al reanudar, la pausa sigue y no se otorga nada", async () => {
     const h = harness(pausedLive(new Date("2027-01-01T00:00:00Z")));
     h.stripe.update.mockRejectedValueOnce(cardError());
@@ -390,6 +438,23 @@ function pausedLive(periodStart: Date): Stripe.Subscription {
     items: { data: [{ id: "si_plan", quantity: 1, current_period_start: unix(periodStart), price: { id: "price_starter_m", currency: "usd", metadata: {} } }] },
   });
 }
+
+describe("lock por equipo", () => {
+  it("cancelPendingChange, cancelAtPeriodEnd, reactivate, pause y resume corren bajo el lock", async () => {
+    const cases: [string, Stripe.Subscription, (deps: ActionDeps) => Promise<unknown>][] = [
+      ["cancelPendingChange", liveSubscription({ schedule: "sub_sched_1" }), (deps) => cancelPendingChange(deps, TEAM)],
+      ["cancelAtPeriodEnd", liveSubscription(), (deps) => cancelAtPeriodEnd(deps, TEAM)],
+      ["reactivate", liveSubscription({ cancel_at_period_end: true }), (deps) => reactivate(deps, TEAM)],
+      ["pause", liveSubscription(), (deps) => pause(deps, TEAM)],
+      ["resume", pausedLive(PERIOD_START), (deps) => resume(deps, TEAM)],
+    ];
+    for (const [name, live, run] of cases) {
+      const h = harness(live);
+      await run(h.deps);
+      expect(h.store.locks, name).toBe(1);
+    }
+  });
+});
 
 describe("cambios de plan simultáneos", () => {
   it("el lock por equipo evita otorgar créditos dos veces por el mismo periodo", async () => {

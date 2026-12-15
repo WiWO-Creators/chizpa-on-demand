@@ -104,6 +104,7 @@ describe.skipIf(!url)("webhook de Stripe", () => {
       number: "TEST-0001",
       created: now,
       parent: { subscription_details: { subscription: subscriptionId } },
+      lines: { data: [{ period: { start: now, end: now + MONTH }, parent: { subscription_item_details: { proration: false } } }] },
     };
     await handleStripeEvent(deps, event("invoice.paid", invoice));
     await handleStripeEvent(deps, event("invoice.paid", invoice));
@@ -117,6 +118,27 @@ describe.skipIf(!url)("webhook de Stripe", () => {
     expect((await balanceOf(db, referrerId)).availableHundredths).toBe(7_500);
     const saved = await db.select().from(schema.invoices).where(eq(schema.invoices.teamId, teamId));
     expect(saved).toHaveLength(1);
+  });
+
+  it("una factura de un periodo anterior no marca como pagado el periodo vivo ni otorga créditos", async () => {
+    const before = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
+    const balance = (await balanceOf(db, teamId)).availableHundredths;
+    const stale = {
+      id: `in_stale_${teamId}`,
+      customer: customerId,
+      billing_reason: "subscription_cycle",
+      amount_paid: 3900,
+      currency: "usd",
+      status: "paid",
+      number: "TEST-0000",
+      created: now - MONTH,
+      parent: { subscription_details: { subscription: subscriptionId } },
+      lines: { data: [{ period: { start: now - MONTH, end: now }, parent: { subscription_item_details: { proration: false } } }] },
+    };
+    await handleStripeEvent(deps, event("invoice.paid", stale));
+    const [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
+    expect(row?.paidPeriodStart?.getTime()).toBe(before[0]?.paidPeriodStart?.getTime());
+    expect((await balanceOf(db, teamId)).availableHundredths).toBe(balance);
   });
 
   it("la liberación de un schedule viejo no limpia el downgrade agendado por el nuevo", async () => {

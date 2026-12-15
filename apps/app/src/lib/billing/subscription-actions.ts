@@ -73,7 +73,7 @@ export interface SubscriptionStore {
 }
 
 export interface StripeApi {
-  subscriptions: Pick<Stripe["subscriptions"], "retrieve" | "update">;
+  subscriptions: Pick<Stripe["subscriptions"], "retrieve" | "update" | "resume">;
   subscriptionSchedules: Pick<Stripe["subscriptionSchedules"], "create" | "update" | "release">;
   invoices: Pick<Stripe["invoices"], "createPreview" | "pay">;
 }
@@ -328,31 +328,36 @@ async function scheduleDowngrade(
  * @throws AppError CONFLICT si no hay un cambio agendado.
  */
 export async function cancelPendingChange(deps: ActionDeps, teamId: string): Promise<void> {
-  const { live } = await load(deps, teamId);
-  try {
-    if (!(await releaseSchedule(deps, live))) throw new AppError("CONFLICT", "No hay un cambio de plan agendado.");
-  } catch (error) {
-    return rethrowStripe(error);
-  }
-  await deps.store.setPending(teamId, null);
+  await deps.store.withTeamLock(teamId, async () => {
+    const { live } = await load(deps, teamId);
+    try {
+      if (!(await releaseSchedule(deps, live))) throw new AppError("CONFLICT", "No hay un cambio de plan agendado.");
+    } catch (error) {
+      return rethrowStripe(error);
+    }
+    await deps.store.setPending(teamId, null);
+  });
 }
 
 /**
  * Cancela la suscripción al terminar el periodo ya pagado (se conserva el acceso hasta entonces).
+ * Corre bajo el lock del equipo.
  * @returns Fecha en que termina.
  * @throws AppError NOT_FOUND, CONFLICT o PROVIDER_FAILED.
  */
 export async function cancelAtPeriodEnd(deps: ActionDeps, teamId: string): Promise<{ endsAt: Date | null }> {
-  const loaded = await load(deps, teamId);
-  requireManageable(loaded.live, false);
-  try {
-    if (await releaseSchedule(deps, loaded.live)) await deps.store.setPending(teamId, null);
-    const updated = await deps.stripe.subscriptions.update(loaded.stripeSubscriptionId, { cancel_at_period_end: true });
-    const row = await deps.store.sync(updated);
-    return { endsAt: row?.cancelAt ?? row?.currentPeriodEnd ?? null };
-  } catch (error) {
-    return rethrowStripe(error);
-  }
+  return deps.store.withTeamLock(teamId, async () => {
+    const loaded = await load(deps, teamId);
+    requireManageable(loaded.live, false);
+    try {
+      if (await releaseSchedule(deps, loaded.live)) await deps.store.setPending(teamId, null);
+      const updated = await deps.stripe.subscriptions.update(loaded.stripeSubscriptionId, { cancel_at_period_end: true });
+      const row = await deps.store.sync(updated);
+      return { endsAt: row?.cancelAt ?? row?.currentPeriodEnd ?? null };
+    } catch (error) {
+      return rethrowStripe(error);
+    }
+  });
 }
 
 /**
@@ -362,43 +367,71 @@ export async function cancelAtPeriodEnd(deps: ActionDeps, teamId: string): Promi
  * @throws AppError CONFLICT si la suscripción no estaba por cancelarse; PROVIDER_FAILED si Stripe sigue cancelándola.
  */
 export async function reactivate(deps: ActionDeps, teamId: string): Promise<void> {
-  const { live, stripeSubscriptionId } = await load(deps, teamId);
-  if (!isCancelScheduled(live)) throw new AppError("CONFLICT", "La suscripción no está programada para cancelarse.");
-  try {
-    const updated = await deps.stripe.subscriptions.update(stripeSubscriptionId, { cancel_at_period_end: false, cancel_at: "" });
-    if (isCancelScheduled(updated)) throw new AppError("PROVIDER_FAILED", "Stripe no quitó la cancelación. Inténtalo de nuevo en unos minutos.");
-    await deps.store.sync(updated);
-  } catch (error) {
-    rethrowStripe(error);
-  }
+  await deps.store.withTeamLock(teamId, async () => {
+    const { live, stripeSubscriptionId } = await load(deps, teamId);
+    if (!isCancelScheduled(live)) throw new AppError("CONFLICT", "La suscripción no está programada para cancelarse.");
+    try {
+      const updated = await deps.stripe.subscriptions.update(stripeSubscriptionId, { cancel_at_period_end: false, cancel_at: "" });
+      if (isCancelScheduled(updated)) throw new AppError("PROVIDER_FAILED", "Stripe no quitó la cancelación. Inténtalo de nuevo en unos minutos.");
+      await deps.store.sync(updated);
+    } catch (error) {
+      rethrowStripe(error);
+    }
+  });
 }
 
 /**
  * Pausa el cobro (las facturas durante la pausa se anulan) hasta un máximo de días configurable.
  * El equipo queda en solo lectura mientras dura y no recibe créditos del plan ni bonus; el
  * periodo que venza durante la pausa se cobra al reanudar (ver `resume`).
+ * Corre bajo el lock del equipo.
  * @returns Fecha en que se reanuda sola.
  * @throws AppError CONFLICT si no está activa o ya está pausada.
  */
 export async function pause(deps: ActionDeps, teamId: string): Promise<{ resumesAt: Date }> {
-  const loaded = await load(deps, teamId);
-  requireManageable(loaded.live, false);
-  const resumesAt = new Date((deps.now ?? (() => new Date()))().getTime() + deps.maxPauseDays * DAY_MS);
-  try {
-    const updated = await deps.stripe.subscriptions.update(loaded.stripeSubscriptionId, {
-      pause_collection: { behavior: "void", resumes_at: toUnix(resumesAt) },
-    });
-    await deps.store.sync(updated);
-    return { resumesAt };
-  } catch (error) {
-    return rethrowStripe(error);
-  }
+  return deps.store.withTeamLock(teamId, async () => {
+    const loaded = await load(deps, teamId);
+    requireManageable(loaded.live, false);
+    const resumesAt = new Date((deps.now ?? (() => new Date()))().getTime() + deps.maxPauseDays * DAY_MS);
+    try {
+      const updated = await deps.stripe.subscriptions.update(loaded.stripeSubscriptionId, {
+        pause_collection: { behavior: "void", resumes_at: toUnix(resumesAt) },
+      });
+      await deps.store.sync(updated);
+      return { resumesAt };
+    } catch (error) {
+      return rethrowStripe(error);
+    }
+  });
 }
 
 /** Inicio del periodo en curso según Stripe; si no viene, el de la fila local. */
 function livePeriodStart(live: Stripe.Subscription, current: CurrentSubscription): Date | null {
   const unix = planItemOf(live).current_period_start;
   return typeof unix === "number" ? new Date(unix * 1000) : current.currentPeriodStart;
+}
+
+/**
+ * Quita la pausa en Stripe. Una pausa con `pause_collection` se quita con `update`;
+ * una suscripción en estado `paused` (sin método de pago al terminar la prueba) solo se
+ * reanuda con `resume`. Con un periodo sin pagar, ambas reinician el ciclo y cobran ya;
+ * si el pago falla la pausa sigue.
+ */
+function resumeInStripe(deps: ActionDeps, live: Stripe.Subscription, subscriptionId: string, unpaidPeriod: boolean): Promise<Stripe.Subscription> {
+  if (live.pause_collection) {
+    const params: Stripe.SubscriptionUpdateParams = { pause_collection: "" };
+    if (unpaidPeriod) {
+      params.billing_cycle_anchor = { type: "now" };
+      params.proration_behavior = "none";
+      params.payment_behavior = "error_if_incomplete";
+    }
+    return deps.stripe.subscriptions.update(subscriptionId, params);
+  }
+  return deps.stripe.subscriptions.resume(subscriptionId, {
+    billing_cycle_anchor: { type: unpaidPeriod ? "now" : "unchanged" },
+    proration_behavior: "none",
+    payment_behavior: "resume_on_payment_success",
+  });
 }
 
 /**
@@ -413,14 +446,8 @@ export async function resume(deps: ActionDeps, teamId: string): Promise<void> {
     if (!live.pause_collection && live.status !== "paused") throw new AppError("CONFLICT", "La suscripción no está pausada.");
     const periodStart = livePeriodStart(live, current);
     const unpaidPeriod = live.status !== "trialing" && periodStart?.getTime() !== current.paidPeriodStart?.getTime();
-    const params: Stripe.SubscriptionUpdateParams = { pause_collection: "" };
-    if (unpaidPeriod) {
-      params.billing_cycle_anchor = { type: "now" };
-      params.proration_behavior = "none";
-      params.payment_behavior = "error_if_incomplete";
-    }
     try {
-      const updated = await deps.stripe.subscriptions.update(stripeSubscriptionId, params);
+      const updated = await resumeInStripe(deps, live, stripeSubscriptionId, unpaidPeriod);
       const row = await deps.store.sync(updated);
       if (!unpaidPeriod || !row?.currentPeriodStart) return;
       await deps.store.grantUpgrade(teamId, { kind: "allotment" }, `stripe:resume:${stripeSubscriptionId}:${toUnix(row.currentPeriodStart)}`);

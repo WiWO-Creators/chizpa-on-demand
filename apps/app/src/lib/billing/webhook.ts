@@ -189,6 +189,19 @@ function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
 }
 
 /**
+ * Inicio del periodo de suscripción que cobra una factura: el de su línea de plan
+ * (las líneas de prorrateo se ignoran). Para el pago de un periodo, este dato manda
+ * sobre el periodo vivo de la suscripción, que puede haber avanzado.
+ * @param invoice Factura de Stripe.
+ * @returns Inicio del periodo, o null si la factura no trae líneas con periodo.
+ */
+export function invoicePeriodStart(invoice: Stripe.Invoice): Date | null {
+  const lines = invoice.lines?.data ?? [];
+  const line = lines.find((candidate) => candidate.period?.start && !candidate.parent?.subscription_item_details?.proration);
+  return toDate(line?.period.start);
+}
+
+/**
  * Avance de estado de una factura. Stripe no garantiza el orden de entrega:
  * un `invoice.finalized` tardío no puede revertir una factura ya pagada.
  */
@@ -276,10 +289,13 @@ async function onInvoicePaid(deps: BillingDeps, invoice: Stripe.Invoice): Promis
   const subscriptionId = invoiceSubscriptionId(invoice);
   if (!subscriptionId) return;
   const synced = await syncSubscription(deps.db, await deps.stripe.subscriptions.retrieve(subscriptionId));
-  if (synced && PERIOD_REASONS.has(invoice.billing_reason ?? "")) {
+  const paidPeriodStart = invoicePeriodStart(invoice);
+  if (synced && paidPeriodStart && PERIOD_REASONS.has(invoice.billing_reason ?? "")) {
+    // Se marca el periodo que la factura cobró (no el vivo) y nunca hacia atrás: una factura vieja
+    // entregada tarde no pisa un periodo posterior, y el grant solo procede si el vivo es el pagado.
     const [row] = await deps.db
       .update(subscriptions)
-      .set({ paidPeriodStart: synced.currentPeriodStart, updatedAt: new Date() })
+      .set({ paidPeriodStart: sql`greatest(${subscriptions.paidPeriodStart}, ${paidPeriodStart.toISOString()}::timestamptz)`, updatedAt: new Date() })
       .where(eq(subscriptions.id, synced.id))
       .returning();
     if (row) await grantPlanAllotment(deps.db, row, row.currentPeriodStart ?? new Date());
