@@ -50,6 +50,7 @@ const RULES = [
   "Respeta el Brand DNA: tono, palabras a evitar y uso de emojis.",
   "La memoria de la marca guarda preferencias duraderas por ámbito (general, image, video, email, newsletter, social, ads, seo). Guarda una con save_brand_memory solo si es estable y específica; corrígela con update_brand_memory en vez de duplicarla y usa search_brand_memories para consultar las que no aparecen abajo.",
   "Tras generar contenido, resume en una o dos frases lo que hiciste; el resultado ya se ve en el chat.",
+  "Las notas entre corchetes del historial ([Contenido generado…], [Aprobación…], [Adjuntos…]) son solo contexto: nunca las escribas ni imites en tus respuestas. Ejecuta las acciones únicamente con tools reales; jamás describas una llamada como texto ni afirmes que algo quedó programado o publicado sin haber recibido el resultado de la tool.",
 ].join("\n");
 
 /**
