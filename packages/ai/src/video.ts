@@ -180,21 +180,21 @@ export async function runFalVideo(config: VideoConfig, model: string, body: Reco
 }
 
 const GOOGLE_API_URL = "https://generativelanguage.googleapis.com/v1beta";
-/** Duración Veo (4, 6 u 8 s) más cercana a las que ofrece Chizpa. */
-const VEO_DURATIONS: Record<VideoDuration, number> = { 5: 6, 10: 8 };
 
 /**
- * Cuerpo de la petición a Veo (Gemini API). Veo solo admite 16:9 y 9:16: el 1:1 se genera en 16:9.
+ * Cuerpo de la petición a Gemini Omni (API Interactions, síncrona y con el video inline).
+ * Omni anima la imagen inicial; el frame final no se usa.
+ * @param model Id del modelo (p. ej. `gemini-omni-1.2-flash`).
  * @param input Datos del video.
  */
-export function veoVideoBody(input: VideoInput): Record<string, unknown> {
-  const instance: Record<string, unknown> = { prompt: input.prompt };
-  if (input.image) instance.image = { inlineData: { mimeType: "image/png", data: Buffer.from(input.image).toString("base64") } };
-  if (input.image && input.lastImage) instance.lastFrame = { inlineData: { mimeType: "image/png", data: Buffer.from(input.lastImage).toString("base64") } };
-  const lastFrame = Boolean(input.image && input.lastImage);
+export function omniVideoBody(model: string, input: VideoInput): Record<string, unknown> {
+  const parts: Record<string, unknown>[] = [];
+  if (input.image) parts.push({ type: "image", data: Buffer.from(input.image).toString("base64"), mime_type: "image/png" });
+  parts.push({ type: "text", text: input.prompt });
   return {
-    instances: [instance],
-    parameters: { aspectRatio: input.aspectRatio === "9:16" ? "9:16" : "16:9", durationSeconds: lastFrame ? 8 : VEO_DURATIONS[input.durationSeconds] },
+    model,
+    input: parts,
+    response_format: { type: "video", duration: `${input.durationSeconds}s`, aspect_ratio: input.aspectRatio, resolution: "720p", delivery: "inline" },
   };
 }
 
@@ -211,47 +211,37 @@ async function googleJson<T>(key: string, url: string, init: RequestInit): Promi
   return (await response.json()) as T;
 }
 
-interface VeoOperation {
-  name: string;
-  done?: boolean;
-  error?: { message?: string };
-  response?: { generateVideoResponse?: { generatedSamples?: { video?: { uri?: string } }[]; raiMediaFilteredReasons?: string[] } };
+interface OmniInteraction {
+  status?: string;
+  steps?: { type?: string; content?: { type?: string; data?: string; uri?: string }[] }[];
 }
 
 /**
- * Genera un video con Veo (operación asíncrona de la Gemini API) y devuelve el MP4.
+ * Genera un video con Gemini Omni y devuelve el MP4.
  * @param config Configuración de video.
  * @param input Datos del video.
  * @param signal Cancelación.
- * @throws Error si falta la clave, el proveedor falla, filtra el contenido o se supera `timeoutMs`.
+ * @throws Error si falta la clave, el proveedor falla, no devuelve video o se supera `timeoutMs`.
  */
-export async function runVeoVideo(config: VideoConfig, input: VideoInput, signal?: AbortSignal): Promise<Uint8Array> {
+export async function runOmniVideo(config: VideoConfig, input: VideoInput, signal?: AbortSignal): Promise<Uint8Array> {
   const key = config.googleKey;
   if (!key) throw new Error("Falta la clave de Google (GOOGLE_GENERATIVE_AI_API_KEY o GEMINI_API_KEY)");
-  const started = await googleJson<VeoOperation>(key, `${GOOGLE_API_URL}/models/${config.googleModel}:predictLongRunning`, {
+  const deadline = AbortSignal.timeout(config.timeoutMs);
+  const interaction = await googleJson<OmniInteraction>(key, `${GOOGLE_API_URL}/interactions`, {
     method: "POST",
-    body: JSON.stringify(veoVideoBody(input)),
-    signal,
+    body: JSON.stringify(omniVideoBody(config.googleModel, input)),
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
   });
-  const deadline = Date.now() + config.timeoutMs;
-  let operation = started;
-  while (!operation.done) {
-    if (Date.now() >= deadline) throw new Error("El proveedor de video superó el tiempo máximo");
-    signal?.throwIfAborted();
-    await new Promise((resolve) => setTimeout(resolve, config.pollMs));
-    operation = await googleJson<VeoOperation>(key, `${GOOGLE_API_URL}/${started.name}`, { method: "GET", signal });
-  }
-  if (operation.error) throw new Error(`Veo falló: ${operation.error.message ?? "error desconocido"}`);
-  const generated = operation.response?.generateVideoResponse;
-  const uri = generated?.generatedSamples?.[0]?.video?.uri;
-  if (!uri) throw new Error(`Veo no devolvió un video${generated?.raiMediaFilteredReasons?.length ? `: ${generated.raiMediaFilteredReasons[0]}` : ""}`);
-  return downloadGoogleVideo(key, uri, signal);
+  const video = interaction.steps?.flatMap((step) => step.content ?? []).find((part) => part.type === "video");
+  if (video?.data) return new Uint8Array(Buffer.from(video.data, "base64"));
+  if (!video?.uri) throw new Error(`Omni no devolvió video (status=${interaction.status ?? "n/a"})`);
+  return downloadGoogleVideo(key, video.uri, signal);
 }
 
 /**
- * Descarga el MP4 de Veo con la clave y tope de tamaño.
+ * Descarga el MP4 de Google con la clave y tope de tamaño.
  * @param key Clave de Google.
- * @param uri URI HTTPS devuelta por la operación.
+ * @param uri URI HTTPS devuelta por la interacción.
  * @param signal Cancelación.
  * @throws Error si la URI no es HTTPS de Google, falla o excede el tope.
  */
@@ -285,9 +275,9 @@ export async function describeVideo(config: VideoConfig, bytes: Uint8Array, sign
  */
 export async function generateVideo(config: AiConfig, input: VideoInput, signal?: AbortSignal): Promise<GeneratedVideo> {
   if (config.fake) return fakeVideo(config.video, input, signal);
-  const useVeo = !config.video.falKey && Boolean(config.video.googleKey);
-  const bytes = useVeo
-    ? await runVeoVideo(config.video, input, signal)
+  const useOmni = !config.video.falKey && Boolean(config.video.googleKey);
+  const bytes = useOmni
+    ? await runOmniVideo(config.video, input, signal)
     : await runFalVideo(config.video, videoModel(config.video, input), falVideoBody(input), signal);
   return describeVideo(config.video, bytes, signal);
 }
