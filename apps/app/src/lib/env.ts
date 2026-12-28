@@ -45,6 +45,10 @@ const schema = z.object({
   ZERNIO_WEBHOOK_SECRET: optional,
   /** Antigüedad máxima (s) del `timestamp` de un webhook de Zernio; cubre sus reintentos. */
   ZERNIO_WEBHOOK_TOLERANCE_SECONDS: z.string().regex(/^[1-9]\d*$/, "Debe ser un entero positivo").default("86400"),
+  /** Secreto(s) `whsec_...` del webhook de WiwoLab, separados por comas (rotación). La clave de API de Lab vive solo en el worker. */
+  LAB_WEBHOOK_SECRET: optional,
+  /** Ventana (s) entre la marca firmada de un webhook de Lab y la hora actual; Lab recomienda 5 min. */
+  LAB_WEBHOOK_TOLERANCE_SECONDS: z.string().regex(/^[1-9]\d*$/, "Debe ser un entero positivo").default("300"),
   /** `fake` en desarrollo: el OAuth de WordPress.com y Shopify no sale de la app. */
   SITE_OAUTH_PROVIDER: z.enum(["fake", "real"]).default("fake"),
   WPCOM_CLIENT_ID: optional,

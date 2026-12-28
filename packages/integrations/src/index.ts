@@ -7,6 +7,7 @@ export * from "./ad-library";
 export * from "./ads";
 export * from "./blog";
 export * from "./crypto";
+export * from "./lab-webhook";
 export * from "./safe-url";
 export * from "./site-oauth";
 export * from "./social";
