@@ -10,6 +10,7 @@ import { purgeOldObservability, retentionDaysFromEnv } from "@chizpa/observabili
 import { TRASH_RETENTION_DAYS } from "@chizpa/shared";
 import { and, inArray, isNotNull, lt } from "drizzle-orm";
 import type { WorkerDeps } from "../deps";
+import { runLabBalanceCheck, runLabReconcile } from "./lab-reconcile";
 
 /** Cada cuánto corre cada tarea (patrón cron con segundos). */
 export const MAINTENANCE_SCHEDULE: Record<MaintenanceJob["task"], string> = {
@@ -19,6 +20,9 @@ export const MAINTENANCE_SCHEDULE: Record<MaintenanceJob["task"], string> = {
   "daily-bonus": "0 5 0 * * *",
   "purge-trash": "0 30 3 * * *",
   "purge-observability": "0 40 3 * * *",
+  // Solo hacen algo con Lab activo (IMAGE_MODEL=lab:*); apagados no consultan nada.
+  "lab-reconcile": "0 15 4 * * *",
+  "lab-balance-check": "0 10 * * * *",
 };
 
 const PURGE_BATCH = 500;
@@ -71,5 +75,9 @@ export async function processMaintenance(deps: WorkerDeps, job: MaintenanceJob):
       const { errors, events } = await purgeOldObservability(deps.db, retentionDaysFromEnv(), now);
       return errors + events;
     }
+    case "lab-reconcile":
+      return runLabReconcile(deps, process.env, now);
+    case "lab-balance-check":
+      return runLabBalanceCheck(deps);
   }
 }

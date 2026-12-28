@@ -134,7 +134,7 @@ export interface VideoUgcJob {
 
 export type VideoJob = VideoGenerateJob | VideoTranslateJob | VideoUgcJob | VideoCaptionsJob | VideoTrimJob;
 
-export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "daily-bonus" | "purge-trash" | "purge-observability" };
+export type MaintenanceJob = { task: "release-stale" | "expire-grants" | "plan-credits" | "daily-bonus" | "purge-trash" | "purge-observability" | "lab-reconcile" | "lab-balance-check" };
 
 /** ZIP de assets de la Library; el id del job es el del export. */
 export interface ExportJob {
