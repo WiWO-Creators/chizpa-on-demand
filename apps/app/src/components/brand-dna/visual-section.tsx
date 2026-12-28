@@ -11,8 +11,8 @@ import { LogoField } from "./logo-field";
 import { SectionAction, type SectionActionProps } from "./section-action";
 import { type BrandDnaView, useBrandDnaMutations } from "./use-brand-dna";
 
-/** Color con el que arranca un swatch nuevo. */
-const NEW_COLOR = "#4F00BE";
+/** Color con el que arranca un swatch nuevo: `purple` de packages/ui/tokens.css (el selector nativo exige hex). */
+const NEW_COLOR = "#5a16c8";
 
 /**
  * Paleta editable: cada swatch abre el selector nativo y se puede quitar.

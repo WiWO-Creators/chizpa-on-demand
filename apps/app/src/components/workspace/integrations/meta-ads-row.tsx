@@ -47,7 +47,7 @@ export function MetaAdsRow({ brandId }: { brandId: string }) {
         {connect.isPending ? (
           <Loader2 size={16} aria-hidden className="animate-spin" />
         ) : expired ? (
-          <RefreshCw size={16} aria-hidden className="text-amber-600" />
+          <RefreshCw size={16} aria-hidden className="text-warning" />
         ) : (
           <Plus size={16} aria-hidden />
         )}

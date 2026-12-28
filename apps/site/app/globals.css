@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root { --purple:#4f00be; --purple-deep:#290063; --orange:#ff8400; --cream:#fff7ed; --lavender:#eee5ff; --ink:#17111e; --white:#fffdfa; --green:#c9ff58; }
+/* Paleta Chizpa: mismos valores que packages/ui/tokens.css (docs/plataforma/19-brandbook-chizpa.md). */
+:root { --purple:#5a16c8; --purple-deep:#241037; --orange:#ff7a00; --cream:#f7f4ee; --lavender:#f0e9fb; --ink:#19131f; --white:#fffdfa; --green:#bfff63; --line:#e5dfe9; --muted:#6b6375; }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--cream); color:var(--ink); font-family:"Plus Jakarta Sans",system-ui,sans-serif; }
@@ -117,7 +118,7 @@ footer>p { margin:0; color:rgba(255,255,255,.65); } footer>div { display:flex; g
 .wizard-card { min-height:660px; padding:clamp(30px,5vw,62px); background:white; border:2px solid rgba(79,0,190,.16); border-radius:34px; box-shadow:11px 13px 0 rgba(79,0,190,.12); }
 .wizard-step__count { margin:0 0 12px; color:var(--purple); font-size:11px; font-weight:850; letter-spacing:.13em; text-transform:uppercase; }.wizard-step h1 { max-width:790px; margin:0; font:700 clamp(40px,4.4vw,64px)/.98 "Fredoka"; letter-spacing:-.035em; }.wizard-step__lead { max-width:680px; margin:20px 0 30px; color:#706677; font-size:16px; line-height:1.65; }
 .textarea-field,.text-field,.select-field,.field-group { display:flex; flex-direction:column; gap:9px; }.textarea-field>span,.text-field>span,.select-field>span,.field-group>span { color:var(--purple-deep); font-size:12px; font-weight:800; }.textarea-field textarea,.text-field input,.select-field select { width:100%; border:2px solid #ded3e8; color:var(--ink); background:#fffdfa; outline:0; transition:border .2s,box-shadow .2s; }.textarea-field textarea { padding:20px; resize:vertical; border-radius:20px; font-size:17px; line-height:1.55; }.textarea-field--small textarea { font-size:14px; }.text-field input,.select-field select { height:58px; padding:0 16px; border-radius:16px; }.textarea-field textarea:focus,.text-field input:focus,.select-field select:focus { border-color:var(--purple); box-shadow:0 0 0 4px var(--lavender); }.textarea-field small { color:#8d8393; }
-.prompt-examples { margin-top:20px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }.prompt-examples>span { color:#8a7f91; font-size:12px; }.prompt-examples button { padding:9px 12px; border:1px solid #dfd3e9; border-radius:999px; color:var(--purple); background:white; font-size:11px; font-weight:700; cursor:pointer; }
+.prompt-examples { margin-top:20px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }.prompt-examples>span { color:var(--muted); font-size:12px; }.prompt-examples button { padding:9px 12px; border:1px solid #dfd3e9; border-radius:999px; color:var(--purple); background:white; font-size:11px; font-weight:700; cursor:pointer; }
 .choice-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:30px 0; }.choice-grid button { min-height:62px; padding:13px 16px; display:flex; justify-content:space-between; align-items:center; border:2px solid #e1d7e8; border-radius:17px; color:var(--purple-deep); background:#fffdfa; font-weight:750; cursor:pointer; }.choice-grid button:hover { border-color:var(--purple); }.choice-grid button.is-selected { color:white; background:var(--purple); border-color:var(--purple); box-shadow:0 5px 0 var(--purple-deep); }.choice-grid--tones { grid-template-columns:repeat(3,1fr); }.choice-grid--compact { grid-template-columns:repeat(3,1fr); margin:0; }.choice-grid--compact button { min-height:52px; font-size:12px; }
 .upload-note,.delivery-line,.privacy-note { display:flex; align-items:flex-start; gap:12px; }.upload-note { margin-top:18px; padding:16px; color:var(--purple); background:var(--lavender); border-radius:16px; }.upload-note div { display:flex; flex-direction:column; gap:3px; }.upload-note span { color:#6b5c78; font-size:12px; line-height:1.45; }.two-fields { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:25px; }.privacy-note { margin:22px 0 0; color:#766d7b; font-size:11px; }
 .wizard-nav { margin-top:40px; padding-top:24px; display:flex; justify-content:space-between; border-top:1px solid #ede5f2; }.wizard-nav button { height:52px; padding:0 20px; display:inline-flex; align-items:center; gap:8px; border:0; border-radius:999px; font-weight:800; cursor:pointer; }.wizard-nav__back { color:var(--purple); background:transparent; }.wizard-nav__back:disabled { opacity:0; pointer-events:none; }.wizard-nav__next { margin-left:auto; color:white; background:var(--purple); box-shadow:0 7px 0 var(--purple-deep); }.wizard-nav__next:disabled { opacity:.35; box-shadow:none; cursor:not-allowed; }
@@ -138,7 +139,6 @@ footer>p { margin:0; color:rgba(255,255,255,.65); } footer>div { display:flex; g
 }
 
 /* Chizpa 2.0 — product-first, adult and fast */
-:root { --purple:#5a16c8; --purple-deep:#241037; --orange:#ff7a00; --cream:#f7f4ee; --lavender:#f0e9fb; --ink:#19131f; --green:#bfff63; --line:#e5dfE9; }
 body { background:var(--cream); color:var(--ink); }
 .site-header { height:72px; padding:0 clamp(20px,5vw,78px); color:var(--ink); background:rgba(247,244,238,.9); border-bottom:1px solid rgba(36,16,55,.1); backdrop-filter:blur(18px); }
 .site-header .wordmark { color:var(--purple); }
@@ -234,7 +234,7 @@ body { background:var(--cream); color:var(--ink); }
 .project-dashboard { padding:26px; color:var(--ink); background:white; border:1px solid rgba(36,16,55,.1); border-radius:21px; box-shadow:0 30px 80px rgba(36,16,55,.11); }
 .project-dashboard__top { padding-bottom:20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee8f1; }
 .project-dashboard__top>div { display:flex; flex-direction:column; gap:4px; }
-.project-dashboard__top span { color:#8a7f91; font-size:9px; text-transform:uppercase; letter-spacing:.07em; }
+.project-dashboard__top span { color:var(--muted); font-size:9px; text-transform:uppercase; letter-spacing:.07em; }
 .project-dashboard__top strong { color:var(--purple-deep); font-size:18px; }
 .project-dashboard__status { padding:7px 9px; display:flex; align-items:center; gap:6px; color:#2b6b27!important; background:#ebf8e9; border-radius:999px; font-weight:800; }
 .project-dashboard__status i { width:7px; height:7px; background:#55b64d; border-radius:50%; }
@@ -3729,7 +3729,7 @@ footer small { font-size:11px; line-height:1.5; }
 }
 .smartactic__service strong em {
   margin-left: 3px;
-  color: #8a7f91;
+  color: var(--muted);
   font-size: 12px;
   font-style: normal;
   font-weight: 700;

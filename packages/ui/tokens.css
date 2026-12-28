@@ -1,42 +1,99 @@
 /*
- * Tokens de la plataforma Chizpa. Marca de Chizpa.com sobre la nomenclatura
- * shadcn que usa Holo (--background, --primary, --ring…). Importar después de
- * "tailwindcss" para que @theme genere las utilidades.
+ * Tokens de la plataforma Chizpa. Derivados de chizpa.com (ver
+ * docs/plataforma/19-brandbook-chizpa.md) sobre la nomenclatura shadcn que usa
+ * Holo (--background, --primary, --ring…). Importar después de "tailwindcss"
+ * para que @theme genere las utilidades. Los colores de la app se usan SOLO a
+ * través de estos tokens: no se escriben hex nuevos en componentes.
  */
 @theme {
-  --color-purple: #4f00be;
-  --color-purple-deep: #290063;
-  --color-orange: #ff8400;
-  --color-cream: #fff7ed;
-  --color-lavender: #eee5ff;
-  --color-ink: #17111e;
+  /* Paleta de marca (valores literales de chizpa.com). */
+  --color-purple: #5a16c8;
+  --color-purple-deep: #241037;
+  --color-purple-night: #241037;
+  --color-violet: #8654ff;
+  --color-orange: #ff7a00;
+  --color-orange-ink: #a34a00;
+  --color-cream: #f7f4ee;
+  --color-sand: #f7f4ee;
+  --color-lavender: #f0e9fb;
+  --color-lavender-soft: #f0e9fb;
+  --color-ink: #19131f;
   --color-paper: #fffdfa;
-  --color-lime: #c9ff58;
+  --color-lime: #bfff63;
+  --color-lime-soft: #efffd5;
+  --color-coral: #ff4f4f;
   --color-blush: #ffe3ec;
-  --color-rose: #e0457b;
+  --color-rose: #b8264f;
+  --color-line: #e5dfe9;
 
-  --color-background: #f7f6fa;
+  /* Roles de superficie y texto. */
+  --color-background: var(--color-sand);
   --color-foreground: var(--color-ink);
-  --color-card: #ffffff;
-  --color-muted: #f0edf5;
+  --color-card: var(--color-paper);
+  --color-muted: var(--color-lavender-soft);
   --color-muted-foreground: #6b6375;
-  --color-border: #e6e2ec;
+  --color-border: var(--color-line);
+  /* Borde de campos de formulario: 3:1 contra la superficie (WCAG 1.4.11). */
+  --color-input: #8a8098;
+
+  /* Acciones. */
   --color-primary: var(--color-purple);
   --color-primary-foreground: #ffffff;
   --color-accent: var(--color-orange);
-  --color-destructive: #e5484d;
-  --color-success: #1f8a4c;
-  --color-ring: var(--color-lime);
+  --color-accent-foreground: var(--color-purple-deep);
+  /* Foco: violeta sobre claro (3:1); el lima se reserva para superficies oscuras. */
+  --color-ring: var(--color-violet);
 
-  --font-display: "Fredoka", system-ui, sans-serif;
+  /* Estados: texto/relleno con contraste AA sobre su tono suave y sobre la superficie. */
+  --color-destructive: #c42b3a;
+  --color-destructive-soft: #fdeaec;
+  --color-success: #176b3a;
+  --color-success-soft: #e8f6ed;
+  --color-warning: #8a4b00;
+  --color-warning-soft: #fff0dc;
+  --color-info: var(--color-purple);
+  --color-info-soft: var(--color-lavender);
+
+  /* Series de gráficos, en orden de uso. */
+  --color-chart-1: var(--color-purple);
+  --color-chart-2: var(--color-orange);
+  --color-chart-3: var(--color-violet);
+  --color-chart-4: var(--color-lime);
+  --color-chart-5: var(--color-coral);
+
+  /* chizpa.com: títulos en Plus Jakarta Sans 800 con tracking cerrado; Fredoka solo en el logotipo. */
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-wordmark: "Fredoka", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 
+  --radius-control: 0.6875rem;
+  --radius-field: 1rem;
   --radius-card: 1.25rem;
   --radius-pill: 999px;
 
+  /* Sombras: la firma es la base sólida morada; las flotantes se tiñen de purple-night. */
   --shadow-solid: 0 6px 0 var(--color-purple-deep);
+  --shadow-lift: 0 4px 0 var(--color-purple-deep);
+  --shadow-soft: 0 12px 32px color-mix(in srgb, var(--color-purple-night) 9%, transparent);
+  --shadow-pop: 0 24px 60px color-mix(in srgb, var(--color-purple-night) 12%, transparent);
+
+  --ease-chizpa: cubic-bezier(0.22, 0.8, 0.22, 1);
+  --ease-pop: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 :root {
-  --credits-gradient: linear-gradient(90deg, #ff8400 0%, #ff4f7b 45%, #a23ee0 75%, #4f00be 100%);
+  --motion-fast: 0.14s;
+  --motion-ui: 0.22s;
+  --motion-surface: 0.32s;
+  --motion-enter: 0.48s;
+
+  /* Degradado plano (apto para texto recortado sobre claro y texto blanco encima). */
+  --brand-gradient: linear-gradient(90deg, var(--color-purple-deep) 0%, var(--color-purple) 100%);
+  /* Superficie destacada: degradado de marca con el destello naranja de chizpa.com. */
+  --credits-gradient:
+    radial-gradient(circle at 94% 6%, color-mix(in srgb, var(--color-orange) 40%, transparent), transparent 38%),
+    var(--brand-gradient);
+  /* Barras de progreso (no llevan texto encima). */
+  --progress-gradient: linear-gradient(90deg, var(--color-purple), var(--color-violet) 55%, var(--color-orange));
 }

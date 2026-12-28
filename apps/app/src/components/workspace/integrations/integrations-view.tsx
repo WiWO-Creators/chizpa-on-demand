@@ -89,7 +89,7 @@ function SocialRow({
           disabled={connecting}
           onClick={onConnect}
         >
-          <RefreshCw size={16} aria-hidden className="text-amber-600" />
+          <RefreshCw size={16} aria-hidden className="text-warning" />
         </Button>
       </IntegrationRow>
     );

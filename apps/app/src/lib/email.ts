@@ -40,6 +40,17 @@ export function escapeHtml(value: string): string {
 }
 
 /**
+ * Colores del correo. Los clientes de correo no soportan variables CSS, así que
+ * se repiten aquí los valores de packages/ui/tokens.css (cream, ink, paper, purple).
+ */
+const EMAIL_COLORS = {
+  cream: "#f7f4ee",
+  ink: "#19131f",
+  paper: "#fffdfa",
+  purple: "#5a16c8",
+} as const;
+
+/**
  * Plantilla HTML mínima de marca con un botón de acción.
  * @param title Título del correo.
  * @param body Párrafo explicativo.
@@ -48,11 +59,11 @@ export function escapeHtml(value: string): string {
  * @returns HTML del correo.
  */
 export function actionEmailHtml(title: string, body: string, cta: string, url: string): string {
-  return `<!doctype html><html><body style="margin:0;background:#fff7ed;font-family:Arial,sans-serif;color:#17111e">
+  return `<!doctype html><html><body style="margin:0;background:${EMAIL_COLORS.cream};font-family:Arial,sans-serif;color:${EMAIL_COLORS.ink}">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
-<table width="480" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:24px;padding:32px">
-<tr><td style="font-size:24px;font-weight:bold;color:#4f00be">${escapeHtml(title)}</td></tr>
+<table width="480" cellpadding="0" cellspacing="0" style="background:${EMAIL_COLORS.paper};border-radius:24px;padding:32px">
+<tr><td style="font-size:24px;font-weight:bold;color:${EMAIL_COLORS.purple}">${escapeHtml(title)}</td></tr>
 <tr><td style="padding:16px 0 24px;font-size:16px;line-height:1.5">${escapeHtml(body)}</td></tr>
-<tr><td><a href="${escapeHtml(url)}" style="display:inline-block;background:#4f00be;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold">${escapeHtml(cta)}</a></td></tr>
+<tr><td><a href="${escapeHtml(url)}" style="display:inline-block;background:${EMAIL_COLORS.purple};color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold">${escapeHtml(cta)}</a></td></tr>
 </table></td></tr></table></body></html>`;
 }

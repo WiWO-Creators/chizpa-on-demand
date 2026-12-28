@@ -1,15 +1,23 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
-import "@fontsource/fredoka/600.css";
 import "@fontsource/fredoka/700.css";
 import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { Providers } from "@/components/providers";
 import { impersonatedEmail } from "@/lib/session";
 import "./globals.css";
+
+/** Cubre las áreas seguras de iOS y hace que el teclado virtual redimensione el layout. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 /** Metadatos traducidos según el idioma de la petición. */
 export async function generateMetadata(): Promise<Metadata> {

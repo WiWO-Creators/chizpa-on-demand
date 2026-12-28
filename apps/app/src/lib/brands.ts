@@ -9,8 +9,12 @@ import { assertQuota, teamQuotas } from "./quotas";
 
 const { brandDna, brands } = schema;
 
-/** Paleta para el color del ícono de marcas nuevas (rota por cantidad). */
-const ICON_COLORS = ["#4f00be", "#ff8400", "#e5484d", "#0f9d58", "#1a73e8", "#a23ee0"];
+/**
+ * Color del ícono de marcas nuevas (rota por cantidad). Se guarda como hex en BD,
+ * por eso no puede ser un token CSS: valores de packages/ui/tokens.css
+ * (purple, violet, rose, success, purple-deep, orange-ink), todos con texto blanco ≥ 4,5:1.
+ */
+const ICON_COLORS = ["#5a16c8", "#8654ff", "#b8264f", "#176b3a", "#241037", "#a34a00"];
 
 /**
  * Marcas activas de un equipo, por fecha de creación.
