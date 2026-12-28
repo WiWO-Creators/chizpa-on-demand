@@ -15,6 +15,8 @@ const schema = z.object({
   /** Exige email verificado para entrar con contraseña. Solo las pruebas e2e lo apagan. */
   REQUIRE_EMAIL_VERIFICATION: z.enum(["true", "false"]).default("true"),
   RESEND_API_KEY: optional,
+  /** Envío por SMTP propio (p. ej. `smtp://127.0.0.1:25` o `smtps://usuario:clave@host:465`); tiene prioridad sobre Resend. */
+  SMTP_URL: optional,
   EMAIL_FROM: z.string().default("Chizpa <hola@chizpa.com>"),
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,

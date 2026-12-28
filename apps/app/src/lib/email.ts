@@ -1,4 +1,5 @@
 import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
 import { Resend } from "resend";
 import { env } from "./env";
 
@@ -10,18 +11,25 @@ export interface EmailMessage {
 }
 
 let client: Resend | undefined;
+let smtp: Transporter | undefined;
 
 /**
- * Envía un correo transaccional con Resend. Sin `RESEND_API_KEY` (desarrollo
- * local) escribe el destinatario y el texto en la salida del servidor para
- * poder seguir enlaces de acceso e invitaciones.
+ * Envía un correo transaccional por SMTP propio (`SMTP_URL`) o con Resend
+ * (`RESEND_API_KEY`); SMTP tiene prioridad. Sin ninguno (desarrollo local)
+ * escribe el destinatario y el texto en la salida del servidor para poder
+ * seguir enlaces de acceso e invitaciones.
  * @param message Destinatario, asunto y cuerpo.
- * @throws Error si Resend rechaza el envío.
+ * @throws Error si el transporte rechaza el envío o, en producción, si no hay transporte.
  */
 export async function sendEmail(message: EmailMessage): Promise<void> {
-  const { RESEND_API_KEY, EMAIL_FROM } = env();
+  const { RESEND_API_KEY, SMTP_URL, EMAIL_FROM } = env();
+  if (SMTP_URL) {
+    smtp ??= nodemailer.createTransport(SMTP_URL);
+    await smtp.sendMail({ from: EMAIL_FROM, ...message });
+    return;
+  }
   if (!RESEND_API_KEY) {
-    if (process.env.NODE_ENV === "production") throw new Error("RESEND_API_KEY no está configurada.");
+    if (process.env.NODE_ENV === "production") throw new Error("Falta SMTP_URL o RESEND_API_KEY.");
     console.info(`[email:dev] para=${message.to} asunto="${message.subject}"\n${message.text}`);
     return;
   }
