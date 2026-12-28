@@ -1,0 +1,118 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795048852181,
+      "tag": "0000_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795050895484,
+      "tag": "0001_stripe_events_no_unico",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795061293033,
+      "tag": "0002_tareas_programadas_cron",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795061303535,
+      "tag": "0003_tareas_programadas_sin_rrule",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795062792655,
+      "tag": "0004_meta_ads_lanzamiento",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795062888828,
+      "tag": "0005_ad_campaigns_sin_minor",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795065693790,
+      "tag": "0006_encuestas_comentario",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795066803644,
+      "tag": "0007_compartir_assets",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795067377182,
+      "tag": "0008_staff_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795067388062,
+      "tag": "0009_staff_rol",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795102510612,
+      "tag": "0010_seo_formato",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795104215597,
+      "tag": "0011_anuncios_competencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795111256658,
+      "tag": "0012_seo_automatizaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795455680312,
+      "tag": "0013_webhook_eventos",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795640129805,
+      "tag": "0014_observabilidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797295553684,
+      "tag": "0015_suscripcion_pago_periodo",
+      "breakpoints": true
+    }
+  ]
+}

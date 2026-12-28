@@ -1,0 +1,2322 @@
+{
+  "meta": {
+    "title": "Chizpa — seu time de marketing com IA",
+    "description": "A Chizpita cria, agenda e mede o marketing da sua marca."
+  },
+  "common": {
+    "signOut": "Sair",
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "saved": "Alterações salvas",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "delete": "Excluir",
+    "confirm": "Confirmar",
+    "back": "Voltar",
+    "continue": "Continuar",
+    "retry": "Tentar de novo",
+    "loading": "Carregando…",
+    "error": "Algo deu errado",
+    "errorBody": "Não conseguimos carregar isto. Tente de novo em alguns segundos.",
+    "notFound": "Não encontramos o que você procurava",
+    "upgrade": "Melhorar plano",
+    "copy": "Copiar",
+    "copied": "Copiado"
+  },
+  "auth": {
+    "heroTitle": "Seu time de marketing, em um chat.",
+    "heroBody": "A Chizpita entende sua marca, cria conteúdo, agenda e mede o que funciona.",
+    "heroFooter": "Feito no Chile com faísca.",
+    "login": {
+      "title": "Olá de novo",
+      "subtitle": "Entre para continuar com suas marcas.",
+      "submit": "Entrar",
+      "switchPrompt": "Não tem conta?",
+      "switchLink": "Criar conta"
+    },
+    "signup": {
+      "title": "Crie sua conta",
+      "subtitle": "Seu primeiro dia é por nossa conta.",
+      "submit": "Criar conta",
+      "switchPrompt": "Já tem conta?",
+      "switchLink": "Entrar"
+    },
+    "google": "Continuar com Google",
+    "or": "ou",
+    "name": "Nome",
+    "email": "Email",
+    "password": "Senha",
+    "passwordHint": "Mínimo de 8 caracteres.",
+    "magicLink": "Enviar um link de acesso",
+    "magicLinkSent": "Enviamos um link para seu email. Ele expira em 15 minutos.",
+    "verifySent": "Enviamos um link para confirmar seu email. Abra-o para entrar.",
+    "emailRequired": "Escreva seu email para enviarmos o link.",
+    "loading": "Um momento…",
+    "genericError": "Não conseguimos concluir o acesso. Confira seus dados."
+  },
+  "invite": {
+    "invalidTitle": "Este convite não está disponível",
+    "invalidBody": "Pode ter expirado, já ter sido usado ou ser para outro email (você entrou como {email}).",
+    "goToBrands": "Ir para minhas marcas"
+  },
+  "brands": {
+    "metaTitle": "Suas marcas",
+    "title": "Suas marcas",
+    "subtitle": "Escolha uma marca para começar.",
+    "newBrand": "Nova marca",
+    "quotaReached": "Seu plano {plan} permite {limit}. Melhore para adicionar mais."
+  },
+  "shell": {
+    "chatTitle": "Chizpita",
+    "chatEmpty": "Conte o que você quer alcançar com sua marca e montamos juntos.",
+    "chatPlaceholder": "Escreva para a Chizpita…",
+    "send": "Enviar",
+    "attach": "Anexar",
+    "createContent": "Criar conteúdo",
+    "hideChat": "Ocultar chat",
+    "showChat": "Mostrar chat",
+    "hideWorkspace": "Ocultar workspace",
+    "showWorkspace": "Mostrar workspace",
+    "chats": "Chats",
+    "newChat": "Novo chat",
+    "switchBrand": "Trocar de marca",
+    "allBrands": "Todas as marcas",
+    "nav": {
+      "socials": "Socials",
+      "ads": "Ads",
+      "seo": "SEO",
+      "library": "Library",
+      "more": "Mais",
+      "scheduled-tasks": "Tarefas agendadas",
+      "competitors": "Concorrentes",
+      "integrations": "Integrações",
+      "products-and-services": "Produtos e serviços",
+      "brand-dna": "Brand DNA"
+    },
+    "mobileNotice": "A Chizpa fica melhor em uma tela maior. Você ainda pode usar o chat e revisar seus posts por aqui.",
+    "credits": "{count} créditos",
+    "workspaceSoon": "Esta seção está a caminho.",
+    "workspaceNav": "Seções do workspace"
+  },
+  "account": {
+    "menu": "Menu da conta",
+    "buyCredits": "Comprar créditos",
+    "settings": "Configurações",
+    "earnCredits": "Ganhar créditos grátis",
+    "help": "Central de ajuda",
+    "support": "Falar com o suporte",
+    "staff": "Painel de staff"
+  },
+  "settings": {
+    "title": "Configurações",
+    "sections": {
+      "workspace": "Workspace",
+      "brands": "Marcas",
+      "team": "Equipe",
+      "credits": "Créditos",
+      "referrals": "Indicações",
+      "account": "Conta"
+    },
+    "account": {
+      "name": "Nome",
+      "email": "Email",
+      "language": "Idioma",
+      "timezone": "Fuso horário",
+      "timezoneSearch": "Buscar fuso horário"
+    },
+    "workspace": {
+      "teamName": "Nome da equipe",
+      "teamNameHint": "Seus colegas veem e ele aparece nas suas faturas.",
+      "switchTeam": "Equipe ativa",
+      "stats": {
+        "title": "Atividade da equipe",
+        "error": "Não conseguimos carregar as estatísticas.",
+        "streakStart": "Comece sua sequência!",
+        "streakDays": "{count, plural, one {Sequência de # dia} other {Sequência de # dias}}",
+        "levels": {
+          "starter": "Inicial",
+          "beginner": "Iniciante",
+          "intermediate": "Intermediário",
+          "advanced": "Avançado",
+          "pro": "Pro"
+        },
+        "assetsCreated": "Peças criadas",
+        "savedTime": "Tempo economizado",
+        "savedMoney": "Dinheiro economizado",
+        "avgAgencyRates": "Com base em tarifas médias de agência",
+        "duration": "{hours} h {minutes} min",
+        "durationHours": "{hours} h",
+        "durationMinutes": "{minutes} min",
+        "heatmap": {
+          "label": "Criações por dia em {year}",
+          "summary": "{count, plural, one {# criação em {year} (a Chizpa melhora com cada uma)} other {# criações em {year} (a Chizpa melhora com cada uma)}}",
+          "less": "Menos",
+          "more": "Mais",
+          "cellTooltip": "{date}: {count, plural, =0 {sem criações} one {# criação} other {# criações}}",
+          "level0": "0 criações",
+          "level1": "1–2 criações",
+          "level2": "3–5 criações",
+          "level3": "6–9 criações",
+          "level4": "10 ou mais criações"
+        }
+      }
+    },
+    "brands": {
+      "empty": "Você ainda não tem marcas.",
+      "archive": "Arquivar",
+      "archiveConfirm": "Arquivar {name}? Ela deixará de aparecer para toda a equipe.",
+      "usage": "{used} de {limit} marcas",
+      "usageUnlimited": "{used} marcas · ilimitadas"
+    },
+    "team": {
+      "members": "Membros",
+      "invite": "Convidar",
+      "inviteEmail": "Email da pessoa",
+      "role": "Função",
+      "roles": {
+        "owner": "Dono",
+        "admin": "Admin",
+        "member": "Membro"
+      },
+      "pending": "Convites pendentes",
+      "revoke": "Revogar",
+      "remove": "Remover",
+      "removeConfirm": "Remover {name} da equipe?",
+      "you": "Você",
+      "inviteSent": "Convite enviado para {email}",
+      "usage": "{used} de {limit} assentos",
+      "usageUnlimited": "{used} assentos · ilimitados",
+      "noPermission": "Só donos e admins podem gerenciar a equipe."
+    },
+    "languages": {
+      "es": "Español",
+      "en": "English",
+      "pt-BR": "Português (Brasil)"
+    },
+    "referrals": {
+      "badge": "Ganhe {credits} créditos",
+      "title": "Compartilhe a Chizpa",
+      "subtitle": "e ganhe créditos grátis",
+      "steps": {
+        "share": {
+          "title": "Compartilhe seu link",
+          "body": "Envie seu link pessoal para um amigo ou colega."
+        },
+        "subscribe": {
+          "title": "Ele assina",
+          "body": "Seu amigo se cadastra e começa um plano pago da Chizpa."
+        },
+        "earn": {
+          "title": "Vocês dois ganham créditos",
+          "body": "Você recebe {credits} créditos e seu amigo também."
+        }
+      },
+      "linkLabel": "Seu link de indicação",
+      "copy": "Copiar link",
+      "copied": "Link copiado",
+      "copyError": "Não conseguimos copiar o link. Copie manualmente.",
+      "shareVia": "Ou compartilhe por",
+      "share": {
+        "x": "Compartilhar no X",
+        "facebook": "Compartilhar no Facebook",
+        "linkedin": "Compartilhar no LinkedIn",
+        "whatsapp": "Compartilhar no WhatsApp",
+        "email": "Compartilhar por email"
+      },
+      "shareText": "Estou usando a Chizpa no marketing da minha marca. Cadastre-se com meu link e nós dois ganhamos {credits} créditos.",
+      "emailSubject": "Venha para a Chizpa",
+      "stats": "{pending, plural, =0 {Nenhum convite pendente ainda} one {# convite pendente} other {# convites pendentes}} · {rewarded, plural, =0 {nenhuma recompensa ainda} one {# recompensa recebida} other {# recompensas recebidas}}",
+      "loadError": "Não conseguimos carregar seu link de indicação."
+    }
+  },
+  "share": {
+    "cta": "Crie o seu com a Chizpa",
+    "sharedBy": "Compartilhado por {brand}",
+    "download": "Baixar",
+    "footer": "Feito com a Chizpa, sua equipe de marketing com IA.",
+    "notFoundTitle": "Este link não está mais disponível",
+    "notFoundBody": "Quem compartilhou pode ter desativado o link ou excluído o conteúdo.",
+    "type": {
+      "image": "Imagem",
+      "carousel": "Carrossel",
+      "video": "Vídeo",
+      "email": "Email",
+      "blog": "Artigo"
+    }
+  },
+  "staff": {
+    "title": "Painel de staff",
+    "subtitle": "Suporte a equipes: créditos, limites e acesso como usuário. Tudo fica registrado com seu nome e o motivo.",
+    "back": "Voltar ao workspace",
+    "search": {
+      "label": "Buscar equipes",
+      "placeholder": "Equipe, slug ou e-mail",
+      "empty": "Nenhuma equipe corresponde.",
+      "hint": "Busque uma equipe por nome, slug ou e-mail de um membro para ver os detalhes."
+    },
+    "team": {
+      "loading": "Carregando equipe…",
+      "meta": "Plano {plan} · criada em {date}",
+      "credits": "Créditos disponíveis",
+      "reserved": "{count} reservados em tarefas em andamento",
+      "quotas": "Limites",
+      "usage": "Marcas {brands}/{brandsLimit} · Membros {members}/{membersLimit}",
+      "members": "Membros",
+      "staffMember": "Staff",
+      "history": "Ajustes e recargas recentes",
+      "historyEmpty": "Nenhum ajuste ou recarga ainda.",
+      "roles": {
+        "owner": "Dono",
+        "admin": "Admin",
+        "member": "Membro"
+      }
+    },
+    "creditsForm": {
+      "amount": "Créditos",
+      "amountHint": "Positivo soma, negativo desconta. Até duas casas decimais.",
+      "reason": "Motivo",
+      "submit": "Ajustar saldo",
+      "saved": "Saldo ajustado"
+    },
+    "quotaForm": {
+      "brands": "Marcas",
+      "members": "Membros",
+      "plan": "Do plano",
+      "hint": "Vazio usa o limite do plano; -1 é ilimitado.",
+      "invalid": "Use um número inteiro.",
+      "reason": "Motivo",
+      "submit": "Salvar limites",
+      "saved": "Limites atualizados"
+    },
+    "impersonate": {
+      "open": "Entrar como",
+      "title": "Entrar como {email}",
+      "description": "Você verá o workspace como essa pessoa vê, por 30 minutos. O motivo fica no registro de auditoria.",
+      "reason": "Motivo (ticket ou caso de suporte)",
+      "submit": "Entrar"
+    },
+    "banner": {
+      "label": "Você está vendo a conta de {email}",
+      "stop": "Sair"
+    }
+  },
+  "notifications": {
+    "label": "Notificações",
+    "labelUnread": "Notificações, {count, plural, one {# não lida} other {# não lidas}}",
+    "title": "Notificações",
+    "loading": "Carregando…",
+    "emptyTitle": "Tudo em dia",
+    "emptyBody": "Aqui você verá quando um post, artigo ou campanha for publicado.",
+    "new": "Nova",
+    "kinds": {
+      "post_published": "Seu post foi publicado no {provider}",
+      "post_failed": "Não foi possível publicar seu post no {provider}",
+      "article_published": "Seu artigo foi publicado no blog",
+      "article_failed": "Não foi possível publicar seu artigo",
+      "campaign_launched": "Sua campanha já está na Meta",
+      "campaign_failed": "Não foi possível lançar sua campanha",
+      "integration_expired": "Sua conta do {provider} foi desconectada"
+    }
+  },
+  "feedback": {
+    "title": "Quão fácil foi começar com a Chizpa?",
+    "description": "Sua opinião nos ajuda a melhorar",
+    "rateAria": "Avaliar os primeiros passos com {value} de 5",
+    "improveLabel": "O que poderíamos melhorar?",
+    "improvePlaceholder": "Conte o que foi difícil…",
+    "send": "Enviar comentário",
+    "thanksTitle": "Obrigado pela opinião!",
+    "thanksDescription": "Ela nos ajuda a melhorar a Chizpa.",
+    "dismissAria": "Fechar a pesquisa de primeiros passos",
+    "sectionAria": "Pesquisa de primeiros passos",
+    "error": "Não conseguimos salvar sua resposta."
+  },
+  "chat": {
+    "copy": "Copiar resposta",
+    "copied": "Copiado",
+    "stop": "Parar",
+    "thinking": "Pensando…",
+    "stopped": "Você parou a resposta.",
+    "continue": "Continuar",
+    "conversations": "Conversas",
+    "noConversations": "Ainda não há conversas.",
+    "untitled": "Conversa sem título",
+    "suggestions": {
+      "image": "Crie uma imagem para meu próximo post",
+      "email": "Escreva um email para meus clientes",
+      "blog": "Escreva um artigo de blog sobre minha marca"
+    },
+    "assets": {
+      "count": "{count, plural, one {# criativo} other {# criativos}}",
+      "type": {
+        "image": "Imagem {index}",
+        "carousel": "Carrossel {index}",
+        "video": "Vídeo {index}",
+        "email": "Email {index}",
+        "blog": "Artigo {index}"
+      },
+      "status": {
+        "pending": "Na fila",
+        "processing": "Gerando…",
+        "ready": "Pronto",
+        "failed": "Falhou"
+      }
+    },
+    "topup": {
+      "title": "Faltam créditos",
+      "body": "Isto precisa de {required} créditos e você tem {available}.",
+      "cta": "Recarregar créditos"
+    },
+    "attach": {
+      "button": "Anexar imagens ou vídeos",
+      "title": "Anexar",
+      "cta": "Anexar",
+      "upload": "Enviar arquivos",
+      "uploading": "Enviando…",
+      "uploadError": "Não foi possível enviar o arquivo. Tente de novo.",
+      "confirm": "{count, plural, =0 {Anexar} one {Anexar # arquivo} other {Anexar # arquivos}}",
+      "selected": "Anexos da mensagem",
+      "sent": "Anexos enviados",
+      "remove": "Remover {name}",
+      "types": {
+        "image": "Imagens",
+        "video": "Vídeos"
+      }
+    },
+    "approval": {
+      "title": {
+        "spend_credits": "Confirme o gasto",
+        "disconnect": "Confirme a desconexão",
+        "launch_ad": "Confirme a ativação da campanha"
+      },
+      "credits": "Custo estimado: {credits} créditos",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "decided": {
+        "approved": "Aprovado",
+        "rejected": "Rejeitado"
+      }
+    },
+    "connect": {
+      "body":"Conecte sua conta de {platform} para continuar.",
+      "cta": "Conectar",
+      "platforms": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "linkedin": "LinkedIn",
+        "x": "X",
+        "youtube": "YouTube",
+        "pinterest": "Pinterest",
+        "threads": "Threads",
+        "meta_ads": "Meta Ads",
+        "wordpress": "WordPress",
+        "shopify": "Shopify"
+      }
+    },
+    "question": {
+      "send": "Responder",
+      "skip": "Pular",
+      "skipped": "Pergunta pulada"
+    },
+    "tasks": {
+      "get_brand_dna": {
+        "loading": "Revisando seu Brand DNA…",
+        "complete": "Brand DNA revisado",
+        "error": "Não consegui ler seu Brand DNA"
+      },
+      "save_brand_dna": {
+        "loading": "Salvando seu Brand DNA…",
+        "complete": "Brand DNA atualizado",
+        "error": "Não consegui salvar seu Brand DNA"
+      },
+      "search_assets": {
+        "loading": "Buscando na sua Library…",
+        "complete": "Library revisada",
+        "error": "Não consegui buscar na sua Library"
+      },
+      "generate_image": {
+        "loading": "Preparando imagens…",
+        "complete": "Imagens a caminho",
+        "error": "Não consegui criar as imagens"
+      },
+      "generate_ugc_video": {
+        "loading": "Preparando o vídeo UGC…",
+        "complete": "Vídeo UGC a caminho",
+        "error": "Não consegui criar o vídeo UGC"
+      },
+      "translate_asset": {
+        "loading": "Preparando a tradução…",
+        "complete": "Tradução a caminho",
+        "error": "Não consegui traduzir o conteúdo"
+      },
+      "read_url": {
+        "loading": "Lendo o link…",
+        "complete": "Link lido",
+        "error": "Não consegui ler o link"
+      },
+      "save_image_from_url": {
+        "loading": "Salvando a imagem…",
+        "complete": "Imagem salva na Library",
+        "error": "Não consegui salvar a imagem"
+      },
+      "generate_carousel": {
+        "loading": "Montando o carrossel…",
+        "complete": "Carrossel a caminho",
+        "error": "Não consegui criar o carrossel"
+      },
+      "generate_video": {
+        "loading": "Preparando o vídeo…",
+        "complete": "Vídeo a caminho",
+        "error": "Não consegui criar o vídeo"
+      },
+      "generate_email": {
+        "loading": "Preparando o email…",
+        "complete": "Email a caminho",
+        "error": "Não consegui criar o email"
+      },
+      "generate_blog": {
+        "loading": "Preparando o artigo…",
+        "complete": "Artigo a caminho",
+        "error": "Não consegui criar o artigo"
+      },
+      "connect_account": {
+        "loading": "Verificando suas contas…",
+        "complete": "Contas verificadas",
+        "error": "Não consegui verificar suas contas"
+      },
+      "generic": {
+        "loading": "Trabalhando…",
+        "complete": "Pronto",
+        "error": "Algo falhou"
+      }
+    }
+  },
+  "createContent": {
+    "title": "Criar conteúdo",
+    "tabsLabel": "Tipo de conteúdo",
+    "tabs": {
+      "all": "Tudo",
+      "image": "Imagem",
+      "video": "Vídeo",
+      "blog": "Blog",
+      "email": "Email"
+    },
+    "bannerTitle": "Sempre com a sua marca",
+    "bannerBody": "Conteúdo consistente e de qualidade, sempre.",
+    "options": {
+      "createImage": {
+        "title": "Criar imagem",
+        "body": "Visuais de marketing profissionais na hora."
+      },
+      "createVideo": {
+        "title": "Criar vídeo",
+        "body": "Vídeos da sua marca que mantêm o que funciona."
+      },
+      "aiUgc": {
+        "title": "AI UGC",
+        "body": "Um ator fala seu roteiro para a câmera, estilo selfie."
+      },
+      "createBlog": {
+        "title": "Escrever blog",
+        "body": "Artigos otimizados para SEO com a voz da sua marca."
+      },
+      "createEmail": {
+        "title": "Escrever email",
+        "body": "Campanhas de email prontas para enviar."
+      },
+      "urlToImage": {
+        "title": "Imagem a partir de URL",
+        "body": "Transforme uma página de produto em visuais."
+      },
+      "carousel": {
+        "title": "Carrossel",
+        "body": "Vários slides para o Instagram com um mesmo fio."
+      },
+      "imageVariations": {
+        "title": "Variações de imagem",
+        "body": "Várias versões criativas a partir de uma imagem."
+      },
+      "productShowcase": {
+        "title": "Vitrine de produto",
+        "body": "Seu produto em cenários que vendem."
+      },
+      "angles": {
+        "title": "Ângulos",
+        "body": "A mesma cena de outros pontos de vista."
+      },
+      "cloneImage": {
+        "title": "Clonar imagem",
+        "body": "Pegue um estilo que funciona e torne-o seu."
+      },
+      "conceptImage": {
+        "title": "Imagem conceitual",
+        "body": "Ideias visuais ousadas fora do comum."
+      },
+      "editImage": {
+        "title": "Editar imagem",
+        "body": "Mude fundo, texto ou detalhes de uma imagem."
+      },
+      "translateImage": {
+        "title": "Traduzir imagem",
+        "body": "O mesmo design com o texto em outro idioma."
+      },
+      "imageToVideo": {
+        "title": "Imagem para vídeo",
+        "body": "Dê movimento a uma imagem da sua Library."
+      },
+      "urlToVideo": {
+        "title": "Vídeo a partir de URL",
+        "body": "Um vídeo a partir de uma página de produto."
+      },
+      "translateVideo": {
+        "title": "Traduzir vídeo",
+        "body": "Duble seu vídeo para outro idioma."
+      },
+      "urlToEmail": {
+        "title": "Email a partir de URL",
+        "body": "Um email baseado em uma página ou produto."
+      },
+      "emailVariations": {
+        "title": "Variações de email",
+        "body": "Outra versão de um email que você já tem."
+      },
+      "translateEmail": {
+        "title": "Traduzir email",
+        "body": "Seu email pronto em outro idioma."
+      },
+      "urlToBlog": {
+        "title": "Blog a partir de URL",
+        "body": "Um artigo a partir de uma página."
+      },
+      "blogVariations": {
+        "title": "Variações de blog",
+        "body": "Reescreva um artigo com outro enfoque."
+      },
+      "translateBlog": {
+        "title": "Traduzir blog",
+        "body": "Seu artigo pronto em outro idioma."
+      },
+      "customVersions": {
+        "title": "Versões sob medida",
+        "body": "Adapte uma imagem a cada público."
+      },
+      "cloneVideo": {
+        "title": "Clonar vídeo",
+        "body": "Replique a estrutura de um vídeo de sucesso."
+      },
+      "videoVariations": {
+        "title": "Variações de vídeo",
+        "body": "Novas versões de um vídeo que funciona."
+      },
+      "firstLastFrame": {
+        "title": "Primeiro e último frame",
+        "body": "Um vídeo que une duas imagens."
+      },
+      "videoStudio": {
+        "title": "Estúdio de vídeo",
+        "body": "Monte um vídeo cena por cena."
+      },
+      "scriptsVideo": {
+        "title": "Vídeo a partir de roteiro",
+        "body": "Transforme um roteiro em um vídeo completo."
+      },
+      "conceptVideo": {
+        "title": "Vídeo conceitual",
+        "body": "Ideias ousadas transformadas em vídeo."
+      },
+      "addCaptions": {
+        "title": "Adicionar legendas",
+        "body": "Legendas automáticas para seus vídeos."
+      },
+      "talkingCharacters": {
+        "title": "Personagens que falam",
+        "body": "Dê voz a um personagem ou mascote."
+      },
+      "animateActor": {
+        "title": "Animar ator",
+        "body": "Mova um ator com um vídeo de referência."
+      },
+      "createCharacter": {
+        "title": "Criar personagem",
+        "body": "Crie um ator próprio para sua marca."
+      },
+      "cloneEmail": {
+        "title": "Clonar email",
+        "body": "Pegue um email de que você gosta e torne-o seu."
+      },
+      "blogFromPost": {
+        "title": "Blog a partir de um post",
+        "body": "Transforme um post social em artigo."
+      }
+    },
+    "stepOf": "Passo {current} de {total}",
+    "steps": {
+      "references": "Referências",
+      "source": "Conteúdo de origem",
+      "url": "Link",
+      "actor": "Ator",
+      "format": "Formato",
+      "videoFormat": "Formato e duração",
+      "language": "Idioma",
+      "brief": "Ideia"
+    },
+    "references": {
+      "hint": "{max, plural, one {Escolha um} other {Escolha até #}} ({count} {count, plural, one {escolhido} other {escolhidos}}).",
+      "sourceLabel": "Origem das imagens",
+      "tabs": {
+        "products": "Produtos",
+        "library": "Library"
+      },
+      "empty": "Você ainda não tem conteúdo pronto deste tipo na sua Library.",
+      "emptyProducts": "Você ainda não tem produtos com imagens.",
+      "error": "Não conseguimos carregar o conteúdo.",
+      "productError": "Não conseguimos usar essa imagem de produto. Tente outra.",
+      "loading": "Carregando",
+      "item": {
+        "image": "Imagem da Library",
+        "video": "Vídeo da Library",
+        "email": "Email da Library",
+        "blog": "Artigo da Library"
+      }
+    },
+    "url": {
+      "label": "Link da página",
+      "placeholder": "https://sualoja.com/produto",
+      "hint": "Produto, artigo ou landing pública. O agente a lê para criar o conteúdo.",
+      "invalid": "Digite um link que comece com http:// ou https://."
+    },
+    "languages": {
+      "label": "Idioma de destino",
+      "spokenLabel": "Idioma falado no vídeo",
+      "es": "Espanhol",
+      "en": "Inglês",
+      "pt": "Português",
+      "fr": "Francês",
+      "de": "Alemão",
+      "it": "Italiano",
+      "ja": "Japonês",
+      "ko": "Coreano"
+    },
+    "actors": {
+      "label": "Escolha quem fala",
+      "sofia": {
+        "name": "Sofía",
+        "body": "Próxima e calorosa, vinte e poucos anos."
+      },
+      "valentina": {
+        "name": "Valentina",
+        "body": "Enérgica e alegre, vinte anos."
+      },
+      "carmen": {
+        "name": "Carmen",
+        "body": "Serena e confiável, quarenta anos."
+      },
+      "mateo": {
+        "name": "Mateo",
+        "body": "Tranquilo e carismático, vinte e poucos anos."
+      },
+      "diego": {
+        "name": "Diego",
+        "body": "Direto e entusiasmado, trinta anos."
+      },
+      "andres": {
+        "name": "Andrés",
+        "body": "Caloroso e tranquilizador, cinquenta anos."
+      }
+    },
+    "format": {
+      "ratio": "Formato",
+      "count": "Quantidade",
+      "slides": "Slides",
+      "duration": "Duração",
+      "seconds": "{value} s",
+      "ratios": {
+        "square": "Quadrado",
+        "feed": "Feed",
+        "story": "Story",
+        "landscape": "Horizontal"
+      }
+    },
+    "brief": {
+      "ideas": "Ideias para sua marca",
+      "generateIdeas": "Gerar ideias",
+      "moreIdeas": "Gerar novas ideias",
+      "ideasError": "Não conseguimos gerar ideias. Tente de novo.",
+      "own": "Ou escreva sua própria ideia",
+      "script": "Roteiro que o ator fala",
+      "optional": "Opcional",
+      "placeholder": {
+        "image": "Ex.: um latte de aveia numa mesa de madeira com luz da manhã",
+        "video": "Ex.: um vídeo curto mostrando como preparamos nosso café",
+        "email": "Ex.: anuncie o novo menu de outono com 10% de desconto",
+        "blog": "Ex.: guia para escolher o melhor grão de café em casa",
+        "script": "Ex.: Provei este café especial e não volto atrás. Peça o seu hoje!"
+      }
+    },
+    "submit": "Criar no chat",
+    "request": {
+      "image": "Crie {count} {count, plural, one {imagem} other {imagens}} no formato {ratio}{references, select, none {} other { usando estas imagens da Library como referência ({references})}}{imageUrls, select, none {} other { e estas imagens de produto, que você deve salvar antes na Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "urlToImage": "Leia {url} e crie {count} {count, plural, one {imagem} other {imagens}} no formato {ratio} usando as imagens do site como referência{brief, select, none {.} other {: {brief}}}",
+      "carousel": "Crie um carrossel de {count} slides no formato {ratio}{references, select, none {} other { usando estas imagens da Library ({references})}}{imageUrls, select, none {} other { e estas imagens de produto, que você deve salvar antes na Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "variations": "Crie {count} {count, plural, one {variação} other {variações}} no formato {ratio} a partir de {references, select, none {} other {estas imagens da Library ({references})}}{imageUrls, select, none {} other { estas imagens de produto, que você deve salvar antes na Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "productShowcase": "Crie {count} {count, plural, one {imagem} other {imagens}} no formato {ratio} mostrando o produto em um cenário atraente, a partir de {references, select, none {} other {estas imagens da Library ({references})}}{imageUrls, select, none {} other { estas imagens de produto, que você deve salvar antes na Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "angles": "Crie {count} {count, plural, one {imagem} other {imagens}} no formato {ratio} com a mesma cena ou produto de ângulos diferentes, a partir de {references, select, none {} other {esta imagem da Library ({references})}}{imageUrls, select, none {} other { esta imagem de produto, que você deve salvar antes na Library ({imageUrls})}}.",
+      "cloneImage": "Clone o estilo e a composição de {references, select, none {} other {esta imagem da Library ({references})}}{imageUrls, select, none {} other { esta imagem, que você deve salvar antes na Library ({imageUrls})}} para minha marca{brief, select, none {.} other {: {brief}}}",
+      "conceptImage": "Crie {count} {count, plural, one {imagem conceitual} other {imagens conceituais}} no formato {ratio} com uma ideia criativa e ousada{brief, select, none {.} other {: {brief}}}",
+      "editImage": "Edite {references, select, none {} other {esta imagem da Library ({references})}}{imageUrls, select, none {} other { esta imagem, que você deve salvar antes na Library ({imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "translate": "Traduza o conteúdo {source} para o {language, select, es {espanhol} en {inglês} pt {português} fr {francês} de {alemão} it {italiano} ja {japonês} ko {coreano} other {idioma}} ({language}).",
+      "video": "Crie um vídeo de {duration} s no formato {ratio}{brief, select, none {.} other {: {brief}}}",
+      "imageToVideo": "Anime {references, select, none {} other {esta imagem da Library ({references})}}{imageUrls, select, none {} other { esta imagem, que você deve salvar antes na Library ({imageUrls})}} em um vídeo de {duration} s no formato {ratio}{brief, select, none {.} other {: {brief}}}",
+      "ugc": "Crie um vídeo AI UGC com o ator {actor}, formato {ratio} e {duration} s{references, select, none {} other {, segurando o produto desta imagem da Library ({references})}}{imageUrls, select, none {} other {, segurando o produto desta imagem, que você deve salvar antes na Library ({imageUrls})}}, com este roteiro: \"{brief}\"",
+      "urlToVideo": "Leia {url} e crie um vídeo de {duration} s no formato {ratio} sobre o que ela mostra{brief, select, none {.} other {: {brief}}}",
+      "email": "Escreva um email{brief, select, none {.} other {: {brief}}}",
+      "urlToEmail": "Leia {url} e escreva um email de marketing baseado nessa página{brief, select, none {.} other {: {brief}}}",
+      "emailVariations": "Crie uma variação do email {source}{brief, select, none {.} other {: {brief}}}",
+      "blog": "Escreva um artigo de blog{brief, select, none {.} other {: {brief}}}",
+      "urlToBlog": "Leia {url} e escreva um artigo de blog baseado nessa página{brief, select, none {.} other {: {brief}}}",
+      "blogVariations": "Crie uma variação do artigo de blog {source}{brief, select, none {.} other {: {brief}}}",
+      "customVersions": "Crie {count} {count, plural, one {versão sob medida} other {versões sob medida}} no formato {ratio} de {references, select, none {} other {esta imagem da Library ({references})}}{imageUrls, select, none {} other { esta imagem de produto, que você deve salvar antes na Library ({imageUrls})}}, cada uma adaptada a um público diferente{brief, select, none {.} other {: {brief}}}",
+      "firstLastFrame": "Crie um vídeo de {duration} s no formato {ratio} com uma transição suave entre duas cenas: a primeira imagem é o frame inicial e a segunda o frame final{references, select, none {} other { (imagens da Library: {references})}}{imageUrls, select, none {} other { (imagens de produto, que você deve salvar antes na Library: {imageUrls})}}{brief, select, none {.} other {: {brief}}}",
+      "conceptVideo": "Crie um vídeo conceitual de {duration} s no formato {ratio} com uma ideia criativa e ousada{brief, select, none {.} other {: {brief}}}",
+      "scriptsVideo": "Crie um vídeo de marketing de {duration} s no formato {ratio}, pronto para publicar, a partir deste roteiro: \"{brief}\"",
+      "videoVariations": "Crie uma variação do vídeo {source} de {duration} s no formato {ratio}: use o prompt dele como base e mude o enfoque criativo{brief, select, none {.} other {: {brief}}}",
+      "cloneVideo": "Clone o vídeo {source} para a minha marca, em {duration} s e formato {ratio}: mantenha a estrutura e o ritmo com os meus produtos e o meu estilo{brief, select, none {.} other {: {brief}}}",
+      "addCaptions": "Adicione legendas ao vídeo {source}; o idioma falado é {language, select, es {espanhol} en {inglês} pt {português} fr {francês} de {alemão} it {italiano} ja {japonês} ko {coreano} other {outro}} ({language}).",
+      "cloneEmail": "Leia {url}, um email de referência, e recrie a estrutura e o estilo dele para a minha marca{brief, select, none {.} other {: {brief}}}",
+      "blogFromPost": "Leia {url} e escreva um artigo de blog próprio inspirado nesse post, com a voz da minha marca e sem copiar o texto{brief, select, none {.} other {: {brief}}}"
+    }
+  },
+  "library": {
+    "title": "Library",
+    "tabsLabel": "Filtrar conteúdo",
+    "tabs": {
+      "all": "Todos",
+      "images": "Imagens",
+      "videos": "Vídeos",
+      "blogs": "Artigos",
+      "emails": "E-mails",
+      "favorites": "Favoritos",
+      "trash": "Lixeira"
+    },
+    "heading": {
+      "all": "Todos os visuais",
+      "images": "Imagens",
+      "videos": "Vídeos",
+      "blogs": "Artigos de blog",
+      "emails": "E-mails",
+      "favorites": "Favoritos",
+      "trash": "Excluídos recentemente"
+    },
+    "type": {
+      "image": "Imagem",
+      "carousel": "Carrossel",
+      "video": "Vídeo",
+      "email": "E-mail",
+      "blog": "Artigo"
+    },
+    "status": { "pending": "Gerando…", "failed": "Não foi possível gerar" },
+    "select": "Selecionar {name}",
+    "actions": "Ações de {name}",
+    "favourite": "Favorito",
+    "action": {
+      "edit": "Editar no chat",
+      "translate": "Traduzir",
+      "download": "Baixar",
+      "favourite": "Adicionar aos favoritos",
+      "unfavourite": "Remover dos favoritos",
+      "delete": "Mover para a lixeira",
+      "restore": "Restaurar",
+      "publish": "Publicar"
+    },
+    "publish": {
+      "title": "Escolha como publicar",
+      "subtitle": "Redes sociais para alcance orgânico, anúncios para campanhas pagas",
+      "unavailable": "E-mails, blogs e peças sem mídia não podem ser publicados. Escolha uma imagem ou um vídeo.",
+      "social": {
+        "title": "Publicar nas redes",
+        "description": "Compartilhe sua peça nas suas contas sociais",
+        "multiDescription": "Publique {count} peças como um carrossel"
+      },
+      "ads": {
+        "title": "Lançar anúncios",
+        "description": "Transforme sua peça em uma campanha paga",
+        "multiDescription": "Lance {count} variações de anúncio separadas (uma peça por anúncio, não um carrossel da Meta)",
+        "selectionLimit": "Os anúncios aceitam até {max} criativos. Remova alguns para lançar.",
+        "unsupported": "Os anúncios só usam imagens ou vídeos."
+      },
+      "channels": {
+        "title": "Canais e formato",
+        "subtitle": "Escolha em quais redes e com qual formato publicar",
+        "subtitleCarousel": "Publicando {count} peças como um carrossel",
+        "platforms": "Redes",
+        "connected": "Conectada",
+        "notConnected": "Não conectada",
+        "connect": "Conectar contas",
+        "postType": "Formato",
+        "noFormat": "{name} não aceita este conteúdo",
+        "noCommonFormat": "Nenhum formato serve para todas as redes escolhidas. Remova alguma.",
+        "tooManyMedia": "{name} aceita até {max} peças por post"
+      },
+      "carousel": {
+        "noneEligible": "Nenhuma das {count} peças escolhidas pode entrar em um carrossel",
+        "someSkipped": "{skipped} de {total} peças serão ignoradas"
+      },
+      "back": "Voltar",
+      "create": "Criar para revisar",
+      "created": "{count, plural, one {Post pronto para revisar} other {# posts prontos para revisar}}",
+      "review": "Revise o texto e a data antes de aprovar."
+    },
+    "editRequest": "Quero editar este conteúdo da Library ({id}). Que mudanças você sugere?",
+    "translateRequest": "Quero traduzir este conteúdo da Library ({id}). Pergunte para qual idioma.",
+    "reviseRequest": "Revise o email {id}: {instructions}",
+    "revision": {
+      "title": "O que você quer mudar?",
+      "hint": "Descreva o que mudar. A Chizpita vai revisar o email e manter o original.",
+      "placeholder": "Ex.: encurte o título e mude o botão para “Comprar agora”…",
+      "tooLong": "As instruções devem ter menos de {max, number} caracteres.",
+      "submit": "Criar email revisado"
+    },
+    "editManyRequest": "Quero editar estes conteúdos da Library ({ids}). Que mudanças você sugere?",
+    "download": { "md": "Markdown (.md)", "html": "HTML (.html)", "docx": "Word (.docx)" },
+    "bulk": {
+      "label": "Ações na seleção",
+      "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
+      "selectAll": "Selecionar tudo",
+      "clear": "Limpar seleção",
+      "download": "Baixar ZIP",
+      "preparing": "Preparando ZIP…",
+      "favourite": "Favoritos",
+      "delete": "Excluir",
+      "confirmDelete": "Mover {count, plural, one {# item} other {# itens}} para a lixeira?",
+      "cancel": "Cancelar",
+      "restore": "Restaurar",
+      "publish": "Publicar",
+      "edit": "Editar no chat"
+    },
+    "trash": {
+      "empty": "Esvaziar lixeira",
+      "emptyNow": "Esvaziar agora",
+      "confirm": "Tudo será excluído para sempre.",
+      "cancel": "Cancelar",
+      "retention": "Os itens da lixeira são excluídos definitivamente após 30 dias."
+    },
+    "upload": {
+      "label": "Enviar",
+      "uploading": "Enviando…",
+      "done": "{count, plural, one {Arquivo enviado} other {# arquivos enviados}}",
+      "error": "Não conseguimos enviar o arquivo. Tente novamente.",
+      "rejected": {
+        "type": "{name}: só aceitamos PNG, JPG, WebP, MP4 ou MOV.",
+        "size": "{name} excede o tamanho máximo (25 MB imagens, 250 MB vídeos)."
+      }
+    },
+    "empty": {
+      "all": {
+        "title": "Nenhum conteúdo",
+        "body": "Você ainda não tem conteúdo. Crie sua primeira imagem, vídeo, e-mail ou artigo e ele aparecerá aqui."
+      },
+      "favorites": {
+        "title": "Sem favoritos",
+        "body": "Marque conteúdos como favoritos para tê-los à mão."
+      },
+      "trash": {
+        "title": "A lixeira está vazia",
+        "body": "O que você excluir fica aqui por 30 dias antes de ser removido."
+      },
+      "cta": "Criar conteúdo"
+    },
+    "share": {
+      "create": "Compartilhar link",
+      "copy": "Copiar link",
+      "revoke": "Parar de compartilhar",
+      "copied": "Link público copiado",
+      "copyError": "Não conseguimos copiar o link.",
+      "revoked": "O link não funciona mais",
+      "error": "Não conseguimos atualizar o link. Tente novamente."
+    },
+    "viewer": {
+      "loading": "Carregando…",
+      "error": "Não conseguimos abrir este conteúdo.",
+      "subject": "Assunto:",
+      "slides": "Carrossel com {count} slides",
+      "slide": "Slide {index} de {count}"
+    },
+    "toast": {
+      "deleted": "{count, plural, one {Movido para a lixeira} other {# itens movidos para a lixeira}}",
+      "restored": "{count, plural, one {Restaurado} other {# itens restaurados}}",
+      "emptied": "Lixeira esvaziada ({count})",
+      "undo": "Desfazer",
+      "error": "Algo deu errado. Tente novamente.",
+      "downloadError": "Não conseguimos preparar o ZIP."
+    },
+    "loading": "Carregando conteúdo",
+    "loadError": "Não conseguimos carregar a Library.",
+    "retry": "Tentar novamente"
+  },
+  "calendar": {
+    "today": "Hoje",
+    "previous": "Mês anterior",
+    "next": "Próximo mês",
+    "loadError": "Não conseguimos carregar o calendário.",
+    "retry": "Tentar novamente",
+    "add": "Adicionar",
+    "automationBanner": {
+      "label": "Automatizar o calendário",
+      "title": "A Chizpita preenche seu <calendar>calendário</calendar>",
+      "description": {
+        "social": "Deixe a Chizpita criar seus posts de cada semana. Você revisa antes de publicar.",
+        "seo": "Deixe a Chizpita escrever um artigo por semana. Você revisa antes de publicar."
+      },
+      "setup": {
+        "social": "Configurar posts semanais",
+        "seo": "Configurar artigos semanais"
+      },
+      "dismiss": "Dispensar aviso"
+    }
+  },
+  "seo": {
+    "title": "Calendário SEO",
+    "create": "Criar posts de blog",
+    "loading": "Carregando artigos",
+    "setupAction": "Configure seu calendário de blog",
+    "addRequest": "Escreva um artigo de blog para publicar em {date}.",
+    "openArticle": "Abrir artigo “{title}” ({status})",
+    "formats": {
+      "listicle": "Lista",
+      "how_to": "Guia passo a passo",
+      "comparison": "Comparação",
+      "best_of": "Os melhores",
+      "case_study": "Estudo de caso",
+      "beginner": "Para iniciantes",
+      "faq": "Perguntas frequentes",
+      "alternatives": "Alternativas"
+    },
+    "wizard": {
+      "title": "Configure seu calendário de blog",
+      "close": "Fechar",
+      "stepSubtitle": "A Chizpita vai pesquisar palavras-chave e propor ideias de artigos para as próximas duas semanas.",
+      "frequencyLabel": "Posts de blog por semana",
+      "ideasCount": "{count, plural, one {# ideia} other {# ideias}} no seu calendário",
+      "createIdeas": "Criar ideias →",
+      "buildingSubtitle": "Buscando palavras-chave para esta semana e a próxima, sob medida para sua marca.",
+      "readingDna": "Lendo seu Brand DNA e seus produtos",
+      "findingKeywords": "Buscando palavras-chave em que você pode ranquear",
+      "spacingArticles": "Distribuindo os artigos nas próximas duas semanas",
+      "monthPlanned": "Seu mês está planejado"
+    },
+    "automations": {
+      "manage": "Gerenciar automações",
+      "title": "Gerenciar automações",
+      "close": "Fechar",
+      "loading": "Carregando automações",
+      "frequencyLabel": "Posts de blog por semana",
+      "ideaGenerationLabel": "Ideias automáticas",
+      "ideaGenerationDescription": "Toda segunda-feira, a Chizpita pesquisa keywords e propõe novas ideias de posts para a semana seguinte.",
+      "contentGenerationLabel": "Redação automática de posts",
+      "contentGenerationDescription": "A Chizpita escreve os posts completos a partir dessas ideias, uma semana antes da data. Cada post usa créditos.",
+      "approvalLabel": "Aprovação e publicação automáticas",
+      "approvalDescription": "A Chizpita aprova os artigos escritos e os publica no seu site conectado na data programada.",
+      "connectionChecking": "Verificando a conexão do site…",
+      "connectionError": "Não foi possível verificar a conexão do site.",
+      "connectionNeeded": "Precisa de um site conectado.",
+      "save": "Salvar",
+      "saved": "Automações salvas",
+      "savedWithScheduled": "Automações salvas. {count, plural, one {# artigo programado} other {# artigos programados}}.",
+      "loadError": "Não foi possível carregar suas automações de SEO.",
+      "retry": "Tentar novamente",
+      "needsSetup": "Configure seu calendário de SEO antes de gerenciar as automações."
+    },
+    "status": {
+      "idea": "Ideia",
+      "writing": "Escrevendo",
+      "outline": "Estrutura",
+      "draft": "Rascunho",
+      "approved": "Aprovado",
+      "scheduled": "Agendado",
+      "publishing": "Publicando",
+      "published": "Publicado",
+      "failed": "Falhou"
+    },
+    "preview": {
+      "label": "Prévia do artigo",
+      "url": "Prévia · {url}",
+      "kicker": "Post de blog",
+      "readTime": "{minutes} min de leitura"
+    },
+    "panel": {
+      "back": "Voltar",
+      "loading": "Carregando artigo",
+      "loadError": "Não conseguimos carregar este artigo.",
+      "title": {
+        "idea": "Proposta de artigo",
+        "writing": "Escrevendo artigo",
+        "outline": "Revisar artigo",
+        "draft": "Revisar artigo",
+        "approved": "Revisar artigo",
+        "scheduled": "Artigo agendado",
+        "publishing": "Publicando artigo",
+        "published": "Artigo publicado",
+        "failed": "Revisar artigo"
+      },
+      "rescheduleTitle": "Reagendar artigo",
+      "rescheduleBody": "Escolha o dia e o horário para publicar este artigo.",
+      "destination": "Será publicado em {provider}.",
+      "editSchedule": "Alterar data e hora",
+      "metaTitle": "Meta título",
+      "slug": "Slug",
+      "keyword": "Palavra-chave",
+      "connectionMissing": "Conecte seu blog para publicar este artigo.",
+      "connect": "Conectar",
+      "viewArticle": "Ver artigo",
+      "delete": "Excluir artigo",
+      "deleteConfirm": "Excluir este artigo do calendário?",
+      "deleteYes": "Sim, excluir",
+      "cancel": "Cancelar",
+      "deleted": "Artigo excluído",
+      "approve": "Aprovar e agendar",
+      "approved": "Artigo aprovado e agendado",
+      "publishNow": "Publicar agora",
+      "publishing": "Publicando…",
+      "edit": "Editar",
+      "editRequest": "Me ajude a melhorar o artigo “{title}”.",
+      "reschedule": "Reagendar",
+      "rescheduled": "Nova data salva",
+      "cancelSchedule": "Cancelar agendamento",
+      "cancelled": "Agendamento cancelado. O artigo voltou para rascunho.",
+      "topic": "Tema",
+      "type": "Tipo",
+      "targetKeyword": "Palavra-chave alvo",
+      "writingArticle": "Escrevendo artigo: {title}",
+      "writingHint": "Costuma levar menos de um minuto. Você pode fechar este painel.",
+      "createArticle": "Criar artigo",
+      "discard": "Descartar ideia",
+      "discarded": "Ideia descartada",
+      "articleInProgress": "O artigo já está sendo escrito.",
+      "editDraft": "Editar rascunho",
+      "draft": {
+        "heading": "Editar rascunho",
+        "title": "Título",
+        "metaTitle": "Meta título",
+        "metaDescription": "Meta descrição",
+        "slug": "Slug",
+        "slugHint": "Letras minúsculas, números e hifens.",
+        "body": "Conteúdo (Markdown)",
+        "chars": "{count}/{max} caracteres",
+        "save": "Salvar alterações",
+        "cancel": "Cancelar",
+        "saved": "Rascunho salvo"
+      },
+      "markPublished": {
+        "action": "Marcar como publicado",
+        "heading": "Marcar como publicado",
+        "body": "Use isto se você publicou o artigo por conta própria.",
+        "url": "URL do artigo",
+        "urlHint": "Opcional. Usamos para linkar o artigo no ar.",
+        "confirm": "Marcar como publicado",
+        "cancel": "Cancelar",
+        "done": "Artigo marcado como publicado"
+      }
+    }
+  },
+  "scheduledTasks": {
+    "title": "Tarefas agendadas",
+    "newTask": "Nova tarefa",
+    "newTaskRequest": "Me ajude a criar uma tarefa agendada.",
+    "editRequest": "Editar a tarefa agendada \"{name}\"",
+    "startedInChat": "Iniciado no chat",
+    "loadError": "Não conseguimos carregar as tarefas.",
+    "options": "Opções de {name}",
+    "runQueued": "A tarefa será executada em alguns segundos",
+    "paused": "Tarefa pausada",
+    "resumed": "Tarefa retomada",
+    "deleted": "Tarefa excluída",
+    "status": { "active": "Ativa", "paused": "Pausada" },
+    "actions": {
+      "runNow": "Executar agora",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "edit": "Editar",
+      "delete": "Excluir"
+    },
+    "empty": {
+      "title": "Ainda não há tarefas agendadas",
+      "body": "Peça no chat uma tarefa recorrente para esta marca."
+    },
+    "delete": {
+      "title": "Excluir a tarefa agendada?",
+      "body": "“{name}” deixará de ser executada. Isso não pode ser desfeito.",
+      "confirm": "Excluir"
+    },
+    "ideasTitle": "Ideias para começar",
+    "templates": {
+      "weekly-social": {
+        "title": "Conteúdo social semanal",
+        "description": "Crie os posts da próxima semana para suas redes, com visuais e legendas, prontos para sua aprovação.",
+        "schedule": "Toda segunda-feira às 9:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, crie os posts da próxima semana para minhas redes, com visuais e legendas, e salve-os como rascunhos para minha aprovação. Horário sugerido: toda segunda-feira às 9:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "ads-performance": {
+        "title": "Revisão de anúncios",
+        "description": "Revise suas campanhas da Meta, sinalize anúncios que desperdiçam verba e sugira o que pausar ou escalar.",
+        "schedule": "Dias úteis às 8:00",
+        "prompt": "Configure uma tarefa recorrente: todo dia útil, revise minhas campanhas da Meta, sinalize anúncios que desperdiçam verba e sugira o que pausar ou escalar. Horário sugerido: de segunda a sexta às 8:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "weekly-report": {
+        "title": "Relatório semanal de marketing",
+        "description": "Um resumo de sexta com investimento, leads, melhores posts e o foco da próxima semana.",
+        "schedule": "Toda sexta-feira às 16:00",
+        "prompt": "Configure uma tarefa recorrente: toda sexta-feira, prepare um resumo de marketing com investimento, leads, melhores posts e o foco da próxima semana. Horário sugerido: toda sexta-feira às 16:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "competitor-watch": {
+        "title": "Radar de concorrentes",
+        "description": "Confira anúncios e posts da concorrência e me avise sobre ofertas, campanhas ou mensagens novas.",
+        "schedule": "Toda segunda-feira às 9:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, confira os anúncios e posts dos meus concorrentes e me conte sobre ofertas, campanhas ou mensagens novas. Horário sugerido: toda segunda-feira às 9:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "weekly-blog": {
+        "title": "Artigo semanal do blog",
+        "description": "Escolha um tema que as pessoas buscam no seu mercado e escreva um artigo SEO para revisão.",
+        "schedule": "Toda terça-feira às 9:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, escolha um tema que as pessoas buscam no meu mercado e escreva um artigo SEO para o blog, como rascunho para minha revisão. Horário sugerido: toda terça-feira às 9:00. Confirme o horário comigo e depois crie a tarefa."
+      },
+      "trend-ideas": {
+        "title": "Ideias de tendências",
+        "description": "Identifique temas e formatos em alta no seu setor e transforme-os em ideias de posts.",
+        "schedule": "Toda quarta-feira às 10:00",
+        "prompt": "Configure uma tarefa recorrente: toda semana, identifique temas e formatos em alta no meu setor e transforme-os em ideias de posts. Horário sugerido: toda quarta-feira às 10:00. Confirme o horário comigo e depois crie a tarefa."
+      }
+    }
+  },
+  "socials": {
+    "title": "Calendário",
+    "charactersCount": "{count}/{max} caracteres",
+    "captionTooLong": "{count}/{max}: passa do limite do {name}",
+    "loading": "Carregando posts",
+    "create": "Criar posts sociais",
+    "createRequest": "Me ajude a planejar e criar posts para minhas redes sociais.",
+    "addRequest": "Crie um post para minhas redes sociais para publicar em {date}.",
+    "openPost": "Abrir post ({status})",
+    "status": {
+      "draft": "Rascunho",
+      "needs_review": "Para revisar",
+      "scheduled": "Agendado",
+      "publishing": "Publicando",
+      "published": "Publicado",
+      "failed": "Falhou",
+      "partial": "Parcial"
+    },
+    "platforms": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "youtube": "YouTube",
+      "threads": "Threads",
+      "pinterest": "Pinterest"
+    },
+    "postTypes": {
+      "feed": "Post",
+      "reel": "Reel",
+      "story": "Story",
+      "carousel": "Carrossel"
+    },
+    "panel": {
+      "back": "Voltar",
+      "loading": "Carregando post",
+      "loadError": "Não conseguimos carregar este post.",
+      "title": {
+        "draft": "Revisar post",
+        "needs_review": "Revisar post",
+        "scheduled": "Post agendado",
+        "publishing": "Publicando post",
+        "published": "Post publicado",
+        "failed": "Revisar post",
+        "partial": "Post publicado em parte"
+      },
+      "caption": "Legenda",
+      "noCaption": "Sem legenda",
+      "editCaption": "Editar legenda",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "saved": "Legenda salva",
+      "platform": "Plataforma",
+      "type": "Tipo",
+      "schedule": "Agendamento",
+      "editSchedule": "Alterar data e hora",
+      "approve": "Aprovar e agendar",
+      "approved": "Post aprovado e agendado",
+      "edit": "Editar",
+      "editRequest": "Me ajude a atualizar este post ({id}).",
+      "reschedule": "Reagendar",
+      "rescheduleTitle": "Reagendar post",
+      "rescheduleBody": "Escolha o dia e a hora para este post.",
+      "rescheduled": "Novo horário salvo",
+      "cancelSchedule": "Cancelar agendamento",
+      "cancelled": "Agendamento cancelado. O post voltou para revisão.",
+      "delete": "Excluir post",
+      "deleteConfirm": "Excluir este post?",
+      "deleteYes": "Sim, excluir",
+      "deleted": "Post excluído",
+      "accountMissing": "Conecte sua conta do {platform} para publicar este post.",
+      "platformName": {
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "tiktok": "TikTok",
+        "linkedin": "LinkedIn",
+        "x": "X",
+        "youtube": "YouTube",
+        "threads": "Threads",
+        "pinterest": "Pinterest"
+      },
+      "connect": "Conectar",
+      "viewPublished": "Ver publicação"
+    },
+    "reschedule": {
+      "day": "Dia da semana",
+      "previousWeek": "Semana anterior",
+      "nextWeek": "Próxima semana",
+      "time": "Hora do dia",
+      "timeLabel": "{hour}:{minute} {period} · {zone}",
+      "hour": "Hora",
+      "minute": "Minuto",
+      "period": "AM ou PM",
+      "inPast": "Escolha uma data e hora no futuro.",
+      "confirm": "Confirmar novo horário"
+    }
+  },
+  "ads": {
+    "loading": "Carregando Ads…",
+    "loadError": "Não conseguimos carregar o Meta Ads.",
+    "retry": "Tentar de novo",
+    "connectedToast": "Meta Ads conectado. Escolha sua conta de anúncios.",
+    "connectFailedToast": "Não conseguimos conectar o Meta Ads. Tente de novo.",
+    "locked": {
+      "title": "Conecte a Meta para desbloquear Ads",
+      "body": "Crie campanhas no Facebook e Instagram com seus criativos, acompanhe gasto e cliques e deixe a Chizpa sugerir melhorias.",
+      "expiredTitle": "Reconecte o Meta Ads",
+      "expiredBody": "A conexão com a Meta expirou ou perdeu permissões. Reconecte para continuar vendo e lançando campanhas.",
+      "connect": "Conectar Meta Ads",
+      "reconnect": "Reconectar Meta Ads",
+      "startInChat": "Começar com Meta Ads",
+      "startRequest": "Quero começar a anunciar na Meta. Me guie para conectar minha conta e montar a primeira campanha."
+    },
+    "accounts": {
+      "title": "Escolha sua conta de anúncios",
+      "body": "A Chizpa vai lançar e medir as campanhas na conta que você escolher.",
+      "refresh": "Atualizar",
+      "loading": "Carregando contas…",
+      "empty": "A conexão não tem contas de anúncios. Crie uma no Meta Business e atualize.",
+      "use": "Usar esta conta",
+      "disconnect": "Desconectar Meta Ads",
+      "selectedToast": "Vamos usar a conta {name}."
+    },
+    "manager": {
+      "tabsLabel": "Seções de Ads",
+      "tabs": {
+        "campaigns": "Campanhas",
+        "analytics": "Análises"
+      },
+      "title": "Gerenciador de anúncios",
+      "dateRange": "Período",
+      "presets": {
+        "lastWeek": "Última semana",
+        "last30": "Últimos 30 dias",
+        "last90": "Últimos 90 dias"
+      },
+      "sync": "Atualizar métricas",
+      "syncQueued": "Atualizando métricas da Meta…",
+      "create": "Criar campanha",
+      "loading": "Carregando campanhas…",
+      "loadError": "Não conseguimos carregar as campanhas.",
+      "retry": "Tentar de novo",
+      "empty": {
+        "title": "Ainda não há campanhas",
+        "body": "Crie sua primeira campanha e a Chizpa vai acompanhar o desempenho, otimizar o gasto e sugerir ações.",
+        "cta": "Criar primeira campanha"
+      },
+      "columns": {
+        "name": "Nome",
+        "status": "Status",
+        "spend": "Gasto",
+        "budget": "Orçamento diário",
+        "clicks": "Cliques",
+        "actions": "Ações"
+      },
+      "pause": "Pausar {name}",
+      "resume": "Retomar {name}",
+      "pausedToast": "{name} pausada.",
+      "resumedToast": "{name} retomada.",
+      "status": {
+        "active": "Ativa",
+        "paused": "Pausada",
+        "pending_review": "Em análise",
+        "rejected": "Rejeitada",
+        "with_issues": "Com problemas",
+        "billing_required": "Falta pagamento",
+        "completed": "Concluída",
+        "archived": "Arquivada",
+        "deleted": "Excluída",
+        "unknown": "Desconhecido"
+      }
+    },
+    "analytics": {
+      "loading": "Carregando estatísticas…",
+      "statistics": "Estatísticas",
+      "totalSpend": "Gasto total",
+      "linkClicks": "Cliques no link",
+      "cpc": "CPC",
+      "cpm": "CPM",
+      "dailySpend": "Gasto diário",
+      "pixel": {
+        "title": "Adicione um Pixel da Meta para desbloquear conversões.",
+        "body": "Com o pixel você pode otimizar por leads ou compras e medir resultados reais.",
+        "cta": "Adicionar um pixel",
+        "dismiss": "Ocultar aviso do pixel"
+      },
+      "topTitle": "Campanhas com melhor desempenho",
+      "topEmpty": "Quando suas campanhas gastarem, as que mais recebem cliques aparecem aqui.",
+      "topLine": "{clicks} cliques · {spend}"
+    },
+    "wizard": {
+      "back": "Voltar",
+      "continue": "Continuar",
+      "loading": "Carregando campanha…",
+      "loadError": "Não conseguimos abrir este rascunho.",
+      "steps": {
+        "1": {
+          "title": "Estrutura da campanha",
+          "description": "Onde seus anúncios devem rodar?"
+        },
+        "2": {
+          "title": "Escolha os criativos",
+          "description": "Escolha até 5 imagens ou vídeos; cada um vira uma variante do anúncio."
+        },
+        "3": {
+          "title": "Textos do anúncio",
+          "description": "Revise o texto, o título e o link de cada variante."
+        },
+        "4": {
+          "title": "Revisar e lançar",
+          "description": "Confira os detalhes antes de lançar o teste."
+        },
+        "5": {
+          "title": "Ajustar a campanha",
+          "description": "Orçamento, otimização e países."
+        }
+      },
+      "structure": {
+        "title": "Estrutura",
+        "recommended": {
+          "title": "Recomendada",
+          "body": "Uma campanha nova com um conjunto de anúncios e uma variante por criativo."
+        },
+        "existing": {
+          "title": "Usar uma existente",
+          "body": "Adicione um conjunto de anúncios novo a uma campanha que você já tem.",
+          "none": "Ainda não há campanhas nesta conta.",
+          "select": "Campanha"
+        },
+        "name": "Nome da campanha",
+        "namePlaceholder": "Ex.: Lançamento da temporada"
+      },
+      "creatives": {
+        "tabs": {
+          "image": "Imagens",
+          "video": "Vídeos"
+        },
+        "count": "{count} de {max}",
+        "max": "Você pode escolher até {max} criativos.",
+        "uploaded": "Arquivo enviado para a Library.",
+        "loading": "Carregando criativos…",
+        "asset": "Criativo",
+        "empty": "Não há criativos prontos. Envie um ou crie no chat."
+      },
+      "copy": {
+        "variants": "Variantes",
+        "primaryText": "Texto principal",
+        "headline": "Título",
+        "characters": "{count}/{max} caracteres",
+        "regenerate": "Gerar de novo",
+        "callToAction": "Chamada para ação",
+        "url": "URL do site",
+        "urlInvalid": "Use uma URL completa que comece com https://",
+        "approve": "Aprovar",
+        "replace": "Trocar criativos"
+      },
+      "review": {
+        "tip": "Lançamos um teste: a Meta divide o orçamento entre suas variantes e em poucos dias você saberá qual funciona melhor.",
+        "structure": "Estrutura",
+        "newCampaign": "Campanha nova · {count, plural, one {# anúncio} other {# anúncios}}",
+        "location": "Localização",
+        "budget": "Orçamento diário",
+        "optimization": "Otimização",
+        "optimizations": {
+          "link_clicks": "Cliques no link",
+          "lead": "Leads",
+          "purchase": "Compras",
+          "complete_registration": "Cadastros"
+        },
+        "euNotice": "UE/EEE não será incluída: a Meta exige dados de beneficiário e pagador para anunciar lá.",
+        "billing": "A conta de anúncios não tem um método de pagamento válido. Adicione na Meta e verifique de novo.",
+        "recheck": "Verificar de novo",
+        "problems": {
+          "billing": "Falta um método de pagamento na conta de anúncios.",
+          "campaign": "Escolha a campanha existente onde adicionar os anúncios.",
+          "creatives": "Escolha pelo menos um criativo.",
+          "copy": "Preencha o texto, o título e uma URL https:// em cada variante.",
+          "budget": "O orçamento diário mínimo desta conta é {min}.",
+          "countries": "Escolha pelo menos um país.",
+          "euCountries": "Remova os países da UE/EEE.",
+          "pixel": "Essa otimização precisa de um pixel conectado."
+        },
+        "launch": "Lançar teste",
+        "adjust": "Ajustar configurações"
+      },
+      "adjust": {
+        "budget": "Orçamento diário ({currency})",
+        "decrease": "Diminuir orçamento",
+        "increase": "Aumentar orçamento",
+        "minimum": "O mínimo para esta conta é {amount}.",
+        "optimization": "Otimização de conversões",
+        "refresh": "Atualizar",
+        "noPixel": "Nenhum pixel conectado: adicione na Meta e clique em Atualizar.",
+        "locations": "Países",
+        "euExcluded": "Os países da UE/EEE não estão disponíveis.",
+        "confirm": "Confirmar alterações"
+      },
+      "preview": {
+        "formatLabel": "Formato da prévia",
+        "formats": {
+          "facebook": "Post FB",
+          "instagram": "Post IG",
+          "story": "Story"
+        },
+        "sponsored": "Patrocinado",
+        "placeholderText": "O texto principal do anúncio aparecerá aqui.",
+        "placeholderHeadline": "Título do anúncio",
+        "cta": {
+          "LEARN_MORE": "Saiba mais",
+          "SHOP_NOW": "Comprar agora",
+          "SIGN_UP": "Cadastre-se",
+          "BOOK_NOW": "Reservar",
+          "CONTACT_US": "Fale conosco",
+          "GET_OFFER": "Obter oferta",
+          "GET_QUOTE": "Pedir orçamento",
+          "SUBSCRIBE": "Assinar",
+          "WATCH_MORE": "Assistir mais",
+          "DOWNLOAD": "Baixar"
+        }
+      },
+      "discard": {
+        "title": "Descartar o progresso do lançamento?",
+        "body": "Este rascunho de campanha será excluído. Nada foi publicado na Meta.",
+        "keep": "Continuar editando",
+        "confirm": "Descartar"
+      },
+      "launch": {
+        "title": "Lançamento",
+        "launching": "Lançando sua campanha…",
+        "launchingBody": "Criamos tudo pausado e ativamos no final. Leva menos de um minuto.",
+        "launched": "Campanha lançada!",
+        "launchedBody": "A Meta revisa os anúncios antes de exibi-los; costuma levar algumas horas.",
+        "failed": "Não conseguimos lançar a campanha",
+        "failedBody": "Revise as configurações e tente de novo.",
+        "viewCampaigns": "Ver campanhas",
+        "backToReview": "Voltar para revisão"
+      }
+    }
+  },
+  "integrations": {
+    "title": "Suas integrações",
+    "loadError": "Não conseguimos carregar as integrações.",
+    "retry": "Tentar novamente",
+    "groups": {
+      "social": "Redes sociais",
+      "ads": "Ads",
+      "website": "Site"
+    },
+    "platforms": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "youtube": "YouTube",
+      "threads": "Threads",
+      "pinterest": "Pinterest"
+    },
+    "metaAds": "Meta Ads",
+    "openAds": "Abrir o gerenciador de Ads",
+    "destination": {
+      "choose": "Escolher",
+      "back": "Voltar",
+      "loading": "Carregando opções",
+      "loadingTitle": "Escolha onde publicar",
+      "loadError": "Não conseguimos carregar as opções desta conta.",
+      "retry": "Tentar de novo",
+      "personal": "Meu perfil pessoal",
+      "save": "Salvar",
+      "saved": "Pronto, vamos publicar em {name}",
+      "savedPersonal": "Pronto, vamos publicar no seu perfil pessoal",
+      "facebookPage": {
+        "title": "Escolha sua página do Facebook",
+        "subtitle": "Vamos publicar nesta página. Você pode trocá-la quando quiser.",
+        "pending": "Falta escolher a página",
+        "change": "Trocar a página do Facebook",
+        "empty": "Sua conta não administra nenhuma página. Crie uma no Facebook e conecte de novo."
+      },
+      "linkedinOrganization": {
+        "title": "Onde publicamos no LinkedIn?",
+        "subtitle": "No seu perfil pessoal ou em uma página de empresa que você administra.",
+        "pending": "Falta escolher onde publicar",
+        "change": "Trocar onde publicamos no LinkedIn",
+        "empty": "Não encontramos páginas de empresa que você administra."
+      },
+      "pinterestBoard": {
+        "title": "Escolha uma pasta do Pinterest",
+        "subtitle": "Os pins serão salvos nesta pasta.",
+        "pending": "Falta escolher a pasta",
+        "change": "Trocar a pasta do Pinterest",
+        "empty": "Sua conta não tem pastas. Crie uma no Pinterest e tente de novo."
+      }
+    },
+    "website": {
+      "wordpress": {
+        "name": "WordPress",
+        "help": "Conecte seu site do WordPress.com com um clique ou um WordPress próprio com uma senha de aplicativo (Usuários › Perfil)."
+      },
+      "shopify": {
+        "name": "Shopify",
+        "help": "Instale o app da Chizpa na sua loja ou use o token de um app personalizado com a permissão write_content."
+      },
+      "oauth": {
+        "wordpress": {
+          "action": "Conectar com WordPress.com",
+          "help": "O WordPress.com vai pedir para você escolher o site onde publicar.",
+          "or": "ou conecte um WordPress próprio"
+        },
+        "shopify": {
+          "action": "Conectar com Shopify",
+          "help": "Você vai instalar o app da Chizpa com permissão para publicar no blog da loja.",
+          "or": "ou use um token de acesso"
+        }
+      },
+      "blog": {
+        "title": "Escolha o blog do Shopify",
+        "subtitle": "Os artigos de {shop} serão publicados neste blog.",
+        "pending": "Falta escolher o blog",
+        "choose": "Escolher",
+        "change": "Trocar o blog do Shopify",
+        "back": "Voltar",
+        "loading": "Carregando blogs",
+        "loadError": "Não conseguimos carregar os blogs da loja.",
+        "retry": "Tentar novamente",
+        "empty": "A loja não tem blogs. Crie um no Shopify (Loja virtual › Blog) e volte.",
+        "save": "Salvar",
+        "saved": "Vamos publicar em {name}."
+      },
+      "custom": {
+        "name": "Personalizado",
+        "help": "Vamos te dar um endpoint com seus artigos publicados para o seu site exibi-los."
+      },
+      "webhook": {
+        "name": "Webhook",
+        "help": "Enviaremos cada artigo publicado como JSON assinado com HMAC para esta URL."
+      },
+      "fields": {
+        "siteUrl": "URL do site",
+        "username": "Usuário",
+        "appPassword": "Senha de aplicativo",
+        "shopDomain": "Domínio da loja",
+        "blogId": "ID do blog",
+        "accessToken": "Token de acesso",
+        "url": "URL do webhook",
+        "secret": "Segredo de assinatura",
+        "blogPageUrl": "URL do seu blog"
+      },
+      "placeholders": {
+        "siteUrl": "https://seusite.com",
+        "username": "admin",
+        "appPassword": "xxxx xxxx xxxx xxxx",
+        "shopDomain": "sualoja.myshopify.com",
+        "blogId": "123456789",
+        "accessToken": "shpat_…",
+        "url": "https://seusite.com/api/chizpa",
+        "secret": "Deixe vazio para gerar um",
+        "blogPageUrl": "https://seusite.com/blog"
+      },
+      "optional": "(opcional)",
+      "connect": "Conectar {name}",
+      "connectTitle": "Conectar {name}",
+      "connectAction": "Verificar e conectar",
+      "verifying": "Verificando…",
+      "replaces": "Isto substitui sua conexão atual com {name}.",
+      "back": "Voltar",
+      "done": "Pronto",
+      "connected": "Conectado",
+      "connectedToast": "{name} foi conectado.",
+      "disconnect": "Desconectar {name}",
+      "disconnectYes": "Desconectar",
+      "disconnectedToast": "{name} foi desconectado.",
+      "cancel": "Cancelar",
+      "copy": "Copiar {label}",
+      "copied": "Copiado",
+      "customHelp": "Consulte este endpoint a partir do seu site para exibir os artigos publicados.",
+      "endpoint": "Endpoint de artigos",
+      "secretOnce": "Guarde este segredo agora: não vamos mostrá-lo de novo.",
+      "errors": {
+        "unsafeUrl": "A URL deve apontar para um site público.",
+        "credentials": "As credenciais não funcionaram. Verifique o usuário e a chave.",
+        "unreachable": "Não conseguimos acessar o site. Verifique a URL e tente novamente."
+      }
+    },
+    "notConnected": "Não conectado",
+    "connected": "Conectado",
+    "reconnectStatus": "Reconectar",
+    "soon": "Em breve",
+    "connect": "Conectar {name}",
+    "reconnect": "Reconectar {name}",
+    "disconnect": "Desconectar {name}",
+    "disconnectYes": "Desconectar",
+    "cancel": "Cancelar",
+    "connectedToast": "{name} foi conectado.",
+    "disconnectedToast": "{name} foi desconectado.",
+    "deniedToast": "Você cancelou a conexão.",
+    "failedToast": "Não conseguimos conectar a conta. Tente novamente."
+  },
+  "statusPages": {
+    "home": "Ir para o início",
+    "notFound": {
+      "kicker": "Erro 404",
+      "title": "Aqui não tem nada",
+      "body": "Chizpita procurou em todo lugar e esta página não existe. O link pode ter mudado.",
+      "alt": "Chizpita, um cachorro de argila branco com óculos escuros, apontando para o outro lado"
+    },
+    "error": {
+      "kicker": "Algo deu errado",
+      "title": "Um segundo, algo quebrou",
+      "body": "Chizpita já avisou a equipe. Respire e tente de novo.",
+      "retry": "Tentar de novo",
+      "reference": "Código de referência",
+      "alt": "Chizpita meditando sentado, de olhos fechados"
+    }
+  },
+  "noSubscription": {
+    "meta": "Plano inativo",
+    "kicker": "Plano inativo",
+    "states": {
+      "none": { "title": "Você ainda não tem um plano", "body": "Escolha um e Chizpita começa a trabalhar." },
+      "canceled": { "title": "Seu plano terminou", "body": "Seu conteúdo continua salvo. Reative o plano para voltar a criar." },
+      "paused": { "title": "Seu plano está pausado", "body": "Seus créditos não vencem enquanto isso. Retome quando quiser." },
+      "past_due": { "title": "Não conseguimos cobrar seu plano", "body": "Passaram mais de 3 dias sem pagamento, então ele ficou somente leitura. Atualize sua forma de pagamento." }
+    },
+    "endedOn": "Terminou em {date}.",
+    "graceEndedOn": "O acesso completo terminou em {date}.",
+    "ownerOnly": "Só o dono da equipe pode reativar o plano. Avise a ele.",
+    "cta": {
+      "reactivate": "Reativar",
+      "resume": "Retomar plano",
+      "payment": "Atualizar pagamento",
+      "plans": "Ver planos",
+      "changePlan": "Trocar de plano",
+      "help": "Central de ajuda"
+    },
+    "alt": "Chizpita recostado, esperando com calma"
+  },
+  "accountError": {
+    "meta": "Problema com sua conta",
+    "kicker": "Sua conta",
+    "states": {
+      "unverified": { "title": "Falta confirmar seu e-mail", "body": "Enviamos um link quando você se cadastrou. Abra e pronto. Não chegou? Reenviamos." },
+      "link_expired": { "title": "Esse link não vale mais", "body": "Os links de confirmação vencem. Peça um novo e use na hora." },
+      "suspended": { "title": "Sua conta está suspensa", "body": "Por enquanto não conseguimos abri-la. Escreva para nós e vamos analisar." },
+      "no_access": { "title": "Você não tem acesso a isto", "body": "Seu usuário não faz parte desta equipe. Peça um convite a quem administra ou entre com outra conta." },
+      "generic": { "title": "Há um problema com sua conta", "body": "Não conseguimos abri-la. Tente entrar de novo ou escreva para nós." }
+    },
+    "resend": {
+      "label": "Seu e-mail",
+      "cta": "Reenviar link",
+      "sent": "Pronto. Confira sua caixa de entrada e o spam.",
+      "error": "Não conseguimos enviar. Tente de novo em um minuto."
+    },
+    "cta": {
+      "login": "Entrar",
+      "help": "Central de ajuda",
+      "support": "Falar com o suporte"
+    },
+    "alt": "Chizpita com um notebook, conferindo sua conta"
+  },
+  "errors": {
+    "ACCOUNT_REQUIRED": "Conecte a conta ou o blog antes de agendar.",
+    "SCHEDULE_IN_PAST": "Essa data já passou. Escolha uma no futuro.",
+    "UNAUTHENTICATED": "Sua sessão expirou. Entre novamente.",
+    "FORBIDDEN": "Você não tem permissão para isto.",
+    "NOT_FOUND": "Não encontramos o que você procurava.",
+    "VALIDATION": "Confira os dados informados.",
+    "QUOTA_EXCEEDED": "Você atingiu o limite do seu plano.",
+    "SUBSCRIPTION_READ_ONLY": "Seu plano está somente leitura. Reative-o para continuar criando.",
+    "CREDITS_INSUFFICIENT": "Seus créditos não são suficientes.",
+    "RATE_LIMITED": "Você está indo rápido demais. Espere um momento.",
+    "CONFLICT": "Alguém mudou isto. Recarregue e tente de novo.",
+    "PROVIDER_FAILED": "Um serviço externo falhou. Tente de novo.",
+    "INTERNAL": "Algo deu errado do nosso lado."
+  },
+  "billing": {
+    "back": "Voltar",
+    "metaCredits": "Comprar créditos",
+    "metaUpgrade": "Planos",
+    "creditsTitle": "Consiga mais créditos",
+    "creditsSubtitle": "Os créditos comprados duram um ano. Os que vencem antes são sempre usados primeiro.",
+    "balance": "Saldo atual: {count} créditos",
+    "packCredits": "{count} créditos",
+    "buy": "Comprar",
+    "customTitle": "Valor personalizado",
+    "customSummary": "{credits} créditos por {price}",
+    "customLabel": "Valor em dólares",
+    "topupProductName": "Créditos da Chizpa",
+    "upgradeTitle": "Escolha seu plano",
+    "upgradeSubtitle": "Preços em dólares, sem impostos. Mude ou cancele quando quiser.",
+    "cadences": {
+      "month": "Mensal",
+      "quarter": "Trimestral",
+      "semester": "Semestral",
+      "year": "Anual"
+    },
+    "perMonth": "/mês",
+    "billedTotal": "{price} por período",
+    "monthlyCredits": "{count} créditos por mês",
+    "dailyBonus": "+{count} créditos diários",
+    "brandsLimit": "Até {count} marcas",
+    "brandsUnlimited": "Marcas ilimitadas",
+    "membersLimit": "Até {count} pessoas",
+    "membersUnlimited": "Pessoas ilimitadas",
+    "parallel": "{count} gerações em paralelo",
+    "subscribe": "Assinar",
+    "currentPlan": "Seu plano atual",
+    "unavailable": "Indisponível",
+    "managersOnly": "Só o dono da equipe pode gerenciar a cobrança.",
+    "reasons": {
+      "brands": "Você atingiu o limite de marcas do seu plano.",
+      "members": "Você atingiu o limite de pessoas do seu plano.",
+      "credits": "Seus créditos acabaram."
+    },
+    "successTitle": "Pagamento recebido!",
+    "successBody": "Estamos creditando sua compra. Pode levar alguns segundos.",
+    "successCta": "Voltar para a Chizpa",
+    "manage": "Gerenciar cobrança",
+    "planTitle": "Plano",
+    "status": {
+      "active": "Ativo",
+      "trialing": "Em teste",
+      "past_due": "Pagamento pendente",
+      "paused": "Pausado",
+      "canceled": "Cancelado",
+      "incomplete": "Incompleto"
+    },
+    "renewsOn": "Renova em {date}",
+    "cancelsOn": "Termina em {date}",
+    "noPlan": "Você está no período de teste.",
+    "choosePlan": "Ver planos",
+    "getCredits": "Comprar créditos",
+    "available": "Disponíveis",
+    "reserved": "Em uso",
+    "grantsTitle": "Seus créditos",
+    "expiresOn": "Vence em {date}",
+    "noExpiry": "Sem vencimento",
+    "remainingOf": "{remaining} de {granted}",
+    "sources": {
+      "plan": "Plano",
+      "daily_bonus": "Bônus diário",
+      "topup": "Recarga",
+      "referral": "Indicação",
+      "admin": "Ajuste",
+      "trial": "Teste",
+      "extra": "Extra"
+    },
+    "historyTitle": "Movimentações",
+    "historyEmpty": "Ainda não há movimentações.",
+    "types": {
+      "grant": "Créditos recebidos",
+      "reserve": "Reservado",
+      "capture": "Consumido",
+      "release": "Devolvido",
+      "expire": "Vencido",
+      "adjust": "Ajuste"
+    },
+    "loadMore": "Carregar mais",
+    "invoicesTitle": "Faturas",
+    "invoiceNumber": "Fatura {number}",
+    "download": "Baixar",
+    "payOnline": "Pagar online",
+    "invoiceStatus": {
+      "open": "Aguardando pagamento",
+      "paid": "Paga",
+      "void": "Anulada",
+      "uncollectible": "Incobrável"
+    },
+    "retryPayment": "Tentar o pagamento de novo",
+    "retryDone": "Pagamento realizado.",
+    "cardDeclined": "Seu banco recusou a cobrança. Confira sua forma de pagamento em \"Gerenciar cobrança\" e tente de novo.",
+    "stripeUnavailable": "A cobrança online está indisponível no momento. Você pode ver seu plano, mas não alterá-lo.",
+    "pastDueNotice": "Não conseguimos cobrar sua última fatura. Tente o pagamento de novo em Faturas ou atualize sua forma de pagamento.",
+    "pausedNotice": "Seu plano está pausado desde {date}. Não há cobrança enquanto durar a pausa.",
+    "changePlan": "Mudar de plano",
+    "switchTo": "Mudar para este plano",
+    "changeTitle": "Mudar para {plan}",
+    "changeUpgradeBody": "O novo plano começa agora e você paga a diferença proporcional ao tempo restante: cerca de {amount}, sem impostos. Os créditos adicionais chegam na hora.",
+    "changeDowngradeBody": "Você mantém o plano atual até {date}. A partir desse dia passa para o novo plano, sem cobrança agora.",
+    "confirmChange": "Confirmar mudança",
+    "upgradeDone": "Plano atualizado.",
+    "downgradeScheduled": "Mudança de plano agendada.",
+    "pendingChange": "Mudança agendada: você passa para {plan} ({cadence}) em {date}.",
+    "discardPending": "Descartar mudança",
+    "pendingDiscarded": "Mudança descartada.",
+    "cancelPlan": "Cancelar plano",
+    "cancelDone": "Seu plano termina no fim do período.",
+    "reactivate": "Reativar plano",
+    "reactivateDone": "Plano reativado.",
+    "pausePlan": "Pausar plano",
+    "pauseDone": "Plano pausado.",
+    "resume": "Retomar plano",
+    "resumeDone": "Plano retomado.",
+    "keepPlan": "Manter",
+    "close": "Fechar",
+    "confirm": {
+      "cancel": {
+        "title": "Cancelar seu plano?",
+        "body": "Você continua usando a Chizpa até {date}. Depois ele não será renovado, e você pode reativá-lo antes dessa data.",
+        "action": "Cancelar plano"
+      },
+      "pause": {
+        "title": "Pausar seu plano?",
+        "body": "Não há cobrança enquanto estiver pausado. A pausa termina sozinha no limite máximo permitido; você pode retomar antes.",
+        "action": "Pausar plano"
+      }
+    }
+  },
+  "emails": {
+    "defaultTeamName": "Equipe de {name}",
+    "verification": {
+      "subject": "Confirme seu email na Chizpa",
+      "body": "Clique no botão para confirmar seu email e ativar sua conta. O link expira em 24 horas.",
+      "cta": "Confirmar meu email"
+    },
+    "magicLink": {
+      "subject": "Seu link para entrar na Chizpa",
+      "body": "Clique no botão para entrar. O link expira em 15 minutos e só funciona uma vez.",
+      "cta": "Entrar na Chizpa"
+    },
+    "invitation": {
+      "subject": "{inviter} convidou você para {team} na Chizpa",
+      "body": "{inviter} quer que você entre em {team} para criar e agendar marketing com a Chizpita.",
+      "cta": "Aceitar convite"
+    }
+  },
+  "brandDna": {
+    "title": "Brand DNA",
+    "subtitle": "A identidade que a Chizpita usa para criar todo o seu conteúdo.",
+    "score": "Brand DNA Score",
+    "scoreLabel": "Brand DNA Score {score}%",
+    "workspaceHint": "Complete as seções para aumentar o score e melhorar o que é criado.",
+    "researchRunning": "Estamos analisando seu site; os dados serão preenchidos sozinhos em alguns minutos.",
+    "save": "Salvar",
+    "saved": "Alterações salvas",
+    "collapse": "Recolher {section}",
+    "expand": "Expandir {section}",
+    "status": { "completed": "Concluído", "incomplete": "Incompleto" },
+    "sections": {
+      "identity": "Identidade da marca",
+      "visual": "Identidade visual",
+      "voice": "Voz e público",
+      "strategy": "Estratégia",
+      "products": "Produtos",
+      "memory": "Memória"
+    },
+    "memory": {
+      "hint": "Preferências duradouras que a Chizpita considera ao criar. Ela também as salva pelo chat quando você pede para lembrar algo.",
+      "label": "Memória",
+      "placeholder": "Ex.: nas newsletters, chamamos os assinantes de «membros».",
+      "scope": "Escopo",
+      "add": "Adicionar",
+      "save": "Salvar",
+      "edit": "Editar memória",
+      "delete": "Apagar memória",
+      "list": "Memórias salvas",
+      "loading": "Carregando memórias",
+      "error": "Não foi possível carregar as memórias.",
+      "empty": "Ainda não há memórias salvas.",
+      "scopes": {
+        "general": "Geral",
+        "image": "Imagens",
+        "video": "Vídeo",
+        "email": "Email",
+        "newsletter": "Newsletter",
+        "social": "Redes",
+        "ads": "Ads",
+        "seo": "SEO"
+      }
+    },
+    "contentLanguages": {
+      "es": "Espanhol",
+      "en": "Inglês",
+      "pt-BR": "Português (Brasil)",
+      "fr": "Francês",
+      "de": "Alemão",
+      "it": "Italiano"
+    },
+    "identity": {
+      "name": "Nome da marca",
+      "description": "Descrição",
+      "descriptionPlaceholder": "O que sua marca faz, para quem e o que a torna diferente.",
+      "websiteUrl": "Site",
+      "contentLanguage": "Idioma do conteúdo",
+      "invalid": {
+        "name": "Escreva um nome de até 80 caracteres.",
+        "description": "A descrição aceita até 2000 caracteres.",
+        "websiteUrl": "Escreva uma URL válida, por exemplo https://suamarca.com.",
+        "contentLanguage": "Escolha um idioma da lista."
+      }
+    },
+    "visual": {
+      "colors": "Cores da marca",
+      "editColor": "Editar cor {color}",
+      "removeColor": "Remover cor {color}",
+      "addColor": "Adicionar cor",
+      "font": "Tipografia",
+      "fontHint": "Busque uma fonte do Google Fonts ou escreva a sua.",
+      "fontPlaceholder": "Ex.: Inter",
+      "invalidFont": "Escreva um nome de fonte de até 80 caracteres.",
+      "logo": "Logo",
+      "logoAlt": "Logo da marca",
+      "logoHint": "SVG, PNG ou JPG · mínimo de {min} px no lado maior",
+      "uploadLogo": "Enviar logo",
+      "replaceLogo": "Substituir",
+      "removeLogo": "Remover",
+      "logoRejected": {
+        "type": "Formato não suportado. Use SVG, PNG, JPG ou WebP.",
+        "size": "O arquivo é grande demais.",
+        "small": "O logo deve ter pelo menos {min} px no lado maior (não um favicon)."
+      }
+    },
+    "voice": {
+      "invalid": "Revise os campos: algum texto é longo demais.",
+      "toneOfVoice": {
+        "label": "Tom de voz",
+        "hint": "Como sua marca fala: próxima, especialista, divertida…",
+        "placeholder": "Próximo e otimista, com humor leve."
+      },
+      "idealCustomer": {
+        "label": "Cliente ideal",
+        "hint": "Com quem você fala e o que importa para essa pessoa.",
+        "placeholder": "Profissionais de 25 a 40 anos que valorizam café especial."
+      }
+    },
+    "strategy": {
+      "invalid": "Revise os campos: algum texto é longo demais ou uma lista tem mais de 30 itens.",
+      "whatYouSell": {
+        "label": "O que você vende",
+        "hint": "Sua oferta principal em uma ou duas frases.",
+        "placeholder": "Café especial torrado na casa."
+      },
+      "uniqueSellingPoints": {
+        "label": "Propostas de valor",
+        "hint": "Uma por linha.",
+        "placeholder": "Torra semanal\nEntrega em 24 h"
+      },
+      "painPoints": {
+        "label": "Problemas que você resolve",
+        "hint": "Um por linha.",
+        "placeholder": "Café de supermercado sem sabor"
+      },
+      "keywords": {
+        "label": "Palavras-chave",
+        "hint": "Uma por linha.",
+        "placeholder": "café especial"
+      },
+      "slogan": {
+        "label": "Slogan",
+        "hint": "Opcional.",
+        "placeholder": "Café que faz diferença."
+      },
+      "mission": {
+        "label": "Missão",
+        "hint": "Opcional.",
+        "placeholder": "Levar café de origem a cada casa."
+      },
+      "differentiator": {
+        "label": "Diferencial",
+        "hint": "O que separa você da concorrência.",
+        "placeholder": "Trabalhamos direto com produtores."
+      },
+      "keywordsToAvoid": {
+        "label": "Palavras a evitar",
+        "hint": "Uma por linha.",
+        "placeholder": "barato"
+      }
+    }
+  },
+  "products": {
+    "title": "Produtos e serviços",
+    "subtitle": "O que você vende. A Chizpita usa isso para criar anúncios e posts.",
+    "addNew": "Adicionar novo",
+    "add": "Adicionar produto",
+    "search": "Buscar produtos",
+    "loading": "Carregando produtos",
+    "loadError": "Não conseguimos carregar os produtos.",
+    "emptyTitle": "Ainda não há produtos",
+    "emptyBody": "Adicione seus produtos ou serviços, ou importe-os da página deles.",
+    "noResults": "Sem resultados para “{query}”.",
+    "newTitle": "Novo produto",
+    "editTitle": "Editar produto",
+    "back": "Voltar",
+    "untitled": "Produto sem nome",
+    "noDescription": "Sem descrição",
+    "incomplete": "Incompleto",
+    "reassurance": "Fique tranquilo: você pode adicionar, remover ou editar produtos quando quiser.",
+    "quality": {
+      "label": {
+        "bad": "Incompleto",
+        "good": "Qualidade boa",
+        "perfect": "Qualidade perfeita"
+      },
+      "addImages": "Adicione {count, plural, one {# imagem} other {# imagens}} a mais para gerar conteúdo melhor e mais variado.",
+      "perfect": "Tudo certo. Já está pronto."
+    },
+    "editor": {
+      "imported": "Produto importado. Revise e salve.",
+      "importLabel": "Importar de URL",
+      "importPlaceholder": "https://sualoja.com/produto",
+      "import": "Importar",
+      "or": "ou",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Latte de baunilha",
+      "description": "Descrição",
+      "descriptionPlaceholder": "O que é, para quem e por que é bom.",
+      "images": "Imagens",
+      "upload": "Enviar imagem",
+      "uploadMore": "Adicionar mais",
+      "imageHint": "PNG, JPG ou WebP",
+      "removeImage": "Remover imagem",
+      "imageRejected": {
+        "type": "“{name}” não é uma imagem suportada.",
+        "size": "“{name}” é grande demais."
+      },
+      "gap": {
+        "titleAndImage": "Adicione um nome e uma imagem para concluir este produto.",
+        "title": "Adicione um nome para concluir este produto.",
+        "image": "Adicione uma imagem para concluir este produto."
+      },
+      "invalid": "Revise os dados do produto.",
+      "saved": "Produto salvo",
+      "save": "Salvar",
+      "remove": "Remover produto",
+      "confirmRemove": "Sim, remover",
+      "cancel": "Cancelar"
+    }
+  },
+  "competitors": {
+    "ads": {
+      "title": "Anúncios da concorrência",
+      "add": "Adicionar concorrente",
+      "filterLabel": "Filtrar por concorrente",
+      "all": "Todos",
+      "loading": "Carregando anúncios da concorrência",
+      "finding": "Buscando anúncios da concorrência…",
+      "tryAgain": "Tentar novamente",
+      "next": "Ver mais anúncios",
+      "runningDays": "{days, plural, one {Ativo há # dia} other {Ativo há # dias}}",
+      "runningNow": "Ativo agora",
+      "noPreview": "Sem prévia",
+      "noPreviewAvailable": "Este anúncio não tem prévia para clonar.",
+      "clone": "Clonar",
+      "cloneAria": "Clonar o anúncio de {name}",
+      "cloneInChat": "Clone este anúncio de {name} e adapte para a minha marca",
+      "creativeAlt": "Criativo do anúncio de {name}",
+      "noHeadline": "Sem título",
+      "noPrimaryText": "Sem texto principal",
+      "notAvailable": "Indisponível",
+      "back": "Voltar",
+      "cloneVisual": "Clonar visual",
+      "fields": {
+        "primaryText": "Texto principal",
+        "headline": "Título",
+        "cta": "Chamada para ação"
+      },
+      "empty": {
+        "title": "Veja o que a sua concorrência está anunciando",
+        "body": "Adicione seus concorrentes e a Chizpa trará os anúncios ativos deles para você identificar tendências, pegar ângulos e ficar um passo à frente.",
+        "add": "Adicionar concorrentes"
+      },
+      "noAds": {
+        "title": "Ainda não há anúncios da concorrência",
+        "body": "Seus concorrentes estão salvos, mas ainda não têm anúncios ativos. Volte após a próxima leitura ou adicione mais concorrentes.",
+        "manage": "Gerenciar concorrentes"
+      },
+      "pending": {
+        "one": "Buscando os anúncios de {name}. Costuma levar um momento; eles aparecerão aqui assim que a leitura terminar.",
+        "many": "Buscando anúncios de {count} concorrentes. Costuma levar um momento; eles aparecerão aqui assim que a leitura terminar."
+      },
+      "error": {
+        "title": "Não foi possível carregar os anúncios",
+        "body": "Algo deu errado ao carregar os anúncios da concorrência. Tente novamente em instantes."
+      },
+      "scrapeFailed": {
+        "title": "Não encontramos anúncios da concorrência",
+        "body": "Não conseguimos ler os anúncios desses concorrentes. Tente novamente ou verifique se a página do Facebook é pública."
+      }
+    },
+    "panel": {
+      "title": "Concorrentes",
+      "subtitle": "Adicione marcas para acompanhar os anúncios ativos",
+      "back": "Voltar",
+      "searchPlaceholder": "Buscar anunciantes…",
+      "searchLabel": "Buscar anunciantes",
+      "searching": "Buscando anunciantes",
+      "searchFailedTitle": "A busca falhou",
+      "searchFailedBody": "Tente novamente",
+      "noResultsTitle": "Nenhum resultado",
+      "noResultsBody": "Tente outro termo",
+      "savedTitle": "Concorrentes salvos",
+      "savedBody": "Os anúncios aparecerão quando terminarmos de lê-los",
+      "emptyTitle": "Nenhum concorrente adicionado",
+      "emptyBody": "Busque acima para adicionar anunciantes",
+      "savedCount": "Salvos · {count}",
+      "save": "{count, plural, =0 {Salvar concorrentes} one {Salvar 1 concorrente} other {Salvar # concorrentes}}",
+      "removing": "Removendo…",
+      "remove": "Remover {name}",
+      "followers": "{count} seguidores"
+    }
+  },
+  "onboarding": {
+    "metaTitle": "Nova marca",
+    "back": "Voltar",
+    "firstChat": {
+      "ads": "Me ajude a lançar meu primeiro anúncio na Meta",
+      "socials": "Me ajude a criar meu primeiro post nas redes",
+      "emails": "Me ajude a criar meu primeiro e-mail de marketing",
+      "seo": "Me ajude a escrever meu primeiro artigo de blog"
+    },
+    "progress": "Progresso do onboarding",
+    "skip": {
+      "trigger": "Pular",
+      "title": "Pular o onboarding?",
+      "description": "Você poderá criar conteúdo agora mesmo, mas para melhores resultados complete seu Brand DNA e seus produtos pela barra lateral.",
+      "continue": "Continuar o onboarding",
+      "confirm": "Ir para o workspace",
+      "close": "Fechar"
+    },
+    "websiteUrl": {
+      "title": "Primeiro, vamos conhecer sua marca",
+      "description": "Digite a URL do seu site e a Chizpita vai capturar o DNA da sua marca em menos de 2 minutos. Seus dados são privados.",
+      "label": "URL do site",
+      "placeholder": "https://suamarca.com",
+      "invalidUrl": "Digite uma URL válida.",
+      "noWebsite": "Não tenho site",
+      "analyze": "Analisar site",
+      "analyzing": "Analisando…"
+    },
+    "manual": {
+      "title": "Conte sobre sua marca",
+      "description": "Sem site, sem problema: um nome e uma descrição já bastam para começar.",
+      "name": "Nome da marca",
+      "namePlaceholder": "Ex.: Café da Ana",
+      "descriptionLabel": "Descrição",
+      "descriptionHint": "O que você vende, para quem e o que te torna diferente.",
+      "descriptionPlaceholder": "Cafeteria de cafés especiais em São Paulo com torra própria.",
+      "invalid": "Revise o nome (até 80 caracteres) e a descrição (até 2000).",
+      "continue": "Continuar"
+    },
+    "pillars": {
+      "title": "Onde você quer crescer?",
+      "description": "Escolha um ou mais canais e a Chizpita vai focar em trazer resultados neles.",
+      "notSure": "Ainda não sei",
+      "continue": "Continuar",
+      "ads": {
+        "title": "Anúncios",
+        "description": "Criativos melhores e orçamentos mais inteligentes: a Chizpita cuida de tudo."
+      },
+      "socials": {
+        "title": "Redes",
+        "description": "Publique com constância em todas as plataformas, sem trabalho manual."
+      },
+      "emails": {
+        "title": "Emails",
+        "description": "A Chizpita escreve, agenda e otimiza seus emails automaticamente."
+      },
+      "seo": {
+        "title": "SEO",
+        "description": "Conteúdo melhor e posições mais altas no Google: a Chizpita escreve tudo."
+      }
+    },
+    "analyzing": {
+      "title": "Analisando sua marca",
+      "description": "Estamos lendo {url} para extrair seu Brand DNA.",
+      "hint": "Costuma levar menos de 2 minutos. Você pode deixar esta aba aberta.",
+      "skipWait": "Preencher manualmente",
+      "extracts": {
+        "identity": "Nome, descrição e idioma",
+        "visual": "Cores, logo e tipografia",
+        "voice": "Tom de voz e cliente ideal",
+        "products": "Produtos e preços"
+      },
+      "failedTitle": "Não conseguimos analisar seu site",
+      "errors": {
+        "robots": "Seu site não permite que o analisemos (robots.txt). Você pode preencher seu Brand DNA manualmente.",
+        "unreachable": "Não conseguimos abrir seu site. Verifique se a URL está correta e no ar.",
+        "timeout": "Seu site demorou demais para responder. Tente de novo em alguns minutos.",
+        "generic": "Algo deu errado ao analisar seu site. Tente de novo ou preencha manualmente."
+      },
+      "retry": "Tentar de novo",
+      "manual": "Preencher manualmente"
+    },
+    "review": {
+      "title": "Brand DNA extraído",
+      "description": "Este é o núcleo da sua marca.",
+      "hint": "Revise e ajuste o que não representar você.",
+      "reach": "{action} → chegue a {score}%",
+      "ready": "Brand DNA pronto",
+      "productsRequired": "Adicione pelo menos um produto com nome e imagem para continuar.",
+      "confirm": {
+        "identity": "Confirmar identidade",
+        "visual": "Confirmar identidade visual",
+        "voice": "Confirmar voz e público",
+        "products": "Confirmar produtos"
+      }
+    },
+    "invite": {
+      "title": "Convide sua equipe",
+      "description": "Adicione colegas por email e colaborem mais rápido em um só espaço.",
+      "readOnly": "Quem já está na sua equipe. Só donos e admins podem convidar.",
+      "emailLabel": "Email do colega",
+      "placeholder": "colega@empresa.com",
+      "invite": "Convidar",
+      "sending": "Enviando…",
+      "sent": "Convite enviado para {email}",
+      "pending": "Pendente",
+      "loading": "Carregando equipe",
+      "continue": "Continuar"
+    }
+  },
+  "help": {
+    "title": "Central de ajuda",
+    "subtitle": "Guias para aproveitar ao máximo o Chizpa. Você também pode perguntar à Chizpita no chat.",
+    "searchLabel": "Buscar na ajuda",
+    "searchPlaceholder": "Ex.: conectar blog",
+    "search": "Buscar",
+    "results": "Resultados para “{query}”",
+    "noResults": "Não encontramos artigos para “{query}”. Tente outras palavras.",
+    "clear": "Ver todos os artigos",
+    "back": "Central de ajuda",
+    "languageNote": "Os artigos estão em espanhol.",
+    "cta": "Ir para o Chizpa",
+    "contact": "Não encontrou o que procurava? Escreva para nós em “Falar com o suporte” no menu da sua conta.",
+    "section": {
+      "start": "Começar",
+      "create": "Criar conteúdo",
+      "publish": "Publicar e crescer",
+      "account": "Conta e créditos"
+    }
+  }
+}

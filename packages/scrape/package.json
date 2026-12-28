@@ -1,0 +1,25 @@
+{
+  "name": "@chizpa/scrape",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./safe-fetch": "./src/safe-fetch.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "ipaddr.js": "^2.5.0",
+    "robots-parser": "^3.0.1",
+    "undici": "^8.12.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.1"
+  }
+}

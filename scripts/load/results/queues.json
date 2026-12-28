@@ -1,0 +1,295 @@
+{
+  "environment": {
+    "cpus": 6,
+    "totalMemMb": 9946,
+    "loadAverageAtEnd": [
+      15.5,
+      13,
+      9.2
+    ],
+    "node": "v24.18.1"
+  },
+  "generatedAt": "2026-11-23T17:55:48.565Z",
+  "aiProvider": "fake",
+  "raw": [
+    {
+      "concurrency": 1,
+      "jobs": 10000,
+      "enqueuePerSecond": 11868,
+      "processPerSecond": 1882,
+      "waitMs": {
+        "n": 10000,
+        "min": 850,
+        "mean": 2919,
+        "p50": 2879,
+        "p95": 5051,
+        "p99": 5258,
+        "max": 5314
+      },
+      "redisBytesPerQueuedJob": 739
+    },
+    {
+      "concurrency": 8,
+      "jobs": 10000,
+      "enqueuePerSecond": 7565,
+      "processPerSecond": 4051,
+      "waitMs": {
+        "n": 10000,
+        "min": 1393,
+        "mean": 2290,
+        "p50": 2404,
+        "p95": 2691,
+        "p99": 2715,
+        "max": 2727
+      },
+      "redisBytesPerQueuedJob": 737
+    },
+    {
+      "concurrency": 32,
+      "jobs": 10000,
+      "enqueuePerSecond": 8899,
+      "processPerSecond": 2053,
+      "waitMs": {
+        "n": 10000,
+        "min": 1157,
+        "mean": 3031,
+        "p50": 2963,
+        "p95": 4811,
+        "p99": 4903,
+        "max": 4938
+      },
+      "redisBytesPerQueuedJob": 713
+    }
+  ],
+  "drain": {
+    "images": 300,
+    "emails": 150,
+    "enqueueMs": 71,
+    "drainSeconds": 17,
+    "jobsPerSecond": 26.4,
+    "maxImageBacklog": 300,
+    "workerCpuPercent": 245,
+    "workerPeakRssMb": 565,
+    "image": {
+      "sampled": 300,
+      "waitMs": {
+        "n": 300,
+        "min": 25,
+        "mean": 9059,
+        "p50": 9276,
+        "p95": 15733,
+        "p99": 16493,
+        "max": 16643
+      },
+      "runMs": {
+        "n": 300,
+        "min": 207,
+        "mean": 449,
+        "p50": 375,
+        "p95": 902,
+        "p99": 1284,
+        "max": 1531
+      }
+    },
+    "text": {
+      "sampled": 150,
+      "waitMs": {
+        "n": 150,
+        "min": 52,
+        "mean": 4028,
+        "p50": 4308,
+        "p95": 6842,
+        "p99": 7041,
+        "max": 7109
+      },
+      "runMs": {
+        "n": 150,
+        "min": 211,
+        "mean": 479,
+        "p50": 422,
+        "p95": 944,
+        "p99": 1153,
+        "max": 1210
+      }
+    }
+  },
+  "failures": {
+    "secondsToSettle": 6.7
+  },
+  "crash": {
+    "jobs": 150,
+    "readyAtKill": 37,
+    "activeAtKill": 8,
+    "recoverySeconds": 45.5,
+    "drainStates": {
+      "ready": 150
+    }
+  },
+  "checks": [
+    {
+      "label": "drenaje: todos los assets ready",
+      "ok": true,
+      "detail": {
+        "ready": 450
+      }
+    },
+    {
+      "label": "drenaje: créditos capturados = jobs",
+      "ok": true,
+      "detail": {
+        "captured": {
+          "n": 450,
+          "credits": 450
+        }
+      }
+    },
+    {
+      "label": "drenaje: saldo exacto (5000 - jobs)",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 455000,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "drenaje: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 455000,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 455000,
+        "ledgerSumHundredths": 455000
+      }
+    },
+    {
+      "label": "idempotencia: 50 add() con el mismo jobId -> 1 job encolado",
+      "ok": true,
+      "detail": {
+        "waiting": 1
+      }
+    },
+    {
+      "label": "idempotencia: assets ready",
+      "ok": true,
+      "detail": {
+        "ready": 2
+      }
+    },
+    {
+      "label": "idempotencia: dos jobs sobre el mismo asset cobran una vez (2 créditos de 100)",
+      "ok": true,
+      "detail": {
+        "totals": {
+          "captured": {
+            "n": 2,
+            "credits": 2
+          }
+        },
+        "balance": {
+          "availableHundredths": 9800,
+          "reservedHundredths": 0
+        }
+      }
+    },
+    {
+      "label": "idempotencia: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 9800,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 9800,
+        "ledgerSumHundredths": 9800
+      }
+    },
+    {
+      "label": "fallos: 20 reservas liberadas y ninguna cobrada",
+      "ok": true,
+      "detail": {
+        "released": {
+          "n": 20,
+          "credits": 20
+        }
+      }
+    },
+    {
+      "label": "fallos: los 10 emails con error quedan failed",
+      "ok": true,
+      "detail": {
+        "failed": 10,
+        "pending": 10
+      }
+    },
+    {
+      "label": "fallos: saldo intacto (100)",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 10000,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "fallos: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 10000,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 10000,
+        "ledgerSumHundredths": 10000
+      }
+    },
+    {
+      "label": "crash: tras el kill -9 quedaron jobs activos huérfanos",
+      "ok": true,
+      "detail": {
+        "active": 8
+      }
+    },
+    {
+      "label": "crash: todos los assets terminan ready",
+      "ok": true,
+      "detail": {
+        "ready": 150
+      }
+    },
+    {
+      "label": "crash: cada job se cobró una sola vez",
+      "ok": true,
+      "detail": {
+        "captured": {
+          "n": 150,
+          "credits": 150
+        }
+      }
+    },
+    {
+      "label": "crash: saldo exacto",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 485000,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "crash: reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 485000,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 485000,
+        "ledgerSumHundredths": 485000
+      }
+    }
+  ]
+}

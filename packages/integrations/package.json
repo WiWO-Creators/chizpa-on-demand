@@ -1,0 +1,26 @@
+{
+  "name": "@chizpa/integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./blog-export": "./src/blog-export.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@chizpa/scrape": "*",
+    "@chizpa/shared": "*",
+    "docx": "^9.16.0",
+    "marked": "^18.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "fflate": "^0.8.3",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.1"
+  }
+}

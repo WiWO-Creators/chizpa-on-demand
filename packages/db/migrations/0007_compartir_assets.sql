@@ -1,0 +1,2 @@
+ALTER TABLE "creative_assets" ADD COLUMN "share_token" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "creative_assets_share_token_idx" ON "creative_assets" USING btree ("share_token") WHERE "creative_assets"."share_token" is not null;

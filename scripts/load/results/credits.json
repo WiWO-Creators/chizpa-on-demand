@@ -1,0 +1,176 @@
+{
+  "environment": {
+    "cpus": 6,
+    "totalMemMb": 9946,
+    "loadAverageAtEnd": [
+      7.7,
+      11.5,
+      8.2
+    ],
+    "node": "v24.18.1"
+  },
+  "generatedAt": "2026-11-23T17:53:41.821Z",
+  "checks": [
+    {
+      "label": "200 reservas con la misma ref -> 1 sola reserva",
+      "ok": true,
+      "detail": {
+        "distinctReservations": 1
+      }
+    },
+    {
+      "label": "el saldo se descontó una sola vez",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 4900,
+        "reservedHundredths": 100
+      }
+    },
+    {
+      "label": "reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 4900,
+          "reservedHundredths": 100
+        },
+        "grantsRemainingHundredths": 5000,
+        "ledgerSumHundredths": 4900
+      }
+    },
+    {
+      "label": "100 reservas con saldo para 40 -> 40 aceptadas",
+      "ok": true,
+      "detail": {
+        "accepted": 40
+      }
+    },
+    {
+      "label": "las otras 60 fallan con CREDITS_INSUFFICIENT",
+      "ok": true,
+      "detail": {
+        "rejected": 60
+      }
+    },
+    {
+      "label": "saldo disponible 0 y reservado 40",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 0,
+        "reservedHundredths": 4000
+      }
+    },
+    {
+      "label": "reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 0,
+          "reservedHundredths": 4000
+        },
+        "grantsRemainingHundredths": 4000,
+        "ledgerSumHundredths": 0
+      }
+    },
+    {
+      "label": "200 capturas (5 por reserva) -> sin errores",
+      "ok": true,
+      "detail": {
+        "distinct": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "label": "capturas repetidas descuentan una vez: disponible 0 y reservado 0",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 0,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "reconcile ok tras capturar",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 0,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 0,
+        "ledgerSumHundredths": 0
+      }
+    },
+    {
+      "label": "60 llamadas (captura+liberación por reserva): un ganador por reserva",
+      "ok": true,
+      "detail": {
+        "captured": 24,
+        "released": 6,
+        "conflicts": 30
+      }
+    },
+    {
+      "label": "saldo = créditos de las liberadas, sin reservado colgado",
+      "ok": true,
+      "detail": {
+        "availableHundredths": 600,
+        "reservedHundredths": 0
+      }
+    },
+    {
+      "label": "reconcile ok",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "balance": {
+          "availableHundredths": 600,
+          "reservedHundredths": 0
+        },
+        "grantsRemainingHundredths": 600,
+        "ledgerSumHundredths": 600
+      }
+    },
+    {
+      "label": "reconcile ok en ambos casos",
+      "ok": true
+    }
+  ],
+  "throughput": {
+    "hot": {
+      "teams": 1,
+      "workers": 20,
+      "cycles": 600,
+      "cyclesPerSecond": 44,
+      "latencyMs": {
+        "n": 600,
+        "min": 42,
+        "mean": 453,
+        "p50": 447,
+        "p95": 1056,
+        "p99": 1216,
+        "max": 1679
+      },
+      "reconcileOk": true
+    },
+    "spread": {
+      "teams": 10,
+      "workers": 20,
+      "cycles": 1000,
+      "cyclesPerSecond": 211,
+      "latencyMs": {
+        "n": 1000,
+        "min": 41,
+        "mean": 95,
+        "p50": 85,
+        "p95": 159,
+        "p99": 292,
+        "max": 326
+      },
+      "reconcileOk": true
+    }
+  }
+}

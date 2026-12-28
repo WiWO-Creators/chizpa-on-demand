@@ -1,0 +1,1 @@
+ALTER TABLE "seo_articles" ADD COLUMN "format" text;
