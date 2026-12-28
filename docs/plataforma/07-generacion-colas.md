@@ -20,7 +20,7 @@ Todo el trabajo pesado corre en `apps/worker` (VPS) con BullMQ sobre Redis.
 | `ads` | lanzar campaña, cambiar estado, sync de insights; anuncios de competidores (`competitors` al guardar o refrescar, `competitors-sync` diario 07:40 para los leídos hace más de 20 h) | 2 | 0 para lanzar, 3 para sync |
 | `agent.scheduler` | disparo de tareas recurrentes (la procesa `apps/agent`) | 1 | — |
 | `media` | thumbnails, transcodificación HLS, ZIP de descargas | 2 | 2 |
-| `maintenance` | purga de papelera, vencimiento de grants, bonus diario, reconciliación | 1 | 1 |
+| `maintenance` | purga de papelera, vencimiento de grants, bonus diario, reconciliación; con Lab activo (`IMAGE_MODEL=lab:*`), `lab-reconcile` (04:15 diario) y `lab-balance-check` (cada hora, minuto 10), que no hacen nada con Lab apagado | 1 | 1 |
 
 El límite por equipo se implementa con BullMQ *groups* o, si no está disponible,
 con un semáforo en Redis (`team:{id}:slots`). Es la cifra "generaciones en
@@ -32,7 +32,8 @@ paralelo" de los planes [holo pricing].
 2. Crea `creative_assets` con `status = pending` y encola con `jobId = asset:{id}`, que es idempotente.
 3. **El worker** pone `processing`, llama al proveedor, sube a R2 (`brands/{brandId}/assets/{assetId}/…`), genera el thumbnail y guarda las dimensiones.
 4. Con éxito: `ready` + `credits.capture()` en la misma transacción. Publica `progress:{threadId}` y `credits:{teamId}`.
-5. Con fallo definitivo: `failed` + `credits.release()`; el agente informa el error.
+5. Con fallo definitivo: `failed` + `credits.release()`; el agente informa el error. Un error de Lab que repetir no arregla (no disponible, modelo ausente del catálogo, saldo, precio o contenido rechazado) falla de inmediato, sin gastar los reintentos de la cola.
+5b. Con éxito, el worker también guarda el costo estimado del proveedor en `provider_costs` (una fila `succeeded` por reserva, idempotente; `packages/credits/src/provider-cost.ts`). Cada intento fallido guarda además su propia fila `failed` (columna `outcome`, CHECK `succeeded|failed`, índice único parcial solo para `succeeded`): sin créditos y con las unidades en 0, solo los tokens medidos. Texto: tokens medidos por `usageMiddleware` (`packages/ai/src/usage.ts`) en `createLanguageModel`; imagen y video: unidades por operación. Los precios son estimaciones y se ajustan con `PROVIDER_PRICING_JSON`. Si el registro falla, solo se avisa en el log. Con Lab como proveedor (`provider='lab'`) la fila guarda además el id del job de Lab (`external_job_id`) y su cobro (`external_cost_milli`), que usa la reconciliación diaria (`processors/lab-reconcile.ts`).
 6. Las reservas `held` con `expires_at` vencido (30 min) se liberan en el job `maintenance`, como red de seguridad.
 
 ## Proveedores de IA (`packages/ai`)
