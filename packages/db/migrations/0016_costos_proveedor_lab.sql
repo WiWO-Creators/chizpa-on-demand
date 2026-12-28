@@ -1,4 +1,4 @@
-CREATE TABLE "provider_costs" (
+CREATE TABLE IF NOT EXISTS "provider_costs" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"reservation_id" uuid,
 	"team_id" text NOT NULL,
@@ -19,8 +19,10 @@ CREATE TABLE "provider_costs" (
 	CONSTRAINT "provider_costs_outcome_check" CHECK ("provider_costs"."outcome" in ('succeeded', 'failed'))
 );
 --> statement-breakpoint
-CREATE INDEX "provider_costs_external_job_idx" ON "provider_costs" USING btree ("external_job_id") WHERE "provider_costs"."external_job_id" is not null;--> statement-breakpoint
-CREATE UNIQUE INDEX "provider_costs_reservation_idx" ON "provider_costs" USING btree ("reservation_id") WHERE "provider_costs"."outcome" = 'succeeded';--> statement-breakpoint
-CREATE UNIQUE INDEX "provider_costs_asset_operation_idx" ON "provider_costs" USING btree ("asset_id","operation") WHERE "provider_costs"."reservation_id" is null;--> statement-breakpoint
-CREATE INDEX "provider_costs_team_created_idx" ON "provider_costs" USING btree ("team_id","created_at");--> statement-breakpoint
-CREATE INDEX "provider_costs_created_idx" ON "provider_costs" USING btree ("created_at");
+ALTER TABLE "provider_costs" ADD COLUMN IF NOT EXISTS "external_job_id" text;--> statement-breakpoint
+ALTER TABLE "provider_costs" ADD COLUMN IF NOT EXISTS "external_cost_milli" bigint;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "provider_costs_external_job_idx" ON "provider_costs" USING btree ("external_job_id") WHERE "provider_costs"."external_job_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "provider_costs_reservation_idx" ON "provider_costs" USING btree ("reservation_id") WHERE "provider_costs"."outcome" = 'succeeded';--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "provider_costs_asset_operation_idx" ON "provider_costs" USING btree ("asset_id","operation") WHERE "provider_costs"."reservation_id" is null;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "provider_costs_team_created_idx" ON "provider_costs" USING btree ("team_id","created_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "provider_costs_created_idx" ON "provider_costs" USING btree ("created_at");

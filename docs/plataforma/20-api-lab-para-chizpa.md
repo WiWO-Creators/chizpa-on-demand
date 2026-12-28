@@ -261,6 +261,8 @@ Se eligió **polling como camino de verdad y webhook solo como detector de fugas
 
 ### 7.6 Pendiente y límites conocidos
 
+- **Migración `0016_costos_proveedor_lab` (develop).** Crea `provider_costs` completa, con las columnas de Lab, y es idempotente (`IF NOT EXISTS`). La rama `feat/plataforma-infra` tiene sus propias migraciones 0016 a 0021 sin commitear, que también crean y alteran `provider_costs`. Al integrarlas: descartar su 0016 y su 0021 (lo cubre esta), renumerar el resto desde 0017 y regenerar el snapshot con drizzle-kit; no aplicar ambas cadenas sobre la misma base. Las bases de desarrollo que ya corrieron esa cadena aceptan esta migración sin error.
+
 - **Sin fallback de proveedor** (decisión del dueño, 2026-12-28): si Lab cae, la generación falla, se reembolsa y se muestra el mensaje fijo. Esto supera la pregunta 5 de §6 y el punto de fallback de §2.3.
 - **La UI aún no muestra `asset.error`.** El mensaje fijo llega a `creative_assets.error`, a `AssetView.error` (`apps/app/src/lib/assets.ts`) y al snapshot en tiempo real, pero las tarjetas solo pintan el texto genérico `status.failed` («No se pudo generar»). Falta renderizar `asset.error` en `asset-card.tsx`/`widgets.tsx` y su i18n (no se tocó por trabajo ajeno en `messages/*.json`).
 - **Precio al usuario fijo por operación.** Un modelo de Lab más caro que el margen permite se frena con `price_guard`; aún no hay tarifas de usuario por modelo (`credit_costs` por operación y modelo) si se quisiera vender los modelos caros.
