@@ -57,6 +57,10 @@ Reglas:
 - `balance_after` nunca negativo; hay un `CHECK` en `credit_balances`.
 - La reconciliación diaria compara la proyección con la suma del ledger y alerta si no cuadra.
 
+### Costo de proveedor y ledger de Lab
+
+`provider_costs` guarda el costo del proveedor por job junto a los créditos cobrados. Con `provider='lab'` (migración 0021) añade `external_job_id` (job de Lab) y `external_cost_milli` (`chargedMilli`, milésimas de crédito de Lab) con un índice parcial sobre `external_job_id`; son nulas para cualquier otro proveedor. Con ellas la tarea `lab-reconcile` (diaria, 04:15 UTC) compara el ledger de Lab (`GET /usage`) con esta tabla, sin tocar créditos: avisa a observabilidad de fugas (Lab cobró y Chizpa no tiene fila), huérfanos (fila sin cobro en Lab) y diferencias de monto. Detalle y variables en `20-api-lab-para-chizpa.md` §7.6. Es independiente de `reconcile()` de `packages/credits`, que solo cubre la consistencia interna del ledger de Chizpa.
+
 ## Cuotas
 
 `GET /api/teams/{id}/quotas` [holo]: marcas, miembros y trabajos en paralelo
@@ -94,12 +98,13 @@ hacer nada.
 | Evento | Acción |
 |---|---|
 | `checkout.session.completed` | Topup → `grant(topup)`. Suscripción → vincular `stripe_subscription_id` |
-| `customer.subscription.created/updated/deleted/paused/resumed` | Sincronizar `subscriptions` (plan, estado, periodo, cancelación, pausa); limpia el cambio agendado cuando ya se aplicó |
+| `customer.subscription.created/updated/deleted/paused/resumed` | Sincronizar `subscriptions` (plan, estado, periodo, cancelación, pausa) con la suscripción **vigente** releída de Stripe (no con el objeto del evento, que puede ser viejo si el evento llega desordenado o en un reintento tardío); limpia el cambio agendado cuando ya se aplicó |
 | `subscription_schedule.released/canceled/completed` | Limpiar el cambio de plan agendado solo si el `schedule.id` coincide con `subscriptions.pending_schedule_id` (el aviso tardío de un schedule viejo no borra el downgrade nuevo) |
 | `invoice.paid` | Si es renovación o alta: marca `subscriptions.paid_period_start` y `grant(plan, monthly_credits + extra)` con vencimiento al fin del periodo (+ rollover en Scale [holo]); premiar referido si es la primera factura |
 | `invoice.payment_failed` | Marcar `past_due`, registrar la factura abierta, notificar y bloquear nuevas generaciones tras el periodo de gracia |
 | `invoice.finalized/voided/marked_uncollectible` | Actualizar la factura guardada; el estado nunca retrocede aunque los eventos lleguen desordenados |
-| `charge.refunded` | Revertir grants de top-up proporcionales (`adjust`) |
+| `charge.refunded` | Revertir los créditos del cobro, top-up o factura de suscripción (alta/renovación; el cobro se liga a su factura por `invoicePayments`), en proporción a `amount_refunded` acumulado; idempotente (ajuste `refund:<pi>`), con tope en lo otorgado y en el saldo disponible (nunca negativo) |
+| `charge.dispute.created/updated/closed/funds_withdrawn/funds_reinstated` | Todos convergen en una rutina que relee la disputa de Stripe y actúa según su estado vigente: abierta o perdida revierte los créditos del cobro (proporcional al monto disputado, ajuste `dispute:<pi>:<id>`); `won`/`warning_closed` restituye lo realmente revertido (grant `dispute-won:<pi>:<id>`). Idempotente y a prueba de orden; reembolsos y disputas del mismo cobro comparten tope (nunca se revierte más de lo otorgado) |
 
 Los créditos de un upgrade (diferencia entre planes, o el tramo completo si cambia
 la cadencia y el periodo se reinicia) se otorgan en la propia acción, con un `ref`
@@ -146,7 +151,11 @@ mayor que el máximo, máximo no múltiplo del paso) lanzan un error al leer la 
 **Límites conocidos**: la vista previa es una estimación y no incluye impuestos; la
 fecha de reanudación de la pausa vive en Stripe (la base guarda solo `paused_at`);
 el descuento de retención en la cancelación no está implementado; `reactivate`
-envía `cancel_at_period_end=false` y `cancel_at=""` y falla si Stripe sigue cancelando.
+envía solo `cancel_at_period_end=false` (o solo `cancel_at=""` si la cancelación tiene
+fecha fija: Stripe rechaza ambos juntos) y falla si Stripe sigue cancelando.
+Reembolsos (top-ups y suscripciones) y disputas revierten créditos (ver la tabla de eventos). Si
+los créditos ya se gastaron, se revierte solo el saldo disponible (no queda negativo) y lo
+no recuperado no se cobra después; al ganar una disputa se restituye solo lo revertido.
 La reanudación automática por `resumes_at` ocurre en Stripe sin pasar por la app: no
 cobra el periodo vencido durante la pausa (la suscripción queda con periodo sin pagar,
 sin créditos, hasta que el equipo pague o reanude desde la app); las suscripciones que
@@ -159,6 +168,101 @@ documento; consultar el informe de la revisión antes de cerrarlos.
 
 El checkout actual de Chizpa.com (servicios on-demand) sigue funcionando: sus
 eventos se distinguen por `metadata.app = "site"` y no tocan créditos.
+
+## Prueba contra la sandbox de Stripe
+
+Receta verificada el 2026-12-28 contra una cuenta sandbox (solo claves `sk_test_`,
+nunca live). El Stripe CLI no hace falta: los eventos reales se leen de la API y se
+reenvían firmados al webhook local.
+
+1. **Entorno.** `STRIPE_SECRET_KEY=sk_test_…` en `apps/app/.env.local` y
+   `npm run stripe:sync -w @chizpa/app` (crea productos y precios en la sandbox y
+   rellena `plan_prices` / `topup_products`). Arranca `next dev` con un `whsec_…`
+   inventado solo en el entorno del proceso (`STRIPE_WEBHOOK_SECRET`),
+   `REQUIRE_EMAIL_VERIFICATION=false` y `SOCIAL_PROVIDER`, `ADS_PROVIDER`,
+   `SITE_OAUTH_PROVIDER` en `fake`.
+2. **Stripe Tax.** El checkout usa `automatic_tax`: la cuenta necesita dirección de la
+   sede, `defaults.tax_behavior = exclusive` y un `defaults.tax_code` (p. ej.
+   `txcd_10103000`, SaaS uso empresarial). Se puede fijar con
+   `stripe.tax.settings.update(...)` o en Dashboard → Settings → Tax; sin esto el
+   checkout responde 500 («head office address» / «tax code»).
+3. **Usuario y equipo.** `POST /api/auth/sign-up/email` y `POST /api/brands` (crea el
+   equipo con 25 créditos de prueba); el `teamId` sale de `member.organization_id`.
+4. **Pagos.** Las acciones `checkout` y `topup` (`POST /api/teams/:id/billing/...`)
+   devuelven la URL de Checkout. En la página hospedada: tarjeta `4242 4242 4242 4242`
+   (ok), `4000 0000 0000 9995` (fondos insuficientes, queda en la página sin cobro) y
+   `4000 0000 0000 0341` (se adjunta y falla al cobrar). El formulario vive en iframes
+   (`elements-inner-habanero`); con IP chilena Checkout ofrece CLP (precios adaptables):
+   elegir USD para que el cobro coincida con el catálogo. Una dirección de EE. UU.
+   (calle, ciudad, estado, ZIP) evita errores de impuestos.
+5. **Webhooks.** `stripe.events.list({ created: { gte } })` devuelve los eventos reales
+   en orden inverso; reenviarlos a `POST /api/webhooks/stripe` con la cabecera de
+   `stripe.webhooks.generateTestHeaderString({ payload, secret })`. Comprobar en la base
+   `subscriptions`, `credit_grants`, `credit_transactions`, `invoices` y `stripe_events`.
+6. **Renovaciones y fallos.** Un cliente con **test clock** y la tarjeta de prueba
+   `pm_card_chargeCustomerFail` (equivale a `…0341`) permite avanzar el reloj
+   (`testHelpers.testClocks.advance`), ver `invoice.payment_failed` → `past_due` sin
+   créditos nuevos, y recuperar con otra tarjeta y la acción `retry-payment`
+   (recibe el `id` interno de `invoices`, no el `in_…`). Para ligar el cliente al equipo:
+   `organization.stripe_customer_id` y `metadata.teamId` + `metadata.app = platform`
+   en la suscripción.
+7. **Reembolsos.** `stripe.refunds.create({ charge, amount })` y reenviar
+   `charge.refunded`.
+
+Resultado de la corrida (suscripción Starter mensual, top-up de 110 créditos, upgrade
+a Scale y Agency, downgrade agendado y aplicado en la renovación, cancelar/reactivar,
+pausar/reanudar, portal, pago fallido y recuperado, reembolso parcial y total):
+créditos otorgados una sola vez en todos los casos; reenviar el mismo evento responde
+`{ duplicate: true }`; reenviar `invoice.paid` con otro id de evento no duplica el
+`grant` (el `ref` del grant es idempotente); firma inválida, ausente o con marca de
+tiempo vieja responden 400; un fallo al procesar responde 500 y libera el evento.
+Bugs encontrados y corregidos: `reactivate` enviaba `cancel_at_period_end` y
+`cancel_at` juntos (Stripe responde error y la acción daba 502), y un
+`customer.subscription.updated` reintentado tarde podía devolver una suscripción
+recuperada a `past_due`.
+
+## Cuenta Stripe y runbook de producción
+
+Desde 2026-12-28 el entorno de desarrollo usa la **sandbox de la cuenta Meetwiwo**
+(`acct_1OXUWHCi0FoT8PQv`, modo test). La cuenta live es la misma: pasar a producción
+no exige otra verificación, solo claves, catálogo y webhook live. La sandbox anterior
+(`acct_1UrasPHhzrm2nq4p`) quedó sin uso; las filas locales con `stripe_customer_id` de
+esa cuenta no existen en la nueva y hay que recrearlas.
+
+Estado de la sandbox Meetwiwo: catálogo creado con `stripe:sync --apply`; Stripe Tax con
+`tax_behavior = exclusive` y `tax_code = txcd_10103000` (la sede ya estaba definida);
+configuración por defecto del Customer Portal (historial de facturas, método de pago,
+datos del cliente y cancelación al fin del periodo).
+
+Runbook al activar live (solo el dueño ejecuta los pasos que usan claves live):
+
+1. Dashboard live de Meetwiwo: resolver la tarea «información adicional» pendiente.
+2. `sk_live_…` solo en los secrets del entorno de producción, nunca en archivos del repo.
+3. `stripe:sync --apply --live` con esa clave y la `DATABASE_URL` de producción.
+4. Stripe Tax en live: sede (US), `tax_behavior = exclusive`, `tax_code = txcd_10103000`.
+5. Customer Portal live: repetir la configuración de la sandbox.
+6. Webhook live: Dashboard → Developers → Webhooks → `https://<dominio>/api/webhooks/stripe`
+   con los eventos listados arriba; su `whsec_…` va a `STRIPE_WEBHOOK_SECRET`.
+7. Decidir `adaptive_pricing` (precios locales en el checkout) antes de abrir ventas.
+8. Cobro real pequeño con una tarjeta propia y reembolso total; comprobar créditos
+   otorgados y revertidos y la factura.
+
+## Pendiente para producción
+
+- Crear el endpoint de webhook en Dashboard → Developers → Webhooks con la URL pública
+  `https://<dominio>/api/webhooks/stripe` y los eventos de la tabla de arriba (más
+  `checkout.session.async_payment_succeeded` y `customer.subscription.*`); copiar su
+  `whsec_…` real a `STRIPE_WEBHOOK_SECRET` (el de la sandbox no sirve). Si el
+  catálogo del sitio comparte cuenta, el endpoint recibe también sus eventos
+  (se ignoran por `metadata.app`).
+- Sincronizar el catálogo con la clave live (`stripe:sync`) y configurar Stripe Tax
+  (sede, comportamiento y código por defecto) y el Customer Portal en modo live.
+- Activar el cupón de retención en el flujo de cancelación (hoy no implementado).
+- Añadir `charge.refunded` y los `charge.dispute.*` a los eventos del endpoint live.
+- Un reembolso total de una suscripción no la cancela ni frena los tramos mensuales
+  futuros de un plan trimestral/anual: cancelar la suscripción en Stripe.
+- Verificar el comportamiento con tarjetas 3DS (`4000 0025 0000 3155`), que no se
+  probó en la sandbox.
 
 ## Estados de la suscripción y acceso
 

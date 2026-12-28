@@ -159,9 +159,28 @@ describe.skipIf(!url)("webhook de Stripe", () => {
     await handleStripeEvent(deps, event("customer.subscription.updated", subscription));
     let [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
     expect(row?.cancelAt).toBeInstanceOf(Date);
-    await handleStripeEvent(deps, event("customer.subscription.deleted", fakeSubscription({ status: "canceled" })));
+    subscription = fakeSubscription({ status: "canceled" });
+    await handleStripeEvent(deps, event("customer.subscription.deleted", subscription));
     [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
     expect(row?.status).toBe("canceled");
+  });
+
+  it("un evento de suscripción tardío no pisa el estado vigente de Stripe", async () => {
+    subscription = fakeSubscription({ status: "active" });
+    await handleStripeEvent(deps, event("customer.subscription.updated", fakeSubscription({ status: "past_due" })));
+    const [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
+    expect(row?.status).toBe("active");
+  });
+
+  it("si Stripe ya no tiene la suscripción se sincroniza la del evento; otros fallos se propagan", async () => {
+    const missing = { stripe: { subscriptions: { retrieve: async () => Promise.reject(Object.assign(new Error("gone"), { code: "resource_missing" })) } } };
+    await handleStripeEvent({ ...deps, ...missing } as unknown as BillingDeps, event("customer.subscription.deleted", fakeSubscription({ status: "canceled" })));
+    const [row] = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.teamId, teamId));
+    expect(row?.status).toBe("canceled");
+    const down = { stripe: { subscriptions: { retrieve: async () => Promise.reject(new Error("timeout")) } } };
+    await expect(
+      handleStripeEvent({ ...deps, ...down } as unknown as BillingDeps, event("customer.subscription.updated", fakeSubscription())),
+    ).rejects.toThrow("timeout");
   });
 
   it("reembolsos parciales acumulados descuentan solo la diferencia", async () => {

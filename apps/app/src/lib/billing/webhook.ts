@@ -13,7 +13,7 @@ type SubscriptionStatus = (typeof subscriptions.$inferSelect)["status"];
 
 export interface BillingDeps {
   db: Database;
-  stripe: Pick<Stripe, "subscriptions">;
+  stripe: Pick<Stripe, "subscriptions" | "invoicePayments" | "disputes">;
 }
 
 const DAY_MS = 86_400_000;
@@ -59,7 +59,7 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
     case "customer.subscription.deleted":
     case "customer.subscription.paused":
     case "customer.subscription.resumed":
-      await syncSubscription(deps.db, event.data.object);
+      await syncSubscription(deps.db, await liveSubscription(deps, event.data.object));
       return;
     case "subscription_schedule.released":
     case "subscription_schedule.canceled":
@@ -74,9 +74,33 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
     case "invoice.marked_uncollectible":
       return onInvoiceChanged(deps.db, event.data.object);
     case "charge.refunded":
-      return onChargeRefunded(deps.db, event.data.object);
+      return onChargeRefunded(deps, event.data.object);
+    case "charge.dispute.created":
+    case "charge.dispute.updated":
+    case "charge.dispute.closed":
+    case "charge.dispute.funds_withdrawn":
+    case "charge.dispute.funds_reinstated":
+      return onDispute(deps, event.data.object);
     default:
       return;
+  }
+}
+
+/**
+ * Estado vigente de una suscripción. Stripe no garantiza el orden de entrega ni que un
+ * reintento tardío traiga datos frescos: sincronizar el objeto del evento podría pisar
+ * un estado más nuevo (p. ej. `past_due` después de un pago recuperado), así que se
+ * relee de Stripe. Si la suscripción ya no existe se usa la del evento.
+ * @param deps Dependencias.
+ * @param fromEvent Suscripción tal como venía en el evento.
+ * @throws Error de Stripe distinto de `resource_missing` (el webhook responde 500 y Stripe reintenta).
+ */
+async function liveSubscription(deps: BillingDeps, fromEvent: Stripe.Subscription): Promise<Stripe.Subscription> {
+  try {
+    return await deps.stripe.subscriptions.retrieve(fromEvent.id);
+  } catch (error) {
+    if ((error as { code?: string }).code === "resource_missing") return fromEvent;
+    throw error;
   }
 }
 
@@ -338,25 +362,168 @@ async function rewardReferral(db: Database, referredTeamId: string): Promise<voi
   }
 }
 
+/** Créditos otorgados por un cobro de Stripe (top-up o factura de periodo de suscripción). */
+interface ChargeGrants {
+  teamId: string;
+  grantedHundredths: number;
+  expiresAt: Date | null;
+}
+
+/** ID del PaymentIntent de un cobro o disputa. */
+function paymentIntentId(ref: string | { id: string } | null | undefined): string | null {
+  if (!ref) return null;
+  return typeof ref === "string" ? ref : ref.id;
+}
+
+/** Suma de movimientos del ledger del equipo cuyo `note` es exactamente `note` o empieza por `prefix`. */
+async function ledgerSum(db: Database, teamId: string, match: { note: string } | { prefix: string }): Promise<number> {
+  const condition = "note" in match ? eq(creditTransactions.note, match.note) : sql`starts_with(${creditTransactions.note}, ${match.prefix})`;
+  const [row] = await db
+    .select({ value: sql<string>`coalesce(sum(${creditTransactions.amountHundredths}), 0)` })
+    .from(creditTransactions)
+    .where(and(eq(creditTransactions.teamId, teamId), condition));
+  return Number(row?.value ?? 0);
+}
+
 /**
- * Reembolso de un top-up: descuenta la parte proporcional que siga disponible.
+ * Créditos que otorgó el cobro con ese PaymentIntent: el grant del top-up, o los
+ * grants del periodo que pagó una factura de suscripción (alta o renovación).
+ * @param deps Dependencias.
+ * @param paymentIntent PaymentIntent del cobro.
+ * @returns Equipo y total otorgado, o null si el cobro no otorgó créditos.
+ */
+async function grantsOfCharge(deps: BillingDeps, paymentIntent: string): Promise<ChargeGrants | null> {
+  const [topup] = await deps.db.select().from(creditGrants).where(eq(creditGrants.ref, `stripe:topup:${paymentIntent}`));
+  if (topup) return { teamId: topup.teamId, grantedHundredths: topup.grantedHundredths, expiresAt: topup.expiresAt };
+  const { data } = await deps.stripe.invoicePayments.list({
+    payment: { type: "payment_intent", payment_intent: paymentIntent },
+    expand: ["data.invoice"],
+    limit: 1,
+  });
+  const invoice = data[0]?.invoice;
+  if (!invoice || typeof invoice === "string" || invoice.deleted) return null;
+  const subscriptionId = invoiceSubscriptionId(invoice);
+  const periodStart = invoicePeriodStart(invoice);
+  if (!subscriptionId || !periodStart || !PERIOD_REASONS.has(invoice.billing_reason ?? "")) return null;
+  const teamId = await teamForCustomer(deps.db, invoice.customer);
+  if (!teamId) return null;
+  const rows = await deps.db
+    .select()
+    .from(creditGrants)
+    .where(and(eq(creditGrants.teamId, teamId), sql`starts_with(${creditGrants.ref}, ${`plan:${subscriptionId}:${periodStart.toISOString()}:`})`));
+  if (!rows.length) return null;
+  const expiries = rows.map((row) => row.expiresAt);
+  const expiresAt = expiries.some((value) => value === null) ? null : new Date(Math.max(...expiries.map((value) => value!.getTime())));
+  return { teamId, grantedHundredths: rows.reduce((sum, row) => sum + row.grantedHundredths, 0), expiresAt };
+}
+
+/**
+ * Créditos ya revertidos de un cobro por reembolsos y disputas (netos de restituciones).
  * @param db Cliente.
+ * @param teamId Equipo.
+ * @param paymentIntent PaymentIntent del cobro.
+ */
+async function revertedOfCharge(db: Database, teamId: string, paymentIntent: string): Promise<number> {
+  const parts = await Promise.all([
+    ledgerSum(db, teamId, { note: `refund:${paymentIntent}` }),
+    ledgerSum(db, teamId, { prefix: `dispute:${paymentIntent}:` }),
+    ledgerSum(db, teamId, { prefix: `dispute-won:${paymentIntent}:` }),
+  ]);
+  return -parts.reduce((sum, value) => sum + value, 0);
+}
+
+/**
+ * Serializa las reversiones de un mismo cobro: dos eventos concurrentes (p. ej.
+ * `dispute.created` y `funds_withdrawn`) no calculan sobre el mismo estado previo.
+ * @param db Cliente.
+ * @param paymentIntent PaymentIntent del cobro.
+ * @param work Trabajo a ejecutar con el cliente transaccional.
+ */
+async function withChargeLock(db: Database, paymentIntent: string, work: (tx: Database) => Promise<void>): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`charge:${paymentIntent}`}))`);
+    await work(tx as unknown as Database);
+  });
+}
+
+/**
+ * Revierte, sin pasar de lo otorgado ni del saldo disponible, la parte de los créditos
+ * de un cobro que corresponde a `targetFraction` (acumulada para ese motivo).
+ * @param db Cliente (dentro del candado del cobro).
+ * @param grants Créditos del cobro.
+ * @param paymentIntent PaymentIntent del cobro.
+ * @param reason Motivo y clave de idempotencia (`note` del ajuste).
+ * @param numerator Parte afectada del cobro (monto reembolsado o disputado).
+ * @param denominator Monto total del cobro.
+ */
+async function revertShare(db: Database, grants: ChargeGrants, paymentIntent: string, reason: string, numerator: number, denominator: number): Promise<void> {
+  const target = Math.round((grants.grantedHundredths * Math.min(numerator, denominator)) / denominator);
+  const previousForReason = -(await ledgerSum(db, grants.teamId, { note: reason }));
+  const room = grants.grantedHundredths - (await revertedOfCharge(db, grants.teamId, paymentIntent));
+  const { availableHundredths } = await balanceOf(db, grants.teamId);
+  // Si ya se gastaron créditos no se deja el saldo negativo (convención de los reembolsos de top-ups).
+  const amount = Math.min(target - previousForReason, room, availableHundredths);
+  if (amount <= 0) return;
+  await adjust(db, { teamId: grants.teamId, amountHundredths: -amount, reason, staffId: null });
+}
+
+/**
+ * Reembolso de un cobro (top-up o factura de suscripción): descuenta la parte
+ * proporcional que siga disponible. `amount_refunded` es acumulado, así que solo se
+ * descuenta lo que falte respecto de reembolsos previos.
+ * @param deps Dependencias.
  * @param charge Cargo reembolsado.
  */
-async function onChargeRefunded(db: Database, charge: Stripe.Charge): Promise<void> {
-  const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-  if (!paymentIntent || charge.amount <= 0) return;
-  const [topup] = await db.select().from(creditGrants).where(eq(creditGrants.ref, `stripe:topup:${paymentIntent}`));
-  if (!topup) return;
-  const reason = `refund:${paymentIntent}`;
-  // amount_refunded es acumulado: se descuenta solo lo que falte respecto de reembolsos previos.
-  const [previous] = await db
-    .select({ value: sql<string>`coalesce(-sum(${creditTransactions.amountHundredths}), 0)` })
-    .from(creditTransactions)
-    .where(and(eq(creditTransactions.teamId, topup.teamId), eq(creditTransactions.type, "adjust"), eq(creditTransactions.note, reason)));
-  const target = Math.round((topup.grantedHundredths * charge.amount_refunded) / charge.amount);
-  const { availableHundredths } = await balanceOf(db, topup.teamId);
-  const amount = Math.min(target - Number(previous?.value ?? 0), availableHundredths);
-  if (amount <= 0) return;
-  await adjust(db, { teamId: topup.teamId, amountHundredths: -amount, reason, staffId: null });
+async function onChargeRefunded(deps: BillingDeps, charge: Stripe.Charge): Promise<void> {
+  const paymentIntent = paymentIntentId(charge.payment_intent);
+  if (!paymentIntent || charge.amount <= 0 || charge.amount_refunded <= 0) return;
+  const grants = await grantsOfCharge(deps, paymentIntent);
+  if (!grants) return;
+  await withChargeLock(deps.db, paymentIntent, (tx) =>
+    revertShare(tx, grants, paymentIntent, `refund:${paymentIntent}`, charge.amount_refunded, charge.amount),
+  );
+}
+
+/** Estados de disputa que devuelven el dinero al comercio. */
+const DISPUTE_WON = new Set(["won", "warning_closed"]);
+
+/**
+ * Estado vigente de una disputa, con el cargo expandido. Como las suscripciones, se relee
+ * de Stripe: los eventos pueden llegar desordenados (`closed` antes que `created`).
+ * @param deps Dependencias.
+ * @param dispute Disputa tal como venía en el evento.
+ * @throws Error de Stripe (el webhook responde 500 y Stripe reintenta).
+ */
+async function liveDispute(deps: BillingDeps, dispute: Stripe.Dispute): Promise<Stripe.Dispute> {
+  return deps.stripe.disputes.retrieve(dispute.id, { expand: ["charge"] });
+}
+
+/**
+ * Disputa de un cobro: mientras está abierta o perdida se revierten los créditos que
+ * otorgó (proporcional al monto disputado); si se gana se restituye lo revertido. Todos
+ * los eventos `charge.dispute.*` convergen aquí y actúan según el estado vigente, así que
+ * repetirlos o recibirlos en otro orden no duplica ni pierde movimientos.
+ * @param deps Dependencias.
+ * @param eventDispute Disputa del evento.
+ */
+async function onDispute(deps: BillingDeps, eventDispute: Stripe.Dispute): Promise<void> {
+  const dispute = await liveDispute(deps, eventDispute);
+  const charge = typeof dispute.charge === "string" ? null : dispute.charge;
+  const paymentIntent = paymentIntentId(dispute.payment_intent) ?? paymentIntentId(charge?.payment_intent);
+  if (!paymentIntent || !charge || charge.amount <= 0 || dispute.amount <= 0) return;
+  const grants = await grantsOfCharge(deps, paymentIntent);
+  if (!grants) return;
+  const reason = `dispute:${paymentIntent}:${dispute.id}`;
+  const wonReason = `dispute-won:${paymentIntent}:${dispute.id}`;
+  await withChargeLock(deps.db, paymentIntent, async (tx) => {
+    if (!DISPUTE_WON.has(dispute.status)) {
+      if ((await ledgerSum(tx, grants.teamId, { note: wonReason })) > 0) return;
+      await revertShare(tx, grants, paymentIntent, reason, dispute.amount, charge.amount);
+      return;
+    }
+    const pending = -(await ledgerSum(tx, grants.teamId, { note: reason })) - (await ledgerSum(tx, grants.teamId, { note: wonReason }));
+    if (pending <= 0) return;
+    const expiresAt = grants.expiresAt && grants.expiresAt.getTime() > Date.now() ? grants.expiresAt : new Date(Date.now() + billingPolicy.topupExpiresAfterDays * DAY_MS);
+    await adjust(tx, { teamId: grants.teamId, amountHundredths: pending, reason: wonReason, ref: wonReason, expiresAt, staffId: null });
+  });
 }

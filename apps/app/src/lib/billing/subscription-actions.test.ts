@@ -98,7 +98,11 @@ function harness(live: Stripe.Subscription = liveSubscription(), sync?: { curren
   };
   const stripe: Harness["stripe"] = {
     retrieve: vi.fn(async () => live),
-    update: vi.fn(async (_id: string, params: Record<string, unknown>) => ({ ...live, ...params }) as unknown as Stripe.Subscription),
+    // Imita a Stripe: quitar la cancelación al fin del periodo o vaciar `cancel_at` deja `cancel_at` en null.
+    update: vi.fn(async (_id: string, params: Record<string, unknown>) => {
+      const clearsCancel = params.cancel_at === "" || params.cancel_at_period_end === false;
+      return { ...live, ...params, ...(clearsCancel ? { cancel_at: null } : {}) } as unknown as Stripe.Subscription;
+    }),
     resume: vi.fn(async () => ({ ...live, status: "active" }) as unknown as Stripe.Subscription),
     scheduleCreate: vi.fn(async () => ({ id: "sub_sched_1", phases: [{ start_date: unix(PERIOD_START), end_date: unix(PERIOD_END) }] })),
     scheduleUpdate: vi.fn(async () => ({})),
@@ -344,8 +348,15 @@ describe("cancelAtPeriodEnd y reactivate", () => {
   it("reactivar quita la cancelación agendada", async () => {
     const h = harness(liveSubscription({ cancel_at_period_end: true, cancel_at: unix(PERIOD_END) }));
     await reactivate(h.deps, TEAM);
-    expect(h.stripe.update).toHaveBeenCalledWith("sub_1", { cancel_at_period_end: false, cancel_at: "" });
+    // Stripe rechaza enviar `cancel_at_period_end` y `cancel_at` juntos (verificado en la sandbox, API 2026-10-28).
+    expect(h.stripe.update).toHaveBeenCalledWith("sub_1", { cancel_at_period_end: false });
     expect(h.store.synced).toHaveLength(1);
+  });
+
+  it("reactivar una cancelación con fecha fija limpia solo `cancel_at`", async () => {
+    const h = harness(liveSubscription({ cancel_at: unix(PERIOD_END) }));
+    await reactivate(h.deps, TEAM);
+    expect(h.stripe.update).toHaveBeenCalledWith("sub_1", { cancel_at: "" });
   });
 
   it("reactivar falla y no sincroniza si Stripe sigue cancelando la suscripción", async () => {

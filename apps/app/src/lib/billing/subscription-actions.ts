@@ -362,8 +362,8 @@ export async function cancelAtPeriodEnd(deps: ActionDeps, teamId: string): Promi
 
 /**
  * Quita la cancelación agendada.
- * Limpia `cancel_at_period_end` y también `cancel_at` (una cancelación con fecha
- * fija no se quita solo con el primero) y verifica el resultado.
+ * Limpia `cancel_at_period_end` o, si la cancelación tiene fecha fija, `cancel_at`
+ * (Stripe no admite ambos en la misma llamada) y verifica el resultado.
  * @throws AppError CONFLICT si la suscripción no estaba por cancelarse; PROVIDER_FAILED si Stripe sigue cancelándola.
  */
 export async function reactivate(deps: ActionDeps, teamId: string): Promise<void> {
@@ -371,7 +371,10 @@ export async function reactivate(deps: ActionDeps, teamId: string): Promise<void
     const { live, stripeSubscriptionId } = await load(deps, teamId);
     if (!isCancelScheduled(live)) throw new AppError("CONFLICT", "La suscripción no está programada para cancelarse.");
     try {
-      const updated = await deps.stripe.subscriptions.update(stripeSubscriptionId, { cancel_at_period_end: false, cancel_at: "" });
+      // Stripe rechaza los dos parámetros juntos: `cancel_at_period_end: false` ya limpia también `cancel_at`,
+      // y una cancelación con fecha fija (sin esa marca) solo se quita vaciando `cancel_at`.
+      const clear = live.cancel_at_period_end ? { cancel_at_period_end: false } : { cancel_at: "" as const };
+      const updated = await deps.stripe.subscriptions.update(stripeSubscriptionId, clear);
       if (isCancelScheduled(updated)) throw new AppError("PROVIDER_FAILED", "Stripe no quitó la cancelación. Inténtalo de nuevo en unos minutos.");
       await deps.store.sync(updated);
     } catch (error) {
