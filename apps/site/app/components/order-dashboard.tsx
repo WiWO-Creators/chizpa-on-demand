@@ -137,7 +137,7 @@ export function OrderDashboard({ query }: { query: string }) {
         <div className="tracking-pick">
           {orders.map((order) => {
             const service = getService(order.service_id);
-            return <Link key={order.session_id} href={`/track?q=${encodeURIComponent(order.human_code)}`}>
+            return <Link key={order.human_code} href={`/track?q=${encodeURIComponent(order.human_code)}`}>
               <span>
                 <strong>{order.human_code}</strong>
                 <small>{service.title} · {order.payment_status === "paid" ? "Pagado" : "Pago pendiente"}</small>

@@ -1,6 +1,6 @@
 import { AppError } from "@chizpa/shared";
 import { NextResponse, type NextRequest } from "next/server";
-import { requireBrandAccess } from "@/lib/access";
+import { MANAGER_ROLES, requireBrandAccess } from "@/lib/access";
 import { env } from "@/lib/env";
 import { getSession } from "@/lib/session";
 import { completeSiteOAuth, verifySiteState } from "@/lib/site-oauth";
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       throw new AppError("FORBIDDEN", "Sesión distinta.");
     if (query.get("error"))
       return backToIntegrations(brandId, { error: "denied" });
-    await requireBrandAccess(session.user.id, state.brandId);
+    await requireBrandAccess(session.user.id, state.brandId, MANAGER_ROLES);
     const result = await completeSiteOAuth(state, query);
     return backToIntegrations(result.brandId, {
       connected: result.platform,

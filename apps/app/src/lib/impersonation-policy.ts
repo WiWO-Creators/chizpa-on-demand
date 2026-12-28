@@ -11,6 +11,10 @@ const BLOCKED_AUTH_PATHS = [
   "/api/auth/organization/delete",
   "/api/auth/organization/remove-member",
   "/api/auth/organization/leave",
+  "/api/auth/link-social",
+  "/api/auth/unlink-account",
+  "/api/auth/update-user",
+  "/api/auth/revoke-other-sessions",
 ];
 
 /** La única baja permitida: terminar la propia impersonación. */

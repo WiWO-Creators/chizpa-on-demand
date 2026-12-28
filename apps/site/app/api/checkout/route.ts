@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { calculateChizpaScore, classifyProject } from "../../lib/classify";
+import { isSameOrigin, tooManyRequests, withinRateLimit } from "../../lib/request-guard";
 import { env } from "../../lib/runtime-env";
 import { services } from "../../data/services";
 
@@ -39,7 +40,12 @@ function clip(value: string, max: number) {
   return value.trim().slice(0, max);
 }
 
+const MAX_CHECKOUTS_PER_MINUTE = 10;
+const ONE_MINUTE_MS = 60_000;
+
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return Response.json({ error: "Origen no permitido." }, { status: 403 });
+  if (!withinRateLimit(request, "checkout", MAX_CHECKOUTS_PER_MINUTE, ONE_MINUTE_MS)) return tooManyRequests();
   let rawPayload: unknown = null;
   let files: File[] = [];
   const contentType = request.headers.get("content-type") ?? "";

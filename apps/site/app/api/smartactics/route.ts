@@ -1,4 +1,5 @@
 import { catalogIdSet, compactCatalog, fallbackPlan, hydrateTactics, type RawTactic, type SmartacticsPlan } from "../../lib/smartactics";
+import { isSameOrigin, tooManyRequests, withinRateLimit } from "../../lib/request-guard";
 import { env } from "../../lib/runtime-env";
 
 type RecommendOk = { ok: true } & SmartacticsPlan;
@@ -32,7 +33,12 @@ const tacticSchema = {
   required: ["headline", "read", "tactics"],
 } as const;
 
+const MAX_RECOMMENDATIONS_PER_MINUTE = 10;
+const ONE_MINUTE_MS = 60_000;
+
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return Response.json({ ok: false, error: "Origen no permitido." }, { status: 403 });
+  if (!withinRateLimit(request, "smartactics", MAX_RECOMMENDATIONS_PER_MINUTE, ONE_MINUTE_MS)) return tooManyRequests();
   const body = await request.json().catch(() => null) as { idea?: unknown } | null;
   const idea = typeof body?.idea === "string" ? body.idea.trim().slice(0, 800) : "";
   if (idea.length < 12) {

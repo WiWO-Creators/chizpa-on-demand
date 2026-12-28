@@ -36,7 +36,7 @@ export function parseLookup(raw: string) {
   if (/^chz[-_\s]?\w{3,12}$/i.test(value)) {
     return { kind: "code" as const, value: value.replace(/[\s_]/g, "-").toUpperCase().replace(/^CHZ-?/, "CHZ-") };
   }
-  if (value.includes("@") && value.length <= 320) return { kind: "email" as const, value: value.toLowerCase() };
+  if (value.includes("@") && value.length <= 320 && !/["\\\s]/.test(value)) return { kind: "email" as const, value: value.toLowerCase() };
   if (/^[a-z0-9-]{4,40}$/i.test(value)) return { kind: "code" as const, value: value.toUpperCase().startsWith("CHZ-") ? value.toUpperCase() : `CHZ-${value.toUpperCase()}` };
   return { kind: "unknown" as const, value };
 }
@@ -75,6 +75,16 @@ export function toOrder(session: StripeSession): LiveOrder {
   };
 }
 
+/**
+ * Vista pública de un pedido: sin email ni brief. El `session_id` solo vuelve si quien consulta ya lo trae.
+ * @param order Pedido completo.
+ * @param exposeSession `true` si la consulta fue por `session_id`.
+ * @returns Pedido apto para responder a un visitante anónimo.
+ */
+export function toPublicOrder(order: LiveOrder, exposeSession: boolean): LiveOrder {
+  return { ...order, email: "", idea: "", session_id: exposeSession ? order.session_id : "" };
+}
+
 function matches(session: StripeSession, lookup: ReturnType<typeof parseLookup>) {
   if (lookup.kind === "session") return session.id === lookup.value;
   if (lookup.kind === "code") return (session.metadata?.human_code || "").toUpperCase() === lookup.value;
@@ -96,21 +106,6 @@ async function searchSessions(key: string, query: string) {
   return payload?.data ?? null;
 }
 
-async function listSessions(key: string) {
-  const sessions: StripeSession[] = [];
-  let startingAfter = "";
-  for (let page = 0; page < 5; page += 1) {
-    const params = new URLSearchParams({ limit: "100" });
-    if (startingAfter) params.set("starting_after", startingAfter);
-    const payload = await stripeGet<{ data?: StripeSession[]; has_more?: boolean }>(key, `checkout/sessions?${params}`);
-    if (!payload?.data) return sessions.length ? sessions : null;
-    sessions.push(...payload.data);
-    if (!payload.has_more || !payload.data.length) break;
-    startingAfter = payload.data[payload.data.length - 1]?.id ?? "";
-  }
-  return sessions;
-}
-
 export async function findOrders(raw: string): Promise<LiveOrder[]> {
   const key = stripeKey();
   if (!key) throw new Error("stripe_not_configured");
@@ -126,16 +121,11 @@ export async function findOrders(raw: string): Promise<LiveOrder[]> {
     ? `metadata["email"]:"${lookup.value}"`
     : `metadata["human_code"]:"${lookup.value}"`;
   const searched = await searchSessions(key, query);
-  if (searched?.length) {
-    const extra = lookup.kind === "email"
-      ? await searchSessions(key, `customer_details.email:"${lookup.value}"`)
-      : [];
-    const merged = [...searched, ...(extra ?? [])];
-    const unique = merged.filter((session, index) => merged.findIndex((item) => item.id === session.id) === index);
-    return unique.filter((session) => matches(session, lookup)).map(toOrder);
-  }
-
-  const listed = await listSessions(key);
-  if (!listed) return [];
-  return listed.filter((session) => matches(session, lookup)).map(toOrder);
+  if (!searched?.length) return [];
+  const extra = lookup.kind === "email"
+    ? await searchSessions(key, `customer_details.email:"${lookup.value}"`)
+    : [];
+  const merged = [...searched, ...(extra ?? [])];
+  const unique = merged.filter((session, index) => merged.findIndex((item) => item.id === session.id) === index);
+  return unique.filter((session) => matches(session, lookup)).map(toOrder);
 }
