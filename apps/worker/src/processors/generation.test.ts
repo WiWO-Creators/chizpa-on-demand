@@ -91,6 +91,17 @@ describe.skipIf(!url)("generación en el worker", () => {
     expect((await reconcile(db, teamId)).ok).toBe(true);
   });
 
+  it("registra una sola fila de costo de proveedor por job, aunque se repita", async () => {
+    const { asset, reservation, job } = await pendingAsset("image");
+    const input = { ...job, prompt: "Latte art", aspectRatio: "1:1" as const, referenceAssetIds: [] };
+    await processImage(deps, input);
+    await processImage(deps, input);
+
+    const rows = await db.select().from(schema.providerCosts).where(eq(schema.providerCosts.reservationId, reservation.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ teamId, brandId, assetId: asset.id, provider: "fake", costMicros: 0, creditsHundredths: reservation.amountHundredths });
+  });
+
   it("video: anima una imagen de la marca, guarda MP4 y portada y cobra por segundo", async () => {
     const [image] = await db.insert(schema.creativeAssets).values({ brandId, teamId, assetType: "image", status: "ready", fileKey: "video/start.png" }).returning();
     files.set("video/start.png", new Uint8Array([1]));

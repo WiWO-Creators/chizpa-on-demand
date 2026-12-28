@@ -8,16 +8,20 @@ import { google } from "@ai-sdk/google";
 import { openai } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { xai } from "@ai-sdk/xai";
-import type { ImageModel, LanguageModel } from "ai";
+import { type ImageModel, type LanguageModel, wrapLanguageModel } from "ai";
+import { usageMiddleware } from "./usage";
 
 export type Env = Record<string, string | undefined>;
 
 interface ProviderSpec {
   /** Variables de entorno obligatorias (no vacías). */
   requiredEnv: readonly string[];
-  language(model: string, env: Env): LanguageModel;
-  /** Ausente si el proveedor no genera imágenes. */
+  /** Ausente si el proveedor no genera texto (Lab, hasta la fase de chat). */
+  language?(model: string, env: Env): LanguageModel;
+  /** Ausente si el proveedor no genera imágenes por el AI SDK. */
   image?(model: string, env: Env): ImageModel;
+  /** Genera imágenes con su propio cliente HTTP, sin pasar por el AI SDK (ver `lab.ts` y `generateImages`). */
+  directImages?: true;
 }
 
 /**
@@ -42,6 +46,8 @@ const SPECS = {
     language: (model, env) => compatibleClient(env).chatModel(model),
     image: (model, env) => compatibleClient(env).imageModel(model),
   },
+  /** WiwoLab (API partner): solo imágenes por ahora. Se activa con `IMAGE_MODEL=lab:<modelo>`. */
+  lab: { requiredEnv: ["LAB_API_URL", "LAB_API_KEY"], directImages: true },
 } satisfies Record<string, ProviderSpec>;
 
 export type Provider = keyof typeof SPECS;
@@ -61,7 +67,23 @@ export function isProvider(value: string): value is Provider {
  * @param provider Proveedor registrado.
  */
 export function supportsImages(provider: Provider): boolean {
-  return "image" in SPECS[provider];
+  return "image" in SPECS[provider] || "directImages" in SPECS[provider];
+}
+
+/**
+ * Indica si el proveedor genera texto.
+ * @param provider Proveedor registrado.
+ */
+export function supportsLanguage(provider: Provider): boolean {
+  return "language" in SPECS[provider];
+}
+
+/**
+ * Indica si el proveedor genera imágenes con su propio cliente (no por el AI SDK).
+ * @param provider Proveedor registrado.
+ */
+export function usesDirectImages(provider: Provider): boolean {
+  return "directImages" in SPECS[provider];
 }
 
 /**
@@ -70,7 +92,7 @@ export function supportsImages(provider: Provider): boolean {
  * @param env Variables de entorno.
  * @throws Error indicando qué variables faltan.
  */
-function assertEnv(provider: Provider, env: Env): void {
+export function assertEnv(provider: Provider, env: Env): void {
   const missing = SPECS[provider].requiredEnv.filter((name) => !env[name]?.trim());
   if (missing.length > 0) throw new Error(`Falta ${missing.join(" y ")} para usar el proveedor de IA "${provider}"`);
 }
@@ -80,11 +102,14 @@ function assertEnv(provider: Provider, env: Env): void {
  * @param provider Proveedor registrado.
  * @param model Id del modelo en ese proveedor.
  * @param env Variables de entorno (por defecto `process.env`).
- * @throws Error si faltan sus credenciales.
+ * @throws Error si el proveedor no genera texto o faltan sus credenciales.
  */
 export function createLanguageModel(provider: Provider, model: string, env: Env = process.env): LanguageModel {
+  const spec: ProviderSpec = SPECS[provider];
+  if (!spec.language) throw new Error(`El proveedor de IA "${provider}" no genera texto`);
   assertEnv(provider, env);
-  return (SPECS[provider] as ProviderSpec).language(model, env);
+  const language = spec.language(model, env);
+  return typeof language === "string" ? language : wrapLanguageModel({ model: language, middleware: usageMiddleware });
 }
 
 /**
@@ -92,10 +117,11 @@ export function createLanguageModel(provider: Provider, model: string, env: Env 
  * @param provider Proveedor registrado.
  * @param model Id del modelo en ese proveedor.
  * @param env Variables de entorno (por defecto `process.env`).
- * @throws Error si el proveedor no genera imágenes o faltan sus credenciales.
+ * @throws Error si el proveedor no genera imágenes por el AI SDK o faltan sus credenciales.
  */
 export function createImageModel(provider: Provider, model: string, env: Env = process.env): ImageModel {
   const spec: ProviderSpec = SPECS[provider];
+  if (spec.directImages) throw new Error(`El proveedor de IA "${provider}" genera imágenes con su propio cliente (usa generateImages)`);
   if (!spec.image) throw new Error(`El proveedor de IA "${provider}" no genera imágenes`);
   assertEnv(provider, env);
   return spec.image(model, env);

@@ -2,7 +2,8 @@
  * Proceso del worker (VPS): consume las colas de generación y mantenimiento.
  * Se apaga ordenadamente con SIGTERM/SIGINT esperando los jobs en curso.
  */
-import { aiConfig } from "@chizpa/ai";
+import { aiConfig, labPricing } from "@chizpa/ai";
+import { providerPricing } from "@chizpa/credits";
 import { createDb } from "@chizpa/db";
 import { adLibraryFromEnv, adsProviderFromEnv, credentialKeysFromEnv, publishBlogArticle, socialProviderFromEnv } from "@chizpa/integrations";
 import {
@@ -38,7 +39,7 @@ import { ADS_SYNC_SCHEDULE, processAds } from "./processors/ads";
 import { COMPETITORS_SYNC_SCHEDULE } from "./processors/competitors";
 import { finishCarouselSlide } from "./processors/carousel";
 import { processExport } from "./processors/export";
-import { failGeneration, type GenerationJob } from "./processors/generation";
+import { failGeneration, type GenerationJob, isTerminalGenerationError } from "./processors/generation";
 import { processImage } from "./processors/image";
 import { MAINTENANCE_SCHEDULE, processMaintenance } from "./processors/maintenance";
 import { processPublishing, PUBLISHING_SCHEDULE } from "./processors/publishing";
@@ -48,7 +49,8 @@ import { processVideo } from "./processors/video";
 
 /**
  * Envuelve un procesador de generación: en el último intento fallido marca el
- * asset como `failed` y libera los créditos antes de propagar el error.
+ * asset como `failed` y libera los créditos antes de propagar el error. Un error
+ * definitivo (Lab no disponible, modelo ausente…) hace lo mismo sin esperar reintentos.
  */
 function withFailure<T extends GenerationJob>(
   deps: WorkerDeps,
@@ -59,13 +61,15 @@ function withFailure<T extends GenerationJob>(
     try {
       await run(job.data, signal);
     } catch (error) {
-      const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      const terminal = isTerminalGenerationError(error);
+      const lastAttempt = terminal || job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       deps.log.error({ err: error, jobId: job.id, lastAttempt }, "falló la generación");
       if (lastAttempt) {
         await failGeneration(deps, job.data, error);
         await afterFailure?.(job.data);
       }
-      throw error;
+      // Sin reintentos de la cola: el asset ya quedó fallido y la reserva liberada.
+      throw terminal ? Object.assign(new UnrecoverableError(error instanceof Error ? error.message : "Fallo definitivo de la generación"), { cause: error }) : error;
     }
   };
 }
@@ -86,6 +90,9 @@ function reportWorkerFailures(worker: Worker, capture: Observability["captureErr
 
 async function main(): Promise<void> {
   const env = loadEnv();
+  // Falla al arrancar si PROVIDER_PRICING_JSON o LAB_CREDIT_USD_BY_MODEL son inválidos, en vez de en el primer job con costo.
+  providerPricing(process.env);
+  labPricing(process.env);
   const log = pino({ level: env.LOG_LEVEL });
   const connection = redisConnection(env.REDIS_URL);
   const db = createDb(env.DATABASE_URL);

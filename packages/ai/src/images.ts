@@ -2,7 +2,9 @@
 import { generateImage } from "ai";
 import sharp from "sharp";
 import type { AiConfig } from "./config";
-import { createImageModel, type Provider } from "./providers";
+import { createLabClient, generateLabImages, type LabConfig, type LabReference, LabUnavailableError, labConfig } from "./lab";
+import { assertEnv, createImageModel, type Provider, usesDirectImages } from "./providers";
+import { recordExternalCost } from "./usage";
 
 export const ASPECT_RATIOS = ["1:1", "4:5", "9:16", "16:9"] as const;
 export type AspectRatio = (typeof ASPECT_RATIOS)[number];
@@ -19,6 +21,12 @@ export interface ImageInput {
   aspectRatio: AspectRatio;
   /** Imágenes de referencia (hasta 4). */
   references?: Uint8Array[];
+  /** Solo Lab: base estable de la `Idempotency-Key` (la reserva de créditos); sin ella se genera una aleatoria. */
+  idempotencyKey?: string;
+  /** Solo Lab: referencia propia del pedido (el asset), visible en el uso de Lab. */
+  externalRef?: string;
+  /** Solo Lab: precio máximo en millicréditos de Lab que respeta el margen; ver `labMaxPriceMilli`. */
+  maxLabPriceMilli?: number;
 }
 
 export interface GeneratedImage {
@@ -60,10 +68,11 @@ export async function fakeImage(input: ImageInput): Promise<GeneratedImage> {
 
 /**
  * Proporción que se pide a un proveedor cuando no acepta la deseada: se genera con la cercana y se
- * recorta al centro. xAI no admite 4:5 (el formato de feed por defecto).
+ * recorta al centro. xAI y Lab no admiten 4:5 (el formato de feed por defecto).
  */
 const SUBSTITUTE_RATIOS: Partial<Record<Provider, Partial<Record<AspectRatio, `${number}:${number}`>>>> = {
   xai: { "4:5": "3:4" },
+  lab: { "4:5": "3:4" },
 };
 
 /**
@@ -105,6 +114,7 @@ export async function generateImages(config: AiConfig, input: ImageInput, count:
   if (config.fake) return Promise.all(Array.from({ length: count }, () => fakeImage(input)));
   const { provider, model } = config.image;
   const requested = requestedRatio(provider, input.aspectRatio);
+  if (usesDirectImages(provider)) return finishImages(await generateWithLab(model, input, requested, count, signal), requested, input.aspectRatio);
   const { images } = await generateImage({
     model: createImageModel(provider, model),
     prompt: input.references?.length ? { text: input.prompt, images: input.references } : input.prompt,
@@ -112,13 +122,75 @@ export async function generateImages(config: AiConfig, input: ImageInput, count:
     n: count,
     abortSignal: signal,
   });
+  return finishImages(images.map((image) => ({ bytes: image.uint8Array, mime: image.mediaType })), requested, input.aspectRatio);
+}
+
+/**
+ * Recorta a la proporción deseada (si se pidió otra) y mide cada imagen.
+ * @param images Imágenes del proveedor.
+ * @param requested Proporción pedida al proveedor.
+ * @param wanted Proporción final.
+ */
+function finishImages(images: { bytes: Uint8Array; mime: string }[], requested: string, wanted: AspectRatio): Promise<GeneratedImage[]> {
   return Promise.all(
     images.map(async (image) => {
-      const bytes = requested === input.aspectRatio ? image.uint8Array : await cropToRatio(image.uint8Array, input.aspectRatio);
+      const bytes = requested === wanted ? image.bytes : await cropToRatio(image.bytes, wanted);
       const meta = await sharp(bytes).metadata();
-      return { bytes, mime: image.mediaType, width: meta.width ?? 0, height: meta.height ?? 0 };
+      return { bytes, mime: image.mime, width: meta.width ?? 0, height: meta.height ?? 0 };
     }),
   );
+}
+
+const LAB_MIMES: Record<string, LabReference["mimeType"]> = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" };
+
+/**
+ * Referencias en el formato de Lab: base64 puro y MIME aceptado (jpeg, png o webp); lo demás se pasa a PNG.
+ * @param references Imágenes de referencia.
+ */
+async function labReferences(references: Uint8Array[] = []): Promise<LabReference[]> {
+  return Promise.all(
+    references.map(async (bytes) => {
+      const mimeType = LAB_MIMES[(await sharp(bytes).metadata()).format ?? ""];
+      const data = mimeType ? bytes : new Uint8Array(await sharp(bytes).png().toBuffer());
+      return { data: Buffer.from(data).toString("base64"), mimeType: mimeType ?? "image/png" };
+    }),
+  );
+}
+
+/**
+ * Configuración de Lab del entorno; sin ella no hay otro proveedor al que recurrir.
+ * @throws LabUnavailableError si faltan `LAB_API_URL`/`LAB_API_KEY` o son inválidas.
+ */
+function configuredLab(): LabConfig {
+  try {
+    assertEnv("lab", process.env);
+    return labConfig();
+  } catch (error) {
+    throw new LabUnavailableError({ reason: error instanceof Error ? error.message : "Lab sin configurar", code: "not_configured", cause: error });
+  }
+}
+
+/**
+ * Genera con WiwoLab: llave de idempotencia derivada de la reserva, guardia de margen y, al
+ * entregar, el cobro de Lab queda en el colector de uso para `provider_costs`.
+ * @param model Modelo de Lab (`seedream-5.0`…).
+ * @param input Pedido.
+ * @param ratio Proporción que se pide a Lab.
+ * @param count Cantidad.
+ * @param signal Cancelación.
+ * @throws LabError ante cualquier fallo de Lab (ver `lab.ts`); `LabUnavailableError` si Lab no está
+ *   configurado o no responde.
+ */
+async function generateWithLab(model: string, input: ImageInput, ratio: string, count: number, signal?: AbortSignal): Promise<{ bytes: Uint8Array; mime: string }[]> {
+  const config = configuredLab();
+  const result = await generateLabImages(
+    createLabClient(config),
+    { model, prompt: input.prompt, count, aspectRatio: ratio, externalRef: input.externalRef, references: await labReferences(input.references), idempotencyKey: input.idempotencyKey, maxPriceMilli: input.maxLabPriceMilli },
+    config,
+    signal,
+  );
+  if (result.chargedMilli !== null) recordExternalCost(result.chargedMilli, result.jobId);
+  return result.images;
 }
 
 /**

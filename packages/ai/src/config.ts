@@ -5,12 +5,14 @@
  * `xai:grok-4.7`); los proveedores válidos están en `providers.ts`. `AGENT_MODELS`
  * (lista separada por comas, en orden de preferencia) tiene prioridad sobre
  * `AGENT_MODEL` y `AGENT_FALLBACK_MODEL`.
+ * `IMAGE_MODEL=lab:<modelo>` genera las imágenes con WiwoLab (`LAB_API_URL`, `LAB_API_KEY`, ver `lab.ts`);
+ * desactivado por defecto y solo para imágenes.
  * El video va por fal: `FAL_KEY` (sin ella, texto/imagen a video usa Gemini Omni con
  * `GOOGLE_GENERATIVE_AI_API_KEY` o `GEMINI_API_KEY` y `VIDEO_GOOGLE_MODEL`) y los ids de modelo `VIDEO_MODEL`,
  * `VIDEO_IMAGE_MODEL` y `VIDEO_TRANSLATE_MODEL`; `VIDEO_POLL_MS` y
  * `VIDEO_TIMEOUT_MS` acotan la espera; `FFMPEG_PATH`/`FFPROBE_PATH` ubican ffmpeg.
  */
-import { isProvider, PROVIDERS, type Provider, supportsImages } from "./providers";
+import { isProvider, PROVIDERS, type Provider, supportsImages, supportsLanguage } from "./providers";
 
 export interface ModelRoute {
   provider: Provider;
@@ -117,8 +119,19 @@ export function parseRouteList(value: string): ModelRoute[] {
  * @param env Variables de entorno.
  */
 function agentChain(env: Record<string, string | undefined>): ModelRoute[] {
-  if (env.AGENT_MODELS?.trim()) return parseRouteList(env.AGENT_MODELS);
-  return [parseRoute(env.AGENT_MODEL ?? DEFAULTS.agent), parseRoute(env.AGENT_FALLBACK_MODEL ?? DEFAULTS.agentFallback)];
+  if (env.AGENT_MODELS?.trim()) return parseRouteList(env.AGENT_MODELS).map((route) => languageRoute(route, "AGENT_MODELS"));
+  return [languageRoute(parseRoute(env.AGENT_MODEL ?? DEFAULTS.agent), "AGENT_MODEL"), languageRoute(parseRoute(env.AGENT_FALLBACK_MODEL ?? DEFAULTS.agentFallback), "AGENT_FALLBACK_MODEL")];
+}
+
+/**
+ * Ruta de texto validada: su proveedor debe generar texto (Lab solo genera imágenes).
+ * @param route Ruta ya interpretada.
+ * @param name Variable de origen, para el mensaje.
+ * @throws Error si el proveedor no genera texto.
+ */
+function languageRoute(route: ModelRoute, name: string): ModelRoute {
+  if (!supportsLanguage(route.provider)) throw new Error(`${name}: el proveedor "${route.provider}" no genera texto`);
+  return route;
 }
 
 /**
@@ -140,7 +153,7 @@ export function aiConfig(env: Record<string, string | undefined> = process.env):
   return {
     fake: env.AI_PROVIDER === "fake",
     agentChain: agentChain(env),
-    text: parseRoute(env.TEXT_MODEL ?? DEFAULTS.text),
+    text: languageRoute(parseRoute(env.TEXT_MODEL ?? DEFAULTS.text), "TEXT_MODEL"),
     image: imageRoute(env.IMAGE_MODEL ?? DEFAULTS.image),
     video: {
       falKey: env.FAL_KEY || null,

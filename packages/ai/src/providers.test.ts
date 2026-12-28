@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { aiConfig, parseRoute, parseRouteList } from "./config";
 import { fakeAgentModel } from "./fake-agent";
 import { agentModels, languageModel } from "./models";
-import { createImageModel, createLanguageModel, PROVIDERS, supportsImages } from "./providers";
+import { createImageModel, createLanguageModel, PROVIDERS, supportsImages, supportsLanguage, usesDirectImages } from "./providers";
 
 const ENV = {
   XAI_API_KEY: "k",
@@ -14,8 +14,8 @@ const ENV = {
 };
 
 describe("rutas de modelo", () => {
-  it("acepta los cinco proveedores", () => {
-    expect(PROVIDERS).toEqual(["xai", "openai", "google", "anthropic", "openai-compatible"]);
+  it("acepta todos los proveedores", () => {
+    expect(PROVIDERS).toEqual(["xai", "openai", "google", "anthropic", "openai-compatible", "lab"]);
     for (const provider of PROVIDERS) expect(parseRoute(`${provider}:modelo-x`)).toEqual({ provider, model: "modelo-x" });
   });
 
@@ -83,7 +83,7 @@ describe("cadena del agente", () => {
 
 describe("registro de proveedores", () => {
   it("crea el modelo de lenguaje de cada proveedor", () => {
-    for (const provider of PROVIDERS) {
+    for (const provider of PROVIDERS.filter(supportsLanguage)) {
       const model = createLanguageModel(provider, "m-1", ENV);
       expect(typeof model === "string" ? model : model.modelId).toBe("m-1");
     }
@@ -114,6 +114,18 @@ describe("registro de proveedores", () => {
     expect(createImageModel("xai", "grok-imagine-image-2.0", ENV)).toMatchObject({ provider: "xai.image", modelId: "grok-imagine-image-2.0" });
     expect(createImageModel("google", "gemini-x-image", ENV)).toMatchObject({ provider: expect.stringContaining("google"), modelId: "gemini-x-image" });
     expect(createImageModel("openai-compatible", "seedream", ENV)).toMatchObject({ provider: expect.stringContaining("openai-compatible"), modelId: "seedream" });
+  });
+
+  it("lab genera imágenes directas, no texto, y se elige por IMAGE_MODEL", () => {
+    expect(supportsImages("lab")).toBe(true);
+    expect(usesDirectImages("lab")).toBe(true);
+    expect(usesDirectImages("xai")).toBe(false);
+    expect(supportsLanguage("lab")).toBe(false);
+    expect(() => createLanguageModel("lab", "m", ENV)).toThrow(/no genera texto/);
+    expect(() => createImageModel("lab", "m", ENV)).toThrow();
+    expect(aiConfig({ IMAGE_MODEL: "lab:seedream-5.0" }).image).toEqual({ provider: "lab", model: "seedream-5.0" });
+    expect(aiConfig({}).image.provider).not.toBe("lab");
+    expect(() => aiConfig({ TEXT_MODEL: "lab:x" })).toThrow(/TEXT_MODEL/);
   });
 
   it("anthropic no genera imágenes", () => {

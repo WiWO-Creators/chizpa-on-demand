@@ -1,5 +1,5 @@
 /** Generación de una imagen: proveedor → R2 (original + miniatura) → asset `ready`. */
-import { ASPECT_RATIOS, type AspectRatio, generateImages, thumbnail } from "@chizpa/ai";
+import { ASPECT_RATIOS, type AspectRatio, generateImages, labMaxPriceMilli, labPricing, resolveLabCreditUsd, thumbnail } from "@chizpa/ai";
 import { schema } from "@chizpa/db";
 import type { ImageJob } from "@chizpa/jobs";
 import { assetKey } from "@chizpa/storage";
@@ -8,7 +8,7 @@ import type { WorkerDeps } from "../deps";
 import { finishCarouselSlide } from "./carousel";
 import { runGeneration } from "./generation";
 
-const { creativeAssets } = schema;
+const { creativeAssets, creditReservations } = schema;
 const MAX_REFERENCES = 4;
 const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
@@ -29,6 +29,24 @@ async function loadReferences(deps: WorkerDeps, job: ImageJob): Promise<Uint8Arr
 }
 
 /**
+ * Guardia de margen de Lab: el precio máximo (millicréditos de Lab) que deja el margen mínimo
+ * sobre lo que se reservó al usuario, con el USD por crédito del modelo que publica el catálogo de Lab.
+ * Solo aplica si Lab es el proveedor de imágenes.
+ * @param deps Dependencias.
+ * @param job Job con la reserva.
+ * @param signal Cancelación del worker.
+ * @returns Máximo en millicréditos, o `undefined` si el proveedor no es Lab.
+ * @throws Error si falta la reserva (no se genera sin poder cobrar).
+ */
+async function labPriceGuard(deps: WorkerDeps, job: ImageJob, signal?: AbortSignal): Promise<number | undefined> {
+  if (deps.ai.fake || deps.ai.image.provider !== "lab") return undefined;
+  const [reservation] = await deps.db.select({ amount: creditReservations.amountHundredths }).from(creditReservations).where(eq(creditReservations.id, job.reservationId));
+  if (!reservation) throw new Error("No se encontró la reserva de créditos del job; no se genera con Lab sin poder cobrar.");
+  const pricing = labPricing();
+  return labMaxPriceMilli(reservation.amount, pricing, await resolveLabCreditUsd(pricing, deps.ai.image.model, signal));
+}
+
+/**
  * Procesa un job de `generate.image`.
  * @param deps Dependencias.
  * @param job Datos del job.
@@ -38,7 +56,9 @@ export async function processImage(deps: WorkerDeps, job: ImageJob, signal?: Abo
   const aspectRatio: AspectRatio = (ASPECT_RATIOS as readonly string[]).includes(job.aspectRatio) ? (job.aspectRatio as AspectRatio) : "1:1";
   await runGeneration(deps, job, async (asset) => {
     const references = await loadReferences(deps, job);
-    const [image] = await generateImages(deps.ai, { prompt: job.prompt, aspectRatio, references }, 1, signal);
+    // Lab: llave de idempotencia = reserva (estable entre reintentos de la cola), referencia = asset.
+    const lab = { idempotencyKey: job.reservationId, externalRef: asset.id, maxLabPriceMilli: await labPriceGuard(deps, job, signal) };
+    const [image] = await generateImages(deps.ai, { prompt: job.prompt, aspectRatio, references, ...lab }, 1, signal);
     if (!image) throw new Error("El proveedor no devolvió imágenes.");
     const fileKey = assetKey(job.brandId, asset.id, `original.${EXTENSIONS[image.mime] ?? "png"}`);
     const thumbKey = assetKey(job.brandId, asset.id, "thumb.webp");
