@@ -21,6 +21,9 @@
   --color-paper: #fffdfa;
   --color-lime: #bfff63;
   --color-lime-soft: #efffd5;
+  --color-lime-ink: #285800;
+  --color-peach: #fff0df;
+  --color-sand-deep: #efeae1;
   --color-coral: #ff4f4f;
   --color-blush: #ffe3ec;
   --color-rose: #b8264f;
@@ -30,7 +33,7 @@
   --color-background: var(--color-sand);
   --color-foreground: var(--color-ink);
   --color-card: var(--color-paper);
-  --color-muted: var(--color-lavender-soft);
+  --color-muted: var(--color-sand-deep);
   --color-muted-foreground: #6b6375;
   --color-border: var(--color-line);
   /* Borde de campos de formulario: 3:1 contra la superficie (WCAG 1.4.11). */
@@ -57,7 +60,7 @@
   /* Series de gráficos, en orden de uso. */
   --color-chart-1: var(--color-purple);
   --color-chart-2: var(--color-orange);
-  --color-chart-3: var(--color-violet);
+  --color-chart-3: var(--color-lime-ink);
   --color-chart-4: var(--color-lime);
   --color-chart-5: var(--color-coral);
 

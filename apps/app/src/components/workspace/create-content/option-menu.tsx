@@ -78,10 +78,10 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 const TILE_TONES: Record<ContentOption["tab"], string> = {
-  image: "from-lavender to-pink-100 text-purple-deep",
+  image: "from-peach to-blush text-purple-deep",
   video: "from-ink to-purple-deep text-white",
-  blog: "from-sky-50 to-lavender text-purple-deep",
-  email: "from-emerald-50 to-sky-50 text-ink",
+  blog: "from-lime-soft to-cream text-lime-ink",
+  email: "from-lavender to-blush text-purple-deep",
 };
 
 /** Métodos de la pestaña, en el orden del catálogo. */

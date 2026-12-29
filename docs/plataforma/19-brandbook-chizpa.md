@@ -38,7 +38,10 @@ El primero (`#4f00be`, `#ff8400`, `#fff7ed`…) quedó obsoleto y se eliminó.
 | `orange` / `accent` | `#ff7a00` | `--orange` | CTA de impacto, selección, destello |
 | `orange-ink` | `#a34a00` | derivado de `--orange` | Texto/iconos naranja sobre claro (AA) |
 | `cream` / `sand` / `background` | `#f7f4ee` | `--cream` | Fondo de página y chips cálidos |
-| `lavender` / `lavender-soft` / `muted` | `#f0e9fb` | `--lavender` | Hover, foco, chips informativos, superficies atenuadas |
+| `lavender` / `lavender-soft` | `#f0e9fb` | `--lavender` | Selección, foco, chips informativos |
+| `sand-deep` / `muted` | `#efeae1` | derivado de `--cream` | Superficies atenuadas y hover neutros (sin tinte morado; `muted-foreground` 4,8:1) |
+| `peach` | `#fff0df` | `.service-card--energy` | Lavado cálido para tiles y avisos |
+| `lime-ink` | `#285800` | texto sobre lima en chizpa.com | Texto/series sobre `lime-soft` (8,0:1) y gráficos |
 | `ink` / `foreground` | `#19131f` | `--ink` | Texto principal; botón oscuro |
 | `paper` / `card` | `#fffdfa` | `--white` | Tarjetas, campos, diálogos |
 | `lime` | `#bfff63` | `--green` | Destello; foco sobre superficies oscuras |
@@ -209,7 +212,7 @@ Se tematizan por variables en `globals.css`: superficie `paper` y, en
 
 ### Gráficos
 
-Series en orden: `chart-1` purple, `chart-2` orange, `chart-3` violet,
+Series en orden: `chart-1` purple, `chart-2` orange, `chart-3` lime-ink,
 `chart-4` lime, `chart-5` coral. Pista del anillo de progreso: `muted`; avance:
 `success`. Nunca más de cinco series; lime necesita borde o fondo oscuro para
 distinguirse sobre claro.

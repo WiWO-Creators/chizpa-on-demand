@@ -100,7 +100,7 @@ export function WorkspaceStats() {
           label={t("savedTime")}
           value={t(durationKey, { hours, minutes })}
           hint={t("avgAgencyRates")}
-          tone="bg-lavender text-purple"
+          tone="bg-lime-soft text-lime-ink"
         />
         <StatCard
           label={t("savedMoney")}
